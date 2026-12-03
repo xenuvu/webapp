@@ -1,0 +1,17 @@
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+const assets = {};
+const types = {html:'text/html; charset=utf-8', css:'text/css', js:'text/javascript', svg:'image/svg+xml', jpg:'image/jpeg', mp3:'audio/mpeg'};
+async function add(directory) {
+  for (const entry of await readdir('dist'+directory, {withFileTypes:true})) {
+    const path = directory+'/'+entry.name;
+    if (path === '/server' || path === '/.openai') continue;
+    if (entry.isDirectory()) await add(path);
+    else assets[path] = [types[path.split('.').pop()], (await readFile('dist'+path)).toString('base64')];
+  }
+}
+await add('');
+const page = await readFile('worker/access.html', 'utf8');
+const admin = await readFile('worker/admin.html', 'utf8');
+const worker = await readFile('worker/access.mjs', 'utf8');
+await mkdir('dist/server', {recursive:true});
+await writeFile('dist/server/index.js', 'const assets = '+JSON.stringify(assets)+';\nconst LOCKED_PAGE = '+JSON.stringify(page)+';\nconst ADMIN_PAGE = '+JSON.stringify(admin)+';\n'+worker);

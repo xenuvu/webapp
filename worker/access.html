@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101c18">
+<title>Zugang zum Klangatlas</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;color:#edf0e3;background:radial-gradient(ellipse at 48% 5%,#2b4539,transparent 58%),#101c18}
+main{width:min(100%,450px);padding:clamp(22px,6vw,36px);background:#172820;border:1px solid #40594a;border-radius:26px;box-shadow:0 24px 80px #080f0aaa}
+.mark{display:grid;place-items:center;width:50px;height:50px;border-radius:16px;background:#304b3d;color:#e3c18d;margin-bottom:17px}
+h1{font:clamp(36px,8vw,54px)/1 Georgia,serif;letter-spacing:-.05em;margin:0 0 24px}
+h2{font-size:21px;margin:0 0 5px}
+p{margin:0 0 16px;color:#c0cec1}
+label{display:block;color:#e9ecdd;margin-bottom:6px}
+input,button{box-sizing:border-box;font:inherit;width:100%;border-radius:11px;padding:12px}
+input{border:1px solid #627e6c;background:#13221b;color:#f4f4e7}
+input[name=code]{letter-spacing:.16em;font-variant-numeric:tabular-nums}
+button{border:0;cursor:pointer}
+.primary{margin-top:14px;background:#c8dfbc;color:#13271a;font-weight:700;box-shadow:0 5px 16px #0e191760}
+.secondary{margin-top:8px;background:transparent;color:#c0d7b8}
+.primary:hover:not(:disabled){background:#deebd0;box-shadow:0 7px 21px #0e191799}
+.secondary:hover{background:#20372a;color:#f1f5e9}
+button:active:not(:disabled){transform:scale(.975)}
+button:disabled{opacity:.6;cursor:progress}
+:focus-visible{outline:2px solid #e8c591;outline-offset:3px}
+#status{min-height:1.5em;margin:8px 0 0;font-size:14px}
+.steps{display:flex;gap:6px;margin-bottom:21px}
+.steps span{height:3px;width:28px;border-radius:4px;background:#4b6555}
+.steps .active{background:#d6b780;width:43px}
+@media(prefers-reduced-motion:no-preference){
+ main{animation:arrive 420ms cubic-bezier(.2,.8,.2,1) both}
+ .step:not([hidden]){animation:step 260ms cubic-bezier(.2,.8,.2,1) both}
+ button,.steps span{transition:transform 150ms ease,background-color 180ms ease,box-shadow 180ms ease,width 220ms ease,color 180ms ease}
+ @keyframes arrive{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+ @keyframes step{from{opacity:0;transform:translateX(9px)}to{opacity:1;transform:none}}
+}
+</style>
+</head>
+<body>
+<main>
+ <div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3q7 5 15 1l-1 3-3 13q-2 2-4 0L4 3z M9 7l4 10m-1-10 2 7m1-7 .5 4"/></svg></div>
+ <h1>Klangatlas</h1>
+ <div class="steps" aria-hidden="true"><span class="active"></span><span></span></div>
+ <section class="step" id="nameStep">
+  <h2 tabindex="-1">Wie heißt du?</h2>
+  <p>Fordere den Klassencode für den Atlas an.</p>
+  <form action="/access/request" method="post">
+   <label for="name">Dein Name</label><input id="name" name="name" maxlength="80" autocomplete="name" required>
+   <button class="primary">Code anfordern</button>
+  </form>
+  <button class="secondary" id="haveCode">Ich habe schon einen Code</button>
+ </section>
+ <section class="step" id="codeStep" hidden>
+  <h2 tabindex="-1">Klassencode eingeben</h2>
+  <p>Der Code gilt 30 Minuten ab der ersten Anfrage. Dein Name und deine IP-Adresse erscheinen bei erfolgreicher Anmeldung bis zu 24 Stunden im Admin-Dashboard.</p>
+  <form action="/access/verify" method="post">
+   <input type="hidden" name="name"><label for="code">Zugangscode</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{4}|[0-9]{10}" maxlength="10" autocomplete="one-time-code" required>
+   <button class="primary">Atlas öffnen</button>
+  </form>
+  <button class="secondary" id="back">Zurück</button>
+ </section>
+ <p id="status" role="status"></p>
+</main>
+<script>
+ const nameStep = document.getElementById('nameStep');
+ const codeStep = document.getElementById('codeStep');
+ const status = document.getElementById('status');
+ const nameField = document.getElementById('name');
+ const indicators = document.querySelectorAll('.steps span');
+ function showCode(show, message = '') {
+   if (show) {
+     const name = nameField.value.trim();
+     codeStep.querySelector('[name=name]').value = name;
+     document.getElementById('code').pattern = name.toLowerCase() === 'admin' ? '[0-9]{4}|[0-9]{10}' : '[0-9]{10}';
+   }
+   nameStep.hidden = show;
+   codeStep.hidden = !show;
+   indicators[0].classList.toggle('active', !show);
+   indicators[1].classList.toggle('active', show);
+   (show ? codeStep : nameStep).querySelector('h2').focus();
+   status.textContent = message;
+ }
+ document.getElementById('haveCode').onclick = () => {
+   if (nameField.reportValidity()) showCode(true);
+ };
+ document.getElementById('back').onclick = () => showCode(false);
+ for (const form of document.forms) {
+   form.addEventListener('submit', async event => {
+     event.preventDefault();
+     const button = form.querySelector('button');
+     button.disabled = true;
+     status.textContent = 'Einen Moment …';
+     try {
+       const response = await fetch(form.action, {method:'POST', body:new URLSearchParams(new FormData(form))});
+       const data = await response.json();
+       if (data.open) location.replace('/');
+       else if (response.ok && nameStep.contains(form)) showCode(true, data.message);
+       else status.textContent = data.message;
+     } catch {
+       status.textContent = 'Verbindung fehlgeschlagen. Bitte versuche es erneut.';
+     } finally {
+       button.disabled = false;
+     }
+   });
+ }
+</script>
+</body>
+</html>

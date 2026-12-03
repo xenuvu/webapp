@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111c18">
+<title>Verwaltung · Klangatlas</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif}
+body{margin:0;color:#ebf0e5;background:radial-gradient(ellipse at 10% 0%,#283e34,transparent 58%),#111c18;min-height:100vh}
+main{width:min(1040px,92%);margin:auto;padding:35px 0 56px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:26px}
+h1{font:clamp(36px,6vw,58px)/1.1 Georgia,serif;letter-spacing:-.04em;margin:4px 0}
+h2{font-size:20px;margin:0 0 9px}
+p{margin:0;color:#bdccbd}
+a{color:#cce1bf}
+a:hover{text-decoration:none}
+button{color:#eaf1e4;background:#314c3f;font:600 14px system-ui;border:1px solid #547060;border-radius:10px;padding:11px 15px;cursor:pointer}
+button:hover{background:#3d5c4c}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.55;cursor:default}
+.primary{background:#c9e2bb;color:#18291e;border-color:#c9e2bb}
+.primary:hover{background:#dcedd4}
+.danger{color:#ffd7ca;border-color:#805a50;background:#452f2c}
+.danger:hover{background:#5b3b37}
+.panel{padding:21px;border:1px solid #3c5447;border-radius:18px;background:#1a2a23}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.stats strong{display:block;font:32px Georgia;margin-top:8px;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+#status{min-height:1.5em;margin:14px 0}
+.list{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:11px 9px;border-bottom:1px solid #365044}
+th{font-size:14px;color:#c1d5c6}
+.tag{background:#294b39;color:#ddf0d7;border-radius:20px;font-size:13px;padding:3px 8px;white-space:nowrap}
+.muted{background:#313b36;color:#d4dad5}
+:focus-visible{outline:2px solid #edc994;outline-offset:3px}
+#logins td:nth-child(-n+2){overflow-wrap:anywhere}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.stats{gap:7px}.stats .panel{padding:10px}.stats strong{font-size:22px}.stats p{font-size:13px}header{flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){main{animation:appear 360ms ease-out both}button{transition:background-color .18s,transform .15s,opacity .18s}@keyframes appear{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body>
+<main>
+<header><div><p>Irish Folk · Klangatlas</p><h1>Verwaltung</h1></div><div class="actions"><a href="/">Zum Atlas</a><a href="/signout-with-chatgpt?return_to=%2Fadmin">Abmelden</a></div></header>
+<section class="stats" aria-label="Übersicht">
+ <div class="panel"><p>Website</p><strong id="siteState">…</strong></div>
+ <div class="panel"><p>Aufrufe heute (UTC)</p><strong id="views">…</strong></div>
+ <div class="panel"><p>Gültige Anmeldungen</p><strong id="active">…</strong></div>
+</section>
+<div class="grid">
+ <section class="panel"><h2>Website-Zugriff</h2><p id="siteNote">Status wird geladen.</p><div class="actions"><button id="availability" class="primary" disabled>Atlas pausieren</button></div></section>
+ <section class="panel"><h2>Klassencode</h2><p id="codeState">Status wird geladen.</p><div class="actions"><button id="send" disabled>Code per E-Mail anfordern</button><button id="revoke" class="danger" disabled>Code deaktivieren</button></div></section>
+</div>
+<p id="status" role="status"></p>
+<section class="panel"><h2>Anmeldungen der letzten 24 Stunden</h2><p>Die Namen stammen aus dem Anmeldeformular.</p><div class="list"><table><thead><tr><th>Name</th><th>IP-Adresse</th><th>Anmeldezeit</th><th>Zugang</th></tr></thead><tbody id="logins"></tbody></table></div><p id="empty" hidden>In diesem Zeitraum gibt es keine Anmeldungen.</p><div class="actions"><button id="refresh">Aktualisieren</button></div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let data;
+function date(time) {
+  return new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(time*1000));
+}
+async function load() {
+  const response = await fetch('/admin/data',{cache:'no-store'});
+  if (!response.ok) throw new Error('Daten konnten nicht geladen werden.');
+  data = await response.json();
+  $('siteState').textContent = data.paused ? 'Pausiert' : 'Online';
+  $('siteNote').textContent = data.paused ? 'Besucher sehen die Pausenseite.' : 'Besucher können sich mit dem Klassencode anmelden.';
+  $('availability').textContent = data.paused ? 'Atlas wieder online stellen' : 'Atlas pausieren';
+  $('availability').disabled = false;
+  $('views').textContent = data.views;
+  $('active').textContent = data.logins.filter(row=>row.active).length;
+  $('codeState').textContent = data.code ? (data.code.sent ? 'Gültig bis ' : 'Versand offen · reserviert bis ')+date(data.code.expires) : 'Aktuell ist kein Code aktiv.';
+  $('send').disabled = Boolean(data.code);
+  $('revoke').disabled = !data.code;
+  $('empty').hidden = data.logins.length > 0;
+  $('logins').replaceChildren(...data.logins.map(row=>{
+    const tr = document.createElement('tr');
+    for (const value of [row.name,row.ip_address ?? '–',date(row.signed_in),row.active?'Gültig':'Beendet']) {
+      const td = tr.insertCell();
+      td.textContent = value;
+    }
+    tr.lastChild.className = row.active?'tag':'tag muted';
+    return tr;
+  }));
+}
+async function action(path, button) {
+  button.disabled = true;
+  try {
+    const response = await fetch('/admin/'+path,{method:'POST'});
+    const result = await response.json();
+    $('status').textContent = result.message;
+    await load();
+  } catch (error) {
+    $('status').textContent = 'Die Änderung konnte nicht bestätigt werden. Aktualisiere das Dashboard.';
+    button.disabled = false;
+  }
+}
+$('refresh').onclick = () => load().catch(error=>$('status').textContent=error.message);
+$('availability').onclick = () => action(data.paused?'resume':'pause',$('availability'));
+$('send').onclick = () => action('request',$('send'));
+$('revoke').onclick = () => {
+  if (confirm('Code und alle laufenden Anmeldungen deaktivieren?')) action('revoke',$('revoke'));
+};
+$('refresh').click();
+</script>
+</body>
+</html>
