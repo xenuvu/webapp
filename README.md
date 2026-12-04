@@ -2,7 +2,7 @@
 
 Interaktive Karte für unsere Projektpräsentation zu Irish Folk, Irland und der Auswanderung nach Nordamerika.
 
-Die Karte zeigt vier Orte mit Fotos, kurzen Texten und Hörbeispielen. Im Unterricht öffnen wir sie per QR-Code am iPad.
+Die Karte zeigt vier Orte mit Fotos, kurzen Texten und Hörbeispielen.
 
 [Zum Klangatlas](https://atlas.srjakob.com/)
 
