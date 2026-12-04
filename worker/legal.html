@@ -95,7 +95,7 @@ body{isolation:isolate}
   function queue(){if(!frame)frame=requestAnimationFrame(paint)}
   addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});paint();
   const legal=document.body.classList.contains('motion-legal');
-  if(legal)for(const link of document.querySelectorAll('main nav.tabs a'))if(new URL(link.href).pathname===location.pathname)link.setAttribute('aria-current','page');
+  if(legal)for(const link of document.querySelectorAll('main nav.tabs a'))if(link.getAttribute('href')===location.pathname)link.setAttribute('aria-current','page');
   const selectors=legal?'main > h1,main > h2,main > p,main > ul,main > ol,.xv-footer-head,.xv-wordmark':'.xv-footer-head,.xv-wordmark';
   const targets=[...document.querySelectorAll(selectors)].filter(el=>!el.closest('[hidden]'));
   let observer=null;
