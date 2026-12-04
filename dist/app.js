@@ -15,10 +15,10 @@ function stationIcon(i) {
 function draw(){
  const p=places[selected],a=window.media[selected];$('ie').setAttribute('aria-pressed',mode===0);$('na').setAttribute('aria-pressed',mode===1);
  $('map').dataset.region = mode ? 'atlantic' : 'ireland';const [l,b,r,t]=mode?[-84,35,3,61]:[-12.15,51.23,-4.55,55.55];
- $('pins').innerHTML=places.map((v,i)=>{if((!mode&&i===3)||(mode&&i===0))return '';const x=(v.pos[0]-l)/(r-l)*100,y=(t-v.pos[1])/(t-b)*100;const label=mode&&i!==3?'':v.town;return '<button class="pin '+(i===selected?'on':'')+'" style="left:'+x+'%;top:'+y+'%" aria-label="'+v.town+'" onclick="pick('+i+')"><span class="dot">'+(i+1)+'</span>'+(label?'<span>'+label+'</span>':'')+'</button>'}).join('');
+ $('pins').innerHTML=places.map((v,i)=>{if((!mode&&i===3)||(mode&&i===0))return '';const x=(v.pos[0]-l)/(r-l)*100,y=(t-v.pos[1])/(t-b)*100;const label=mode&&i!==3?'':v.town;return '<button class="pin '+(i===selected?'on':'')+'" style="left:'+x+'%;top:'+y+'%" aria-label="'+v.town+'" data-action="pick" data-index="'+i+'"><span class="dot">'+(i+1)+'</span>'+(label?'<span>'+label+'</span>':'')+'</button>'}).join('');
  $('legend').innerHTML=mode?'<i>┄ 1847 · über Liverpool nach Kanada</i><b>━ 1891/92 · Cobh nach New York</b>':'<span>● &nbsp; Tippe auf einen Ort.</span>';
- $('card').innerHTML='<img class="photo" src="'+a.img+'" alt="'+p.name+' in '+p.town+'"><div class="inside"><div class="kicker">'+p.area.toUpperCase()+'</div><h2>'+p.town+'</h2><p>'+p.short+'</p><button class="action" onclick="detail()">Station erkunden</button></div>';
- $('list').innerHTML=places.map((v,i)=>'<button class="stop" aria-pressed="'+(i===selected)+'" onclick="pick('+i+',true)"><span class="station-symbol">'+stationIcon(i)+'</span><span><b>'+v.town+'</b><small>'+v.area+'</small></span></button>').join('');
+ $('card').innerHTML='<img class="photo" src="'+a.img+'" alt="'+p.name+' in '+p.town+'"><div class="inside"><div class="kicker">'+p.area.toUpperCase()+'</div><h2>'+p.town+'</h2><p>'+p.short+'</p><button class="action" data-action="detail">Station erkunden</button></div>';
+ $('list').innerHTML=places.map((v,i)=>'<button class="stop" aria-pressed="'+(i===selected)+'" data-action="pick-list" data-index="'+i+'"><span class="station-symbol">'+stationIcon(i)+'</span><span><b>'+v.town+'</b><small>'+v.area+'</small></span></button>').join('');
  $('progress').textContent=visited.size+' von 4 besucht';
 }
 function show(html){$('body').innerHTML=html;modal.showModal();modal.scrollTop=0}
@@ -28,6 +28,22 @@ function task(){show('<div class="kicker">KLASSENAUFGABE</div><h2>Annies Überfa
 function options(){return names.map(n=>'<option>'+n+'</option>').join('')}
 function sources(){show('<h2>Quellen &amp; Bildnachweise</h2>'+places.map((p,i)=>{const a=media[i];return '<h3>'+p.town+'</h3><p>'+link(p.source,'Gebäude und Geschichte')+' · '+link(a.photoSource,a.credit)+' · '+link(a.license,'Bildlizenz')+'</p><p>'+link(a.musicSource,a.archiveTrack)+'</p>'}).join('')+'<h3>Kartografie &amp; Hintergrund</h3><p>'+link('https://www.naturalearthdata.com/','Kartengrundlage: Natural Earth (Public Domain)')+'. Die eingezeichneten Routen sind vereinfacht.</p><p>'+link('https://www.met.ie/index.php/climate/climate-of-ireland','Klima: Met Éireann')+' · '+link('https://www.itma.ie/blog/using-ai-technology-on-michael-colemans-recordings/','ITMA: Michael Coleman')+'</p>')}
 function share(){show('<h2>Auf dem iPad öffnen</h2><p>Scanne den QR-Code mit der Kamera deines iPads.</p><img class="qr" src="klasse.svg" alt="QR-Code zum Klangatlas"><p class="source">'+link('https://atlas.srjakob.com','atlas.srjakob.com')+'</p>')}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-action]');
+  if(!button)return;
+  const index=Number(button.dataset.index);
+  switch(button.dataset.action){
+    case 'pick': if(Number.isInteger(index)&&index>=0&&index<places.length)pick(index);break;
+    case 'pick-list': if(Number.isInteger(index)&&index>=0&&index<places.length)pick(index,true);break;
+    case 'detail':detail();break;
+    case 'task':task();break;
+    case 'share':share();break;
+    case 'sources':sources();break;
+    case 'close':modal.close();break;
+    case 'ireland':view(0);break;
+    case 'atlantic':view(1);break;
+  }
+});
 draw();
 
 const themeButtons = document.querySelectorAll('[data-mode]');
