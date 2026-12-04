@@ -100,8 +100,7 @@ button:disabled{opacity:.6;cursor:progress}
      const body = new URLSearchParams(new FormData(form));
      if (codeStep.contains(form)) {
        const code = normalizeAccessCode(codeField.value);
-       const legacyOwner = body.get('name')?.toLowerCase() === 'admin' && /^\d{4}$/.test(code);
-       if (!/^\d{6}$/.test(code) && !legacyOwner) {
+       if (!/^\d{6}$/.test(code)) {
          codeField.setAttribute('aria-invalid','true');
          status.textContent = 'Bitte gib den aktuellen sechsstelligen Klassencode ein.';
          codeField.focus();
