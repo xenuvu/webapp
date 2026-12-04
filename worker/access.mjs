@@ -1,7 +1,34 @@
 const lifetime = 30 * 60;
 const cookieName = '__Host-atlas';
 const lockedPage = LOCKED_PAGE;
-const headers = {'Cache-Control':'private, no-store', 'X-Content-Type-Options':'nosniff'};
+const headers = {
+  'Cache-Control':'private, no-store',
+  'X-Content-Type-Options':'nosniff',
+  'X-Frame-Options':'DENY',
+  'Strict-Transport-Security':'max-age=31536000',
+  'Referrer-Policy':'no-referrer',
+  'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+  'Cross-Origin-Resource-Policy':'same-origin',
+  'Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+};
+// Authentication pages use only trusted, static inline scripts. Hash these
+// rather than permitting arbitrary inline JavaScript on sign-in pages.
+let authPolicy;
+async function authenticationHeaders() {
+  if (!authPolicy) {
+    authPolicy = (async()=>{
+      const scripts = [LOCKED_PAGE, ADMIN_PAGE, ADMIN_LOGIN].flatMap(page=>
+        Array.from(page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi),match=>match[1])
+      );
+      const hashes = await Promise.all(scripts.map(async script=>{
+        const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(script.replace(/\r\n?/g,'\n'))));
+        return "'sha256-"+btoa(String.fromCharCode(...bytes))+"'";
+      }));
+      return headers['Content-Security-Policy'].replace("script-src 'self' 'unsafe-inline'","script-src 'self' "+[...new Set(hashes)].join(' '));
+    })();
+  }
+  return {...headers,'Content-Security-Policy':await authPolicy};
+}
 function answer(message, status = 200) {
   return Response.json({message}, {status, headers});
 }
@@ -25,9 +52,9 @@ function connectionInfo(request) {
 function validName(name) {
   return name && name.length <= 80 && !/[\u0000-\u001f]/.test(name);
 }
-function html(page, request, status = 200) {
+async function html(page, request, status = 200, extraHeaders = {}) {
   return new Response(request.method === 'HEAD' ? null : page, {
-    status, headers:{...headers,'Content-Type':'text/html; charset=utf-8'}
+    status, headers:{...await authenticationHeaders(),'Content-Type':'text/html; charset=utf-8',...extraHeaders}
   });
 }
 const adminCookie = '__Host-atlas-admin';
@@ -39,12 +66,12 @@ function setCookie(name, token, age) {
   return name+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age;
 }
 function loginPage(request, message = '', status = 200, stage = 'alias', alias = '', nonce = '') {
-  const page = ADMIN_LOGIN.replace('STATUS_MESSAGE',message)
+  const page = ADMIN_LOGIN.replace('STATUS_MESSAGE',()=>escapeLegal(message))
     .replace('ALIAS_STAGE',stage==='alias'?'':'hidden')
     .replace('SEND_STAGE',stage==='send'?'':'hidden')
     .replace('VERIFY_STAGE',stage==='verify'?'':'hidden')
-    .replace('ALIAS_VALUE',alias);
-  return new Response(request.method==='HEAD'?null:page,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8',...(nonce?{'Set-Cookie':setCookie(challengeCookie,nonce,600)}:{})}});
+    .replace('ALIAS_VALUE',()=>escapeLegal(alias));
+  return html(page,request,status,nonce?{'Set-Cookie':setCookie(challengeCookie,nonce,600)}:{});
 }
 function adminRedirect(token = '', age = 0) {
   const h = new Headers({...headers,Location:token&&age>0?'/admin?welcome=1':'/admin'});
@@ -79,8 +106,8 @@ async function getAdminUser(env,alias) {
   const row=await env.DB.prepare('SELECT alias,email FROM atlas_admin_users WHERE alias=?').bind(alias).first();
   return row?{...row,owner:false}:null;
 }
-async function rateLimit(env,request,scope,limit,now) {
-  const key=await adminDigest(env,'throttle:'+scope,clientIp(request)||'unknown');
+async function rateLimit(env,request,scope,limit,now,global=false) {
+  const key=await adminDigest(env,'throttle:'+scope,global?'global':clientIp(request)||'unknown');
   const row=await env.DB.prepare('INSERT INTO atlas_admin_throttle(key,attempts,expires) VALUES (?,1,?) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN expires<=? THEN 1 ELSE attempts+1 END, expires=CASE WHEN expires<=? THEN excluded.expires ELSE expires END WHERE expires<=? OR attempts<? RETURNING key')
     .bind(key,now+600,now,now,now,limit).first();
   return Boolean(row);
@@ -255,6 +282,10 @@ async function requestCode(name, env, now) {
     'INSERT INTO class_access (id, code_hash, session_token, expires) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET code_hash=excluded.code_hash, session_token=excluded.session_token, expires=excluded.expires, attempts=0, sent=0 WHERE class_access.expires <= ? OR class_access.code_hash NOT LIKE \'v2:%\' RETURNING id'
   ).bind(await classDigest(env,code), token, expires, now).first();
   if (!row) return answer('Ein Klassencode wurde bereits angefordert. Frag bei der Verwaltung nach.');
+  if (!await rateLimit(env,null,'class-mail-global',6,now,true)) {
+    await env.DB.prepare('DELETE FROM class_access WHERE id=1 AND session_token=? AND sent=0').bind(token).run();
+    return answer('Zu viele Code-Anfragen. Bitte versuche es in zehn Minuten erneut.',429);
+  }
   let response;
   try {
     response = await fetch('https://api.resend.com/emails', {
@@ -274,21 +305,12 @@ async function requestCode(name, env, now) {
   await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=?').bind(token).run();
   return answer('Der Klassencode wurde an die Verwaltung gesendet.');
 }
-async function verifyOwner(code, request, env, now) {
-  const limit = await env.DB.prepare(
-    'INSERT INTO atlas_owner_limit VALUES (1,1,?) ON CONFLICT(id) DO UPDATE SET attempts=CASE WHEN expires<=? THEN 1 ELSE attempts+1 END, expires=CASE WHEN expires<=? THEN excluded.expires ELSE expires END WHERE expires<=? OR attempts<8 RETURNING id'
-  ).bind(now+900, now, now, now).first();
-  if (!limit) return answer('Zu viele Versuche. Bitte warte bis zu 15 Minuten.',429);
-  if (!env.ATLAS_OWNER_CODE || code !== env.ATLAS_OWNER_CODE) return answer('Der Zugangscode ist falsch.',403);
-  return createSession({session_token:'owner-atlas', expires:now+lifetime}, 'admin', request, env, now);
-}
 function normalizeAccessCode(value) {
   return String(value??'').normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF-]/g,'');
 }
 async function verify(code, name, request, env, now) {
   code=normalizeAccessCode(code);
   if (!validName(name)) return answer('Bitte gib zuerst deinen Namen ein.',400);
-  if (env.ATLAS_OWNER_CODE && name.toLowerCase() === 'admin' && /^\d{4}$/.test(code)) return verifyOwner(code,request,env,now);
   if (!/^\d{6}$/.test(code)) return answer('Bitte gib den sechsstelligen Klassencode ein.',400);
   if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
   const digest=await classDigest(env,code);
@@ -341,6 +363,9 @@ export default {
         const body=await request.text();
         if (!body || body.length>2048) return answer('Ungültiges Formular.',400);
         const input = new URLSearchParams(body);
+        if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
+        const requesting=url.pathname==='/access/request';
+        if (!await rateLimit(env,request,requesting?'class-request':'class-verify',requesting?40:100,now)) return answer('Zu viele Anfragen. Bitte versuche es in zehn Minuten erneut.',429);
         return await (url.pathname==='/access/request'
           ? requestCode(input.get('name')?.trim(),env,now)
           : verify(input.get('code')?.trim()||'',input.get('name')?.trim(),request,env,now));
@@ -352,7 +377,7 @@ export default {
         if (access) return file(request,assets[url.pathname==='/'?'/index.html':url.pathname]);
       }
       if (url.pathname!=='/' && url.pathname!=='/index.html') return answer('Klassencode erforderlich.',401);
-      return new Response(request.method==='HEAD'?null:lockedPage,{headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+      return html(lockedPage,request);
     } catch {
       return answer('Der Zugang ist vorübergehend nicht verfügbar.',503);
     }
