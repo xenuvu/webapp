@@ -6,7 +6,7 @@ const headers = {
   'X-Content-Type-Options':'nosniff',
   'X-Frame-Options':'DENY',
   'Strict-Transport-Security':'max-age=31536000',
-  'Referrer-Policy':'no-referrer',
+  'Referrer-Policy':'same-origin',
   'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Resource-Policy':'same-origin',
   'Content-Security-Policy':"default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
@@ -158,7 +158,7 @@ async function verifyAdminCode(request,env,now) {
   const error=adminConfigurationError(env);
   if(error) return loginPage(request,error,503);
   const nonce=cookieToken(request,challengeCookie);
-  const code=(await adminForm(request))?.get('code')||'';
+  const code=normalizeAccessCode((await adminForm(request))?.get('code')||'');
   if(nonce && /^\d{6}$/.test(code)) {
     const row=await env.DB.prepare('UPDATE atlas_admin_challenge_v2 SET attempts=attempts+1 WHERE nonce=? AND expires>? AND attempts<5 RETURNING alias').bind(nonce,now).first();
     if(row && await getAdminUser(env,row.alias)) {
