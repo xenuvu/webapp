@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080808">
 <title>Verwaltung · Klangatlas</title>
+<script>if(new URLSearchParams(location.search).get('welcome')==='1')document.documentElement.classList.add('welcome-pending');</script>
 <style>*{box-sizing:border-box}[hidden]{display:none!important}:root{color-scheme:dark;font:15px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--bg:#080808;--panel:#111;--edge:#282828;--text:#f3f3f3;--muted:#a3a3a3;--accent:#f0f0f0}body{margin:0;background:var(--bg);color:var(--text);min-height:100svh;display:flex;flex-direction:column}a{color:var(--text);text-underline-offset:4px}p{margin:0;color:var(--muted)}button,input{font:inherit}button{border:1px solid #363636;background:#202020;color:#f5f5f5;border-radius:10px;padding:10px 15px;cursor:pointer;font-size:13px;font-weight:650;transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}button:hover:not(:disabled){background:#303030;border-color:#555}button:active:not(:disabled){transform:scale(.97)}button:disabled{opacity:.42;cursor:default}.primary{background:#f1f1f1;color:#0a0a0a;border-color:#f1f1f1}.primary:hover:not(:disabled){background:#fff;border-color:#fff;box-shadow:0 0 20px #ffffff18}.danger{background:#1b1414;color:#ffb6b6;border-color:#4b2d2d}.danger:hover:not(:disabled){background:#362020;border-color:#9c4a4a}input{width:100%;border:1px solid #333;background:#090909;color:#f5f5f5;border-radius:10px;padding:11px 13px;transition:border-color .2s,box-shadow .2s}input:focus{border-color:#aaa;box-shadow:0 0 0 3px #ffffff12;outline:0}:focus-visible{outline:2px solid #fff;outline-offset:4px}.legal-footer{margin:0;padding:24px 20px 32px;text-align:center;color:#777;font-size:12px}.legal-inner{max-width:1280px;margin:auto;border-top:1px solid #222;padding-top:20px;display:grid;gap:8px;justify-items:center}.legal-footer nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 20px}.legal-footer a{color:inherit;text-decoration:none}.legal-footer a:hover{text-decoration:underline;color:#fff}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 main{width:min(1280px,calc(100% - 48px));margin:0 auto;padding:32px 0 54px;flex:1}
 header{display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:1px solid var(--edge);padding-bottom:22px;margin-bottom:32px}
@@ -13,12 +14,58 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px;bo
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}h2{font-size:18px;font-weight:650;letter-spacing:-.025em;margin:0 0 8px}.panel>p{font-size:13px}.section-gap{margin-top:16px}#status{font-size:13px;min-height:1.4em;margin:12px 0;color:#d4d4d4;overflow-wrap:anywhere}.list{overflow:auto;scrollbar-color:#454545 #111;margin-top:16px}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:13px 10px;border-bottom:1px solid #262626;vertical-align:top}th{font-size:11px;font-weight:650;letter-spacing:.03em;text-transform:uppercase;color:#8f8f8f;white-space:nowrap}td{font-size:13px;overflow-wrap:anywhere}tbody tr{transition:background-color .18s}tbody tr:hover{background:#191919}.session-table td{min-width:110px}.session-table td:nth-child(2){min-width:190px}.session-table td:nth-child(3){min-width:205px}.session-table td:last-child{min-width:105px}td small{display:block;color:#929292;margin-top:3px}.tag{color:#c4e4cc;white-space:nowrap;font-weight:600}.tag.muted{color:#929292}.user-form{display:grid;grid-template-columns:1fr 2fr auto;align-items:end;gap:12px;margin:20px 0}label{display:block;font-size:12px;font-weight:600;color:#aaa}label input{display:block;margin-top:6px;font-size:14px}.user-form button{min-height:45px}.empty{padding:20px 0;color:#999}
 #welcomeOverlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#080808;overflow:hidden;pointer-events:none;padding:32px;text-align:center}
 .welcome-content{width:min(750px,100%);display:flex;flex-direction:column;align-items:center;gap:18px}.welcome-mark{display:grid;place-items:center;width:62px;height:62px;background:#ededed;color:#0a0a0a;border-radius:20px;margin-bottom:8px;box-shadow:0 0 60px #ffffff12}.welcome-mark svg{width:32px;height:32px}.welcome-title{font-size:clamp(36px,8vw,82px);font-weight:650;letter-spacing:-.065em;line-height:1.05;max-width:100%;overflow-wrap:anywhere}.welcome-kicker{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#969696}.welcome-track{height:2px;width:120px;background:#292929;margin-top:16px;overflow:hidden;border-radius:3px}.welcome-track::after{content:"";display:block;width:100%;height:100%;background:#ddd;transform-origin:left}
-@media(prefers-reduced-motion:no-preference){.hero,.stats .panel,.grid .panel,main>section.panel{animation:rise .52s cubic-bezier(.2,.8,.2,1) both}.stats .panel:nth-child(2){animation-delay:.06s}.stats .panel:nth-child(3){animation-delay:.12s}.grid .panel:nth-child(2){animation-delay:.10s}@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}#welcomeOverlay:not([hidden]){animation:welcome-away .38s ease-in 1.65s both}#welcomeOverlay:not([hidden]) .welcome-content{animation:welcome-zoom 1.65s cubic-bezier(.16,1,.3,1) both}#welcomeOverlay:not([hidden]) .welcome-track::after{animation:welcome-progress 1.5s linear both}@keyframes welcome-zoom{0%{opacity:0;transform:scale(.76) translateY(10px);filter:blur(8px)}38%{opacity:1;transform:scale(1);filter:blur(0)}85%{opacity:1;transform:scale(1.025);filter:blur(0)}100%{opacity:0;transform:scale(1.13);filter:blur(7px)}}@keyframes welcome-away{to{opacity:0;visibility:hidden}}@keyframes welcome-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}}
+
 @media(max-width:680px){main{width:calc(100% - 28px);padding-top:20px}header{flex-wrap:wrap;margin-bottom:24px;padding-bottom:16px}.header-actions{margin-left:0}.stats{gap:6px}.stats .panel{padding:12px;min-height:94px}.stats p{font-size:11px;line-height:1.4}.stats strong{font-size:21px}.grid,.user-form{grid-template-columns:1fr}.panel{padding:16px;border-radius:14px}.hero h1{font-size:38px}.session-table td{font-size:12px}.brandname{font-size:16px}}
+
+/* Glass interface and ambient lighting */
+:root{--bg:#090b10;--panel:rgba(255,255,255,.065);--edge:rgba(255,255,255,.14);--muted:#b9bdc7}
+body{background:var(--bg);isolation:isolate;position:relative}
+body::before,body::after{content:"";position:fixed;inset:0;width:auto;height:auto;pointer-events:none;z-index:-1;transform:none}
+body::before{background:radial-gradient(ellipse at 18% 12%,#7183b42b,transparent 58%),radial-gradient(ellipse at 85% 72%,#8876a82a,transparent 60%),radial-gradient(ellipse at 45% 100%,#6c9ca119,transparent 62%);animation:ambient-drift 24s ease-in-out infinite alternate}
+body::after{background:radial-gradient(ellipse at 75% 4%,#cbd7f51c,transparent 45%),linear-gradient(125deg,#ffffff06,transparent 55%);animation:ambient-glow 18s ease-in-out infinite alternate}
+@keyframes ambient-drift{from{transform:translate3d(-2%,0,0) scale(1.05)}to{transform:translate3d(2%,-2%,0) scale(1.15)}}
+@keyframes ambient-glow{from{opacity:.5}to{opacity:1}}
+button,form button{position:relative;isolation:isolate;overflow:hidden;border:1px solid #ffffff36;border-radius:13px;background:linear-gradient(165deg,#ffffff25,#ffffff0b 48%,#080b144f);color:#f6f7fb;box-shadow:inset 0 1px 0 #ffffff35,0 5px 15px #0005;transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s,border-color .24s,background .24s}
+button::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(115deg,transparent 15%,#ffffff38 48%,transparent 80%);transform:translateX(-120%);transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+button:hover:not(:disabled),form button:hover:not(:disabled){background:linear-gradient(165deg,#ffffff37,#ffffff13 60%,#ffffff0d);border-color:#ffffff75;box-shadow:inset 0 1px 0 #ffffff50,0 8px 26px #0006,0 0 24px #a5baff22;transform:translateY(-2px)}
+button:hover:not(:disabled)::before,button:focus-visible::before{transform:translateX(120%)}
+button:active:not(:disabled){transform:translateY(1px) scale(.97);box-shadow:inset 0 2px 6px #0003}
+button:disabled{opacity:.42}
+button.primary,form button{background:linear-gradient(165deg,#fff,#e2e8f4 45%,#aebbd3);color:#111722;border-color:#ffffffa8;box-shadow:inset 0 1px 1px #fff,0 5px 22px #9caed43b}
+button.primary:hover:not(:disabled),form button:hover:not(:disabled){background:linear-gradient(165deg,#fff,#eef4ff 45%,#c5d2ec);color:#111722;border-color:#fff;box-shadow:0 10px 32px #bbcaff48,inset 0 1px 1px #fff}
+button.danger{background:linear-gradient(160deg,#b96a7638,#56242e45);color:#ffd4d9;border-color:#e596a34d}
+button.danger:hover:not(:disabled){background:linear-gradient(160deg,#bb697458,#6d293b55);border-color:#ffadb280}
+input:not([type=hidden]){background:#080b1059;border-color:#ffffff29;box-shadow:inset 0 2px 5px #0002;border-radius:12px}
+input:not([type=hidden]):focus{border-color:#c5d6ff9e;box-shadow:0 0 0 3px #a9c2ff20,inset 0 1px 4px #0002}
+.brandmark,.welcome-mark{background:linear-gradient(155deg,#fff,#c8d1e4 54%,#929fb9);border:1px solid #ffffffb0;box-shadow:inset 0 1px 0 #fff,0 8px 28px #a9bde32b}
+.legal-inner{border-color:#ffffff16;color:#a6aab5}
+@media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important}button::before{display:none}}
+
+.panel{background:linear-gradient(145deg,#ffffff10,#ffffff04 65%),var(--panel);border-color:var(--edge);border-radius:20px;box-shadow:inset 0 1px 0 #ffffff12,0 12px 38px #0003;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:border-color .25s,box-shadow .25s}
+.panel:hover{border-color:#ffffff36;box-shadow:inset 0 1px 0 #ffffff22,0 15px 40px #0004}
+header{border-color:#ffffff20}th,td{border-color:#ffffff13}tbody tr:hover{background:#ffffff08}.list{scrollbar-color:#ffffff35 transparent}.tag{border-radius:20px;padding:3px 8px;background:#a4deb00d}.tag.muted{background:#ffffff08}
+#welcomeOverlay{display:none;background:transparent;pointer-events:auto}
+html.welcome-pending #welcomeOverlay{display:grid}
+html.welcome-pending body>main,html.welcome-pending body>.legal-footer{visibility:hidden}
+.welcome-content{padding:clamp(24px,6vw,56px);border:1px solid #ffffff21;border-radius:32px;background:linear-gradient(145deg,#ffffff12,#ffffff04);box-shadow:inset 0 1px 0 #ffffff26,0 24px 80px #0005;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.welcome-title{font-size:clamp(30px,7vw,72px);background:linear-gradient(160deg,#fff,#c3cce1);color:#f3f5fa;background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.welcome-kicker{color:#b4bdce}.welcome-track{width:128px;height:3px;background:#ffffff15}.welcome-track::after{background:linear-gradient(90deg,#8499c3,#fff);transform:scaleX(.18)}
+@media(prefers-reduced-motion:no-preference){
+  html.welcome-pending #welcomeOverlay.welcome-ready .welcome-content{animation:glass-welcome 1.65s cubic-bezier(.16,1,.3,1) both}
+  html.welcome-pending #welcomeOverlay.welcome-ready .welcome-track::after{animation:welcome-progress 1.55s linear both}
+  html.welcome-pending #welcomeOverlay.welcome-leaving{animation:glass-exit .35s ease both}
+  html.welcome-revealed body>main,html.welcome-revealed body>.legal-footer{animation:glass-reveal .6s cubic-bezier(.16,1,.3,1) both}
+  @keyframes glass-welcome{from{transform:scale(.94);opacity:.65}to{transform:scale(1);opacity:1}}
+  @keyframes welcome-progress{from{transform:scaleX(.18)}to{transform:scaleX(1)}}
+  @keyframes glass-exit{to{opacity:0;transform:scale(1.025);filter:blur(5px)}}
+  @keyframes glass-reveal{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+}
+@media(max-width:680px){.panel{border-radius:17px}.welcome-content{border-radius:24px}}
+
 </style>
 </head>
 <body>
-<div id="welcomeOverlay" hidden aria-hidden="true"><div class="welcome-content"><span class="welcome-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><span class="welcome-kicker">Klangatlas · Admin Console</span><div id="welcomeTitle" class="welcome-title"></div><div class="welcome-track"></div></div></div>
+<div id="welcomeOverlay" role="status" aria-live="polite"><div class="welcome-content"><span class="welcome-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><span class="welcome-kicker">Klangatlas · Admin Console</span><div id="welcomeTitle" class="welcome-title">Anmeldung erfolgreich</div><div class="welcome-track"></div></div></div>
 <main>
 <header><div class="brandline"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><div><div class="eyebrow">Klangatlas</div><div class="brandname">Admin Console</div><p id="identity" class="role"></p></div></div><div class="header-actions"><a href="/">Zum Atlas</a><form method="post" action="/admin/logout"><button>Abmelden</button></form></div></header><div class="hero"><p class="eyebrow">Übersicht</p><h1 id="greeting">Verwaltung</h1><p>Website, Zugänge und Sitzungen an einem Ort.</p></div>
 <section class="stats" aria-label="Übersicht">
@@ -39,7 +86,23 @@ header{display:flex;justify-content:space-between;align-items:center;gap:20px;bo
 const $=id=>document.getElementById(id);
 let data;
 let welcomePending=new URLSearchParams(location.search).get('welcome')==='1';
-function greet(me){const message='Willkommen, '+me.alias;$('greeting').textContent=message;if(!welcomePending)return;welcomePending=false;const url=new URL(location.href);url.searchParams.delete('welcome');history.replaceState(null,'',url.pathname+url.search+url.hash);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;$('welcomeTitle').textContent=message;$('welcomeOverlay').hidden=false;setTimeout(()=>{$('welcomeOverlay').hidden=true;},2050);}
+function finishWelcome(animate=false){
+  if(!welcomePending)return;
+  welcomePending=false;
+  const root=document.documentElement,overlay=$('welcomeOverlay');
+  const reveal=()=>{
+    root.classList.remove('welcome-pending');
+    if(animate)root.classList.add('welcome-revealed');
+    overlay.classList.remove('welcome-ready','welcome-leaving');
+    const url=new URL(location.href);
+    url.searchParams.delete('welcome');
+    history.replaceState(null,'',url.pathname+url.search+url.hash);
+  };
+  if(!animate||matchMedia('(prefers-reduced-motion: reduce)').matches){reveal();return;}
+  overlay.classList.add('welcome-ready');
+  setTimeout(()=>{overlay.classList.add('welcome-leaving');setTimeout(reveal,350);},1650);
+}
+function greet(me){const message='Willkommen, '+me.alias;$('greeting').textContent=message;if(welcomePending){$('welcomeTitle').textContent=message;finishWelcome(true);}}
 function date(time){return time?new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(time*1000)):'–';}
 function cell(tr,value,details=[]){const td=tr.insertCell();td.textContent=value||'–';for(const value of details){if(!value)continue;const small=document.createElement('small');small.textContent=value;td.appendChild(small);}return td;}
 function control(label,handler){const b=document.createElement('button');b.textContent=label;b.className='danger';b.onclick=()=>handler(b);return b;}
@@ -54,12 +117,11 @@ function sessionRow(row,isAdmin){
   if(row.active&&row.session_id) actionCell.appendChild(control('Beenden',b=>{if(confirm('Diese einzelne Anmeldung wirklich beenden?'))action(isAdmin?'revoke-admin-session':'revoke-session',b,{id:row.session_id},self);}));
   return tr;
 }
-async function load(){
-  const response=await fetch('/admin/data',{cache:'no-store'});
+async function load(signal){
+  const response=await fetch('/admin/data',{cache:'no-store',signal});
   if(response.status===403){location.replace('/admin');return;}
   if(!response.ok)throw Error('Daten konnten nicht geladen werden.');
   data=await response.json();
-  greet(data.me);
   $('identity').textContent=data.me.alias+' · '+(data.me.owner?'Hauptadmin':'Admin');
   $('siteState').textContent=data.paused?'Pausiert':'Online';
   $('siteState').className=data.paused?'stat-offline':'stat-online';
@@ -84,6 +146,7 @@ async function load(){
       return tr;
     }));
   }
+  greet(data.me);
 }
 async function action(path,button,params={},logout=false){
   button.disabled=true;
@@ -100,7 +163,12 @@ $('refresh').onclick=()=>load().catch(error=>$('status').textContent=error.messa
 $('availability').onclick=()=>action(data.paused?'resume':'pause',$('availability'));
 $('send').onclick=()=>action('request',$('send'));
 $('revoke').onclick=()=>{if(confirm('Klassencode und alle laufenden Klassenanmeldungen deaktivieren?'))action('revoke',$('revoke'));};
-$('refresh').click();
+const initialController=new AbortController();
+const initialTimeout=setTimeout(()=>initialController.abort(),15000);
+load(initialController.signal).catch(error=>{
+  $('status').textContent=error.name==='AbortError'?'Das Laden dauert zu lange. Bitte aktualisieren.':error.message;
+  finishWelcome(false);
+}).finally(()=>clearTimeout(initialTimeout));
 </script>
 <footer class="legal-footer"><div class="legal-inner"><span>Klangatlas · Irish Folk</span><nav aria-label="Rechtliche Informationen"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></nav></div></footer>
 </body>
