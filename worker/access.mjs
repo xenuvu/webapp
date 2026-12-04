@@ -9,22 +9,22 @@ const headers = {
   'Referrer-Policy':'no-referrer',
   'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Resource-Policy':'same-origin',
-  'Content-Security-Policy':"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  'Content-Security-Policy':"default-src 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 };
-// Authentication pages use only trusted, static inline scripts. Hash these
-// rather than permitting arbitrary inline JavaScript on sign-in pages.
+// Hash trusted inline scripts in static HTML templates; never permit arbitrary inline scripts.
 let authPolicy;
 async function authenticationHeaders() {
   if (!authPolicy) {
     authPolicy = (async()=>{
-      const scripts = [LOCKED_PAGE, ADMIN_PAGE, ADMIN_LOGIN].flatMap(page=>
+      const atlasMarkup = assets['/index.html'] ? new TextDecoder().decode(Uint8Array.from(atob(assets['/index.html'][1]),c=>c.charCodeAt(0))) : '';
+      const scripts = [LOCKED_PAGE, ADMIN_PAGE, ADMIN_LOGIN, atlasMarkup].flatMap(page=>
         Array.from(page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi),match=>match[1])
       );
       const hashes = await Promise.all(scripts.map(async script=>{
         const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(script.replace(/\r\n?/g,'\n'))));
         return "'sha256-"+btoa(String.fromCharCode(...bytes))+"'";
       }));
-      return headers['Content-Security-Policy'].replace("script-src 'self' 'unsafe-inline'","script-src 'self' "+[...new Set(hashes)].join(' '));
+      return headers['Content-Security-Policy'].replace("script-src 'self';","script-src 'self' "+[...new Set(hashes)].join(' ')+";");
     })();
   }
   return {...headers,'Content-Security-Policy':await authPolicy};
@@ -330,11 +330,11 @@ async function createSession(row, name, request, env, now) {
   const cookie = cookieName+'='+session+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+(row.expires-now);
   return Response.json({open:true},{headers:{...headers,'Set-Cookie':cookie}});
 }
-function file(request, asset) {
+async function file(request, asset) {
   if (!asset) return new Response('Nicht gefunden',{status:404,headers});
   const [type, base64] = asset;
   const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-  const resultHeaders = {...headers,'Content-Type':type,'Accept-Ranges':'bytes','Content-Length':bytes.length};
+  const resultHeaders = {...(type.startsWith('text/html')?await authenticationHeaders():headers),'Content-Type':type,'Accept-Ranges':'bytes','Content-Length':bytes.length};
   const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get('Range') || '');
   if (!range) return new Response(request.method==='HEAD'?null:bytes,{headers:resultHeaders});
   const start = Number(range[1]), end = range[2] ? Math.min(Number(range[2]),bytes.length-1) : bytes.length-1;
@@ -374,7 +374,7 @@ export default {
       const token = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-atlas=([0-9a-f-]{36})(?:;|$)/)?.[1];
       if (token) {
         const access = await env.DB.prepare('SELECT l.token FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 WHERE l.token=? AND l.expires>? AND l.revoked=0 AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\')').bind(await hash(token),now).first();
-        if (access) return file(request,assets[url.pathname==='/'?'/index.html':url.pathname]);
+        if (access) return await file(request,assets[url.pathname==='/'?'/index.html':url.pathname]);
       }
       if (url.pathname!=='/' && url.pathname!=='/index.html') return answer('Klassencode erforderlich.',401);
       return html(lockedPage,request);
