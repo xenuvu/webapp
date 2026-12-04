@@ -56,9 +56,9 @@ button:disabled{opacity:.6;cursor:progress}
  </section>
  <section class="step" id="codeStep" hidden>
   <h2 tabindex="-1">Klassencode eingeben</h2>
-  <p>Der Code gilt 30 Minuten ab der ersten Anfrage.</p>
+  <p>Der sechsstellige Klassencode gilt 30 Minuten ab der ersten Anfrage.</p>
   <form action="/access/verify" method="post">
-   <input type="hidden" name="name"><label for="code">Zugangscode</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{4}|[0-9]{10}" maxlength="10" autocomplete="one-time-code" required>
+   <input type="hidden" name="name"><label for="code">Zugangscode</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
    <button class="primary">Atlas öffnen</button>
   </form>
   <button class="secondary" id="back">Zurück</button>
@@ -75,7 +75,7 @@ button:disabled{opacity:.6;cursor:progress}
    if (show) {
      const name = nameField.value.trim();
      codeStep.querySelector('[name=name]').value = name;
-     document.getElementById('code').pattern = name.toLowerCase() === 'admin' ? '[0-9]{4}|[0-9]{10}' : '[0-9]{10}';
+     document.getElementById('code').pattern = name.toLowerCase() === 'admin' ? '[0-9]{4}|[0-9]{6}' : '[0-9]{6}';
    }
    nameStep.hidden = show;
    codeStep.hidden = !show;
