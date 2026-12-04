@@ -132,3 +132,10 @@ dialog,[data-theme=dark] dialog{background:var(--panel);color:var(--ink);border-
 @media(max-width:850px){.hero-layout{grid-template-columns:1fr;gap:18px}.hero-aside{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0}.hero-aside p{margin:0}.editorial-hero h1{font-size:clamp(58px,11vw,100px)}.atlas,[data-theme=dark] .atlas{grid-template-columns:minmax(0,1.35fr) minmax(230px,1fr)}.bar{gap:14px}.mapbar,.legend{padding:12px}.stop-copy{padding:12px}}
 @media(max-width:650px){.wrap{width:calc(100% - 32px)}.bar{height:auto;min-height:62px;padding:9px 0;gap:6px 12px}.bar nav{gap:14px}.editorial-hero{padding:50px 0 18px}.hero-label{font-size:9px;margin-bottom:19px}.editorial-hero h1{font-size:clamp(46px,12vw,76px)}.editorial-hero h1 .second-line{font-size:.69em}.hero-aside{align-items:flex-start;flex-direction:column;gap:15px}.hero-meta{margin-top:29px;font-size:10px}.atlas,[data-theme=dark] .atlas{grid-template-columns:1fr;border-radius:20px}.map{min-height:300px}aside,[data-theme=dark] aside{border:0;border-top:1px solid var(--line)}.photo{height:210px}.inside{padding:20px}.stations{margin:58px 0 36px}.sectiontitle{align-items:flex-start;flex-direction:column;gap:9px}#list{gap:10px}.stop b{font-size:15px}.stop-copy{padding:11px}.stop-arrow{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Keep keyboard navigation and the mobile header compact. */
+.explore:focus-visible,.stop:focus-visible{outline:2px solid #8eaa78;outline-offset:4px}
+.explore{position:relative;overflow:hidden;isolation:isolate}
+.explore::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(115deg,transparent 18%,#ffffff70 48%,transparent 80%);transform:translateX(-120%);transition:transform .65s var(--ease)}
+.explore:hover::after,.explore:focus-visible::after{transform:translateX(120%)}
+@media(max-width:480px){.bar nav{flex-basis:auto}.bar .share{margin-left:auto}.hero-meta{gap:7px}.hero-meta span:last-child{letter-spacing:0}}
