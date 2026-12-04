@@ -1,0 +1,14 @@
+{
+  "name": "klangatlas",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-01-01",
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "klangatlas",
+      "database_id": "dfafe765-b3e3-4d6c-ba7d-56db53119016",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
