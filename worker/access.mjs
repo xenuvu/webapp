@@ -282,9 +282,13 @@ async function verifyOwner(code, request, env, now) {
   if (!env.ATLAS_OWNER_CODE || code !== env.ATLAS_OWNER_CODE) return answer('Der Zugangscode ist falsch.',403);
   return createSession({session_token:'owner-atlas', expires:now+lifetime}, 'admin', request, env, now);
 }
+function normalizeAccessCode(value) {
+  return String(value??'').normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF-]/g,'');
+}
 async function verify(code, name, request, env, now) {
+  code=normalizeAccessCode(code);
   if (!validName(name)) return answer('Bitte gib zuerst deinen Namen ein.',400);
-  if (name.toLowerCase() === 'admin' && /^\d{4}$/.test(code)) return verifyOwner(code,request,env,now);
+  if (env.ATLAS_OWNER_CODE && name.toLowerCase() === 'admin' && /^\d{4}$/.test(code)) return verifyOwner(code,request,env,now);
   if (!/^\d{6}$/.test(code)) return answer('Bitte gib den sechsstelligen Klassencode ein.',400);
   if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
   const digest=await classDigest(env,code);
