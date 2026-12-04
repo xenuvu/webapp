@@ -18,16 +18,18 @@ function draw(){
  $('pins').innerHTML=places.map((v,i)=>{if((!mode&&i===3)||(mode&&i===0))return '';const x=(v.pos[0]-l)/(r-l)*100,y=(t-v.pos[1])/(t-b)*100;const label=mode&&i!==3?'':v.town;return '<button class="pin '+(i===selected?'on':'')+'" style="left:'+x+'%;top:'+y+'%" aria-label="'+v.town+'" data-action="pick" data-index="'+i+'"><span class="dot">'+(i+1)+'</span>'+(label?'<span>'+label+'</span>':'')+'</button>'}).join('');
  $('legend').innerHTML=mode?'<i>┄ 1847 · über Liverpool nach Kanada</i><b>━ 1891/92 · Cobh nach New York</b>':'<span>● &nbsp; Tippe auf einen Ort.</span>';
  $('card').innerHTML='<img class="photo" src="'+a.img+'" alt="'+p.name+' in '+p.town+'"><div class="inside"><div class="kicker">'+p.area.toUpperCase()+'</div><h2>'+p.town+'</h2><p>'+p.short+'</p><button class="action" data-action="detail">Station erkunden</button></div>';
- $('list').innerHTML=places.map((v,i)=>'<button class="stop" aria-pressed="'+(i===selected)+'" data-action="pick-list" data-index="'+i+'"><div class="stop-image"><img src="'+window.media[i].img+'" alt="" loading="lazy" decoding="async"><span class="stop-number">0'+(i+1)+'</span></div><div class="stop-copy"><div><small>'+v.area+'</small><b>'+v.town+'</b></div><span class="stop-arrow" aria-hidden="true">↗</span></div></button>').join('');
+ if (!$('list').children.length) $('list').innerHTML=places.map((v,i)=>'<button class="stop" aria-pressed="'+(i===selected)+'" data-action="pick-list" data-index="'+i+'"><div class="stop-image"><img src="'+window.media[i].img+'" alt="" loading="lazy" decoding="async"><span class="stop-number">0'+(i+1)+'</span></div><div class="stop-copy"><div><small>'+v.area+'</small><b>'+v.town+'</b></div><span class="stop-arrow" aria-hidden="true">↗</span></div></button>').join('');
+ for (const button of $('list').querySelectorAll('[data-index]')) button.setAttribute('aria-pressed',String(Number(button.dataset.index)===selected));
  $('progress').textContent=visited.size+' von 4 besucht';
 }
-function show(html){$('body').innerHTML=html;modal.showModal();modal.scrollTop=0}
+function show(html,kind='detail'){modal.dataset.kind=kind;$('body').innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
 function detail(){visited.add(selected);draw();const p=places[selected],a=media[selected];show('<div class="kicker">'+p.town+'</div><h2>'+p.name+'</h2><img class="photo" src="'+a.img+'" alt="'+p.name+'"><p class="credit">'+link(a.photoSource,a.credit)+'</p><p>'+p.short+'</p><p>'+p.geo+'</p><h3>'+a.track+'</h3><p>'+p.listen+'</p><audio controls preload="none" src="'+a.audio+'"></audio><small>'+a.attribution+'</small><h3>Historische Musik entdecken</h3><p>'+link(a.musicSource,a.archiveTrack+' · im Archiv anhören')+'</p><p>'+link(p.source,'Zur Quelle des Ortes')+'</p>')}
-modal.addEventListener('close',()=>{$('body').replaceChildren()});
-function task(){show('<div class="kicker">KLASSENAUFGABE</div><h2>Annies Überfahrt</h2><p>Erkunde die Stationen. Von welchem Hafen fuhr Annie Moore ab und wo wurde sie nach der Überfahrt registriert?</p><form id="quiz"><label>Abfahrt<select required name="start"><option value="">Ort wählen</option>'+options()+'</select></label><label>Ankunft<select required name="end"><option value="">Ort wählen</option>'+options()+'</select></label><button class="action">Antwort prüfen</button><p id="result" aria-live="polite"></p></form>');$('quiz').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);$('result').textContent=f.get('start')==='Cobh'&&f.get('end')==='Ellis Island'?'Richtig! Annie reiste von Cobh nach Ellis Island. Dort wurde sie am 1. Januar 1892 registriert.':'Schau auf die blau eingezeichnete Route von 1891/92. In welcher Richtung reiste Annie?'}}
+modal.addEventListener('close',()=>{if(!modal.open)$('body').replaceChildren()});
+function task(){show('<div class="kicker">KLASSENAUFGABE</div><h2>Annies Überfahrt</h2><p>Erkunde die Stationen. Von welchem Hafen fuhr Annie Moore ab und wo wurde sie nach der Überfahrt registriert?</p><form id="quiz"><label>Abfahrt<select required name="start"><option value="">Ort wählen</option>'+options()+'</select></label><label>Ankunft<select required name="end"><option value="">Ort wählen</option>'+options()+'</select></label><button class="action">Antwort prüfen</button><p id="result" aria-live="polite"></p></form>');$('quiz').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);$('result').textContent=f.get('start')==='Cobh'&&f.get('end')==='Ellis Island'?'Richtig! Annie reiste von Cobh nach Ellis Island. Dort wurde sie am 1. Januar 1892 registriert.':'Schau auf die durchgezogene Route von 1891/92. In welcher Richtung reiste Annie?'}}
 function options(){return names.map(n=>'<option>'+n+'</option>').join('')}
 function sources(){show('<h2>Quellen &amp; Bildnachweise</h2>'+places.map((p,i)=>{const a=media[i];return '<h3>'+p.town+'</h3><p>'+link(p.source,'Gebäude und Geschichte')+' · '+link(a.photoSource,a.credit)+' · '+link(a.license,'Bildlizenz')+'</p><p>'+link(a.musicSource,a.archiveTrack)+'</p>'}).join('')+'<h3>Kartografie &amp; Hintergrund</h3><p>'+link('https://www.naturalearthdata.com/','Kartengrundlage: Natural Earth (Public Domain)')+'. Die eingezeichneten Routen sind vereinfacht.</p><p>'+link('https://www.met.ie/index.php/climate/climate-of-ireland','Klima: Met Éireann')+' · '+link('https://www.itma.ie/blog/using-ai-technology-on-michael-colemans-recordings/','ITMA: Michael Coleman')+'</p>')}
-function share(){show('<h2>Auf dem iPad öffnen</h2><p>Scanne den QR-Code mit der Kamera deines iPads.</p><div class="xv-qr-show"><div class="xv-qr-disc"><img class="qr" src="klasse.svg" alt="QR-Code zum Klangatlas"></div></div><p class="source">'+link('https://atlas.srjakob.com','atlas.srjakob.com')+'</p>')}
+function share(){show('<h2>Atlas teilen</h2><p>Scanne den QR-Code mit der Kamera deines Geräts.</p><div class="qr-frame"><img src="klasse.svg" alt="QR-Code für atlas.srjakob.com" width="264" height="264"></div><a class="qr-address" href="https://atlas.srjakob.com/">atlas.srjakob.com</a><button type="button" class="action qr-copy" data-action="copy-link">Link kopieren</button><p class="qr-message" id="qrMessage" role="status"></p>','share')}
+async function copyAtlasLink(){const status=$('qrMessage');try{await navigator.clipboard.writeText('https://atlas.srjakob.com/');if(status)status.textContent='Link kopiert.';}catch{if(status)status.textContent='Der Link kann über die Adresse oben kopiert werden.';}}
 document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-action]');
   if(!button)return;
@@ -38,6 +40,7 @@ document.addEventListener('click',event=>{
     case 'detail':detail();break;
     case 'task':task();break;
     case 'share':share();break;
+    case 'copy-link':copyAtlasLink();break;
     case 'sources':sources();break;
     case 'close':modal.close();break;
     case 'ireland':view(0);break;
@@ -103,13 +106,22 @@ for (const anchor of document.querySelectorAll('a[href="#karte"]')) {
   });
 }
 
-/* Reveal sections only when they enter the viewport; content stays visible without JavaScript. */
+/* Reveal content as it enters the viewport. No animation for reduced motion. */
 if (!reduceMotion.matches && 'IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries=>{
-    for (const entry of entries) if(entry.isIntersecting){
-      entry.target.classList.add('in-view');
+    for(const entry of entries) if(entry.isIntersecting){
+      entry.target.classList.remove('is-awaiting');
       observer.unobserve(entry.target);
     }
-  },{threshold:.12});
-  document.querySelectorAll('.stations').forEach(section=>observer.observe(section));
+  },{threshold:0,rootMargin:'0px 0px -24px 0px'});
+  const elements=document.querySelectorAll('.motion-stage,.sectiontitle,#list .stop,.xv-footer-head,.xv-wordmark');
+  elements.forEach((element,index)=>{
+    const bounds=element.getBoundingClientRect();
+    if(bounds.top>innerHeight-24){
+      element.classList.add('scroll-reveal','is-awaiting');
+      if(element.matches('.stop')) element.style.setProperty('--reveal-delay',Math.min(Number(element.dataset.index)*65,195)+'ms');
+      observer.observe(element);
+    }
+  });
+  document.addEventListener('focusin',event=>{const el=event.target.closest('.is-awaiting');if(el){el.classList.remove('is-awaiting');observer.unobserve(el);}});
 }
