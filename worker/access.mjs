@@ -21,19 +21,90 @@ function html(page, request, status = 200) {
     status, headers:{...headers,'Content-Type':'text/html; charset=utf-8'}
   });
 }
-function isAdmin(request) {
-  return Boolean(request.headers.get('oai-authenticated-user-id'))
-    && request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase() === 'jakob@srjakob.com';
+const adminCookie = '__Host-atlas-admin';
+function loginPage(request, message = '', status = 200) {
+  return html(ADMIN_LOGIN.replace('STATUS_MESSAGE', message), request, status);
+}
+function adminRedirect(token = '', age = 0) {
+  return new Response(null, {status:303, headers:{...headers, Location:'/admin',
+    'Set-Cookie':adminCookie+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age}});
+}
+function adminConfigured(env) {
+  return Boolean(env.RESEND_API_KEY && env.ATLAS_ADMIN_EMAIL && env.ATLAS_MAIL_FROM && env.ATLAS_OTP_SECRET?.length >= 32);
+}
+async function adminDigest(env, nonce, code) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(env.ATLAS_OTP_SECRET), {name:'HMAC', hash:'SHA-256'}, false, ['sign']);
+  return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode(nonce+':'+code))), b=>b.toString(16).padStart(2,'0')).join('');
+}
+function sixDigitCode() {
+  const bytes = new Uint32Array(1);
+  do { crypto.getRandomValues(bytes); } while (bytes[0] >= 4294000000);
+  return String(bytes[0] % 1000000).padStart(6,'0');
+}
+async function sendAdminCode(request, env, now) {
+  if (!adminConfigured(env)) return loginPage(request, 'Der Mailversand ist nicht verfügbar.', 503);
+  const nonce = crypto.randomUUID();
+  const code = sixDigitCode();
+  const row = await env.DB.prepare(
+    'INSERT INTO atlas_admin_challenge (id,nonce,digest,expires) VALUES (1,?,?,?) ON CONFLICT(id) DO UPDATE SET nonce=excluded.nonce,digest=excluded.digest,expires=excluded.expires,attempts=0 WHERE expires<=? RETURNING id'
+  ).bind(nonce, await adminDigest(env,nonce,code), now+600, now).first();
+  if (!row) return loginPage(request, 'Ein Code wurde bereits angefordert. Prüfe deinen Posteingang.');
+  let sent = false;
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method:'POST', headers:{Authorization:'Bearer '+env.RESEND_API_KEY, 'Content-Type':'application/json','Idempotency-Key':'admin-'+nonce},
+      body:JSON.stringify({from:env.ATLAS_MAIL_FROM, to:[env.ATLAS_ADMIN_EMAIL],
+        subject:'Dein Anmeldecode für die Klangatlas-Verwaltung', text:'Anmeldecode: '+code+'\nGültig für zehn Minuten.'}),
+      signal:AbortSignal.timeout(10000)
+    });
+    sent = response.ok;
+  } catch {}
+  if (!sent) {
+    await env.DB.prepare('UPDATE atlas_admin_challenge SET expires=?, attempts=5 WHERE nonce=?').bind(now+60,nonce).run();
+    return loginPage(request, 'Versand fehlgeschlagen. Versuche es in einer Minute erneut.', 503);
+  }
+  return loginPage(request, 'Der Anmeldecode wurde versendet.');
+}
+async function verifyAdminCode(request, env, now) {
+  if (!adminConfigured(env)) return loginPage(request,'Der Mailversand ist nicht verfügbar.',503);
+  if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded') ||
+      Number(request.headers.get('Content-Length')) > 256) return answer('Ungültiges Formular.',400);
+  const body = await request.text();
+  if (body.length > 256) return answer('Ungültiges Formular.',400);
+  const code = new URLSearchParams(body).get('code') || '';
+  if (/^\d{6}$/.test(code)) {
+    const row = await env.DB.prepare('UPDATE atlas_admin_challenge SET attempts=attempts+1 WHERE id=1 AND expires>? AND attempts<5 RETURNING nonce').bind(now).first();
+    if (row) {
+      const digest = await adminDigest(env,row.nonce,code);
+      const token = crypto.randomUUID();
+      const sessionDigest = await hash(token);
+      const [ , inserted ] = await env.DB.batch([
+        env.DB.prepare('DELETE FROM atlas_admin_sessions WHERE expires<=?').bind(now),
+        env.DB.prepare('INSERT INTO atlas_admin_sessions (digest,expires) SELECT ?,? FROM atlas_admin_challenge WHERE nonce=? AND digest=? AND expires>?').bind(sessionDigest,now+lifetime,row.nonce,digest,now),
+        env.DB.prepare('DELETE FROM atlas_admin_challenge WHERE nonce=? AND digest=?').bind(row.nonce,digest)
+      ]);
+      if (inserted.meta.changes === 1) return adminRedirect(token,lifetime);
+    }
+  }
+  return loginPage(request, 'Der Code ist falsch, abgelaufen oder nach fünf Versuchen gesperrt.',403);
 }
 async function paused(db) {
   return (await db.prepare('SELECT paused FROM atlas_settings WHERE id=1').first())?.paused === 1;
 }
 const maintenancePage = '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Klangatlas pausiert</title><style>body{background:#152720;color:#eef3e7;margin:12vh auto;padding:24px;max-width:480px;font:18px system-ui}a{color:#c6e4bc}</style><h1>Der Atlas macht Pause</h1><p>Versuch es später noch einmal.</p><a href="/admin">Verwaltung</a></html>';
 async function admin(request, url, env, now) {
-  if (!isAdmin(request)) {
-    if (url.pathname !== '/admin' || request.method !== 'GET') return answer('Kein Zugriff.',403);
-    return html('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Klangatlas · Verwaltung</title><style>body{background:#152720;color:#eef3e7;margin:12vh auto;padding:24px;max-width:480px;font:18px system-ui}a{color:#c6e4bc}</style><h1>Klangatlas verwalten</h1><p>Melde dich mit dem ChatGPT-Konto für jakob@srjakob.com an.</p><a href="/signin-with-chatgpt?return_to=%2Fadmin">Mit ChatGPT anmelden</a></html>',request,403);
+  if (request.method === 'POST' && request.headers.get('Origin') !== url.origin) return answer('Anfrage abgelehnt.',403);
+  if (request.method === 'POST' && url.pathname === '/admin/send') return sendAdminCode(request,env,now);
+  if (request.method === 'POST' && url.pathname === '/admin/verify') return verifyAdminCode(request,env,now);
+  const token = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-atlas-admin=([a-f0-9-]{36})(?:;|$)/)?.[1];
+  const digest = token && await hash(token);
+  if (request.method === 'POST' && url.pathname === '/admin/logout') {
+    if (digest) await env.DB.prepare('DELETE FROM atlas_admin_sessions WHERE digest=?').bind(digest).run();
+    return adminRedirect();
   }
+  const session = digest && await env.DB.prepare('SELECT 1 FROM atlas_admin_sessions WHERE digest=? AND expires>?').bind(digest,now).first();
+  if (!session) return url.pathname === '/admin' && request.method === 'GET' ? loginPage(request) : answer('Kein Zugriff.',403);
   if (request.method === 'GET' && url.pathname === '/admin') return html(ADMIN_PAGE, request);
   const day = new Date(now*1000).toISOString().slice(0,10);
   if (request.method === 'GET' && url.pathname === '/admin/data') {
@@ -56,14 +127,14 @@ async function admin(request, url, env, now) {
       await env.DB.prepare('DELETE FROM class_access WHERE id=1').run();
       return answer('Code und laufende Anmeldungen wurden deaktiviert.');
     case '/admin/request':
-      return requestCode('Jakob (Verwaltung)',env,now);
+      return requestCode('Verwaltung',env,now);
     default:
       return answer('Nicht gefunden.',404);
   }
 }
 async function requestCode(name, env, now) {
   if (!validName(name)) return answer('Bitte gib einen gültigen Namen ein.', 400);
-  if (!env.RESEND_API_KEY) return answer('Der Mailversand ist gerade nicht verfügbar.', 503);
+  if (!env.RESEND_API_KEY || !env.ATLAS_CLASS_EMAIL || !env.ATLAS_MAIL_FROM) return answer('Der Mailversand ist gerade nicht verfügbar.', 503);
   const bytes = crypto.getRandomValues(new Uint32Array(2));
   const code = String(bytes[0] % 100000).padStart(5,'0') + String(bytes[1] % 100000).padStart(5,'0');
   const token = crypto.randomUUID();
@@ -71,26 +142,26 @@ async function requestCode(name, env, now) {
   const row = await env.DB.prepare(
     'INSERT INTO class_access (id, code_hash, session_token, expires) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET code_hash=excluded.code_hash, session_token=excluded.session_token, expires=excluded.expires, attempts=0, sent=0 WHERE class_access.expires <= ? RETURNING id'
   ).bind(await hash(code), token, expires, now).first();
-  if (!row) return answer('Ein Klassencode wurde bereits angefordert. Frag bei Jakob nach.');
+  if (!row) return answer('Ein Klassencode wurde bereits angefordert. Frag bei der Verwaltung nach.');
   let response;
   try {
     response = await fetch('https://api.resend.com/emails', {
       method:'POST',
       headers:{Authorization:'Bearer '+env.RESEND_API_KEY, 'Content-Type':'application/json', 'Idempotency-Key':'klangatlas-'+token},
-      body:JSON.stringify({from:'Klangatlas <atlas@srjakob.com>', to:['jakob@srjakob.com'],subject:'Klassencode für den Klangatlas',text:name+' hat einen Klassencode angefordert.\n\nCode: '+code+'\n\nEr gilt 30 Minuten ab Anforderung für die ganze Klasse.'}),
+      body:JSON.stringify({from:env.ATLAS_MAIL_FROM, to:[env.ATLAS_CLASS_EMAIL],subject:'Klassencode für den Klangatlas',text:name+' hat einen Klassencode angefordert.\n\nCode: '+code+'\n\nEr gilt 30 Minuten ab Anforderung für die ganze Klasse.'}),
       signal:AbortSignal.timeout(10000)
     });
   } catch {
-    return answer('Der Mailversand konnte nicht bestätigt werden. Frag bei Jakob nach.',503);
+    return answer('Der Mailversand konnte nicht bestätigt werden. Frag bei der Verwaltung nach.',503);
   }
   if (!response.ok) {
     if ([400,401,403,422].includes(response.status)) {
       await env.DB.prepare('DELETE FROM class_access WHERE id=1 AND session_token=?').bind(token).run();
     }
-    return answer('Der Maildienst hat den Versand nicht bestätigt. Gib Jakob Bescheid.',503);
+    return answer('Der Maildienst hat den Versand nicht bestätigt. Gib der Verwaltung Bescheid.',503);
   }
   await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=?').bind(token).run();
-  return answer('Der Klassencode wurde an Jakob gesendet.');
+  return answer('Der Klassencode wurde an die Verwaltung gesendet.');
 }
 async function verifyOwner(code, ipAddress, env, now) {
   const limit = await env.DB.prepare(

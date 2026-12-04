@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Klangatlas · Admin-Anmeldung</title>
+<style>html{color-scheme:dark}body{background:#152720;color:#eef3e7;margin:10vh auto;padding:24px;max-width:440px;font:18px/1.5 system-ui}button,input{font:inherit;padding:.45em .7em;border-radius:6px}label,input{display:block;margin-bottom:.5em}button{cursor:pointer}form{margin:1.6em 0}</style>
+<h1>Klangatlas verwalten</h1><p>Fordere einen Anmeldecode per E-Mail an. Er gilt zehn Minuten.</p>
+<form action="/admin/send" method="post"><button>Code anfordern</button></form>
+<form action="/admin/verify" method="post"><label for="code">Sechsstelliger E-Mail-Code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required><button>Anmelden</button></form>
+<p role="status">STATUS_MESSAGE</p>
+</html>

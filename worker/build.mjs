@@ -12,6 +12,7 @@ async function add(directory) {
 await add('');
 const page = await readFile('worker/access.html', 'utf8');
 const admin = await readFile('worker/admin.html', 'utf8');
+const login = await readFile('worker/admin-login.html', 'utf8');
 const worker = await readFile('worker/access.mjs', 'utf8');
 await mkdir('dist/server', {recursive:true});
-await writeFile('dist/server/index.js', 'const assets = '+JSON.stringify(assets)+';\nconst LOCKED_PAGE = '+JSON.stringify(page)+';\nconst ADMIN_PAGE = '+JSON.stringify(admin)+';\n'+worker);
+await writeFile('dist/server/index.js', 'const assets = '+JSON.stringify(assets)+';\nconst LOCKED_PAGE = '+JSON.stringify(page)+';\nconst ADMIN_PAGE = '+JSON.stringify(admin)+';\n'+'const ADMIN_LOGIN = '+JSON.stringify(login)+';\n'+worker);
