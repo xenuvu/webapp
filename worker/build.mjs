@@ -4,9 +4,11 @@ const types = {html:'text/html; charset=utf-8', css:'text/css', js:'text/javascr
 async function add(directory) {
   for (const entry of await readdir('dist'+directory, {withFileTypes:true})) {
     const path = directory+'/'+entry.name;
-    if (path === '/server' || path === '/.openai') continue;
+    if (entry.name.startsWith('.') || path === '/server') continue;
     if (entry.isDirectory()) await add(path);
-    else assets[path] = [types[path.split('.').pop()], (await readFile('dist'+path)).toString('base64')];
+    else if (entry.isFile() && Object.hasOwn(types,path.split('.').pop())) {
+      assets[path] = [types[path.split('.').pop()], (await readFile('dist'+path)).toString('base64')];
+    }
   }
 }
 await add('');
