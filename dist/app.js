@@ -18,7 +18,7 @@ function draw(){
  $('pins').innerHTML=places.map((v,i)=>{if((!mode&&i===3)||(mode&&i===0))return '';const x=(v.pos[0]-l)/(r-l)*100,y=(t-v.pos[1])/(t-b)*100;const label=mode&&i!==3?'':v.town;return '<button class="pin '+(i===selected?'on':'')+'" style="left:'+x+'%;top:'+y+'%" aria-label="'+v.town+'" data-action="pick" data-index="'+i+'"><span class="dot">'+(i+1)+'</span>'+(label?'<span>'+label+'</span>':'')+'</button>'}).join('');
  $('legend').innerHTML=mode?'<i>┄ 1847 · über Liverpool nach Kanada</i><b>━ 1891/92 · Cobh nach New York</b>':'<span>● &nbsp; Tippe auf einen Ort.</span>';
  $('card').innerHTML='<img class="photo" src="'+a.img+'" alt="'+p.name+' in '+p.town+'"><div class="inside"><div class="kicker">'+p.area.toUpperCase()+'</div><h2>'+p.town+'</h2><p>'+p.short+'</p><button class="action" data-action="detail">Station erkunden</button></div>';
- $('list').innerHTML=places.map((v,i)=>'<button class="stop" aria-pressed="'+(i===selected)+'" data-action="pick-list" data-index="'+i+'"><span class="station-symbol">'+stationIcon(i)+'</span><span><b>'+v.town+'</b><small>'+v.area+'</small></span></button>').join('');
+ $('list').innerHTML=places.map((v,i)=>'<button class="stop" aria-pressed="'+(i===selected)+'" data-action="pick-list" data-index="'+i+'"><div class="stop-image"><img src="'+window.media[i].img+'" alt="" loading="lazy" decoding="async"><span class="stop-number">0'+(i+1)+'</span></div><div class="stop-copy"><div><small>'+v.area+'</small><b>'+v.town+'</b></div><span class="stop-arrow" aria-hidden="true">↗</span></div></button>').join('');
  $('progress').textContent=visited.size+' von 4 besucht';
 }
 function show(html){$('body').innerHTML=html;modal.showModal();modal.scrollTop=0}
@@ -72,7 +72,9 @@ function scrollToMap() {
   const map = $('karte');
   const start = window.scrollY;
   const maxY = document.documentElement.scrollHeight - window.innerHeight;
-  const target = Math.max(0, Math.min(maxY, start + map.getBoundingClientRect().top - 12));
+  const header = document.querySelector('header');
+  const offset = header ? header.getBoundingClientRect().height + 18 : 12;
+  const target = Math.max(0, Math.min(maxY, start + map.getBoundingClientRect().top - offset));
   const distance = target - start;
   map.focus({preventScroll:true});
   if (reduceMotion.matches || Math.abs(distance) < 3) {
@@ -99,4 +101,15 @@ for (const anchor of document.querySelectorAll('a[href="#karte"]')) {
     if (location.hash !== '#karte') history.pushState(null, '', '#karte');
     scrollToMap();
   });
+}
+
+/* Reveal sections only when they enter the viewport; content stays visible without JavaScript. */
+if (!reduceMotion.matches && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries=>{
+    for (const entry of entries) if(entry.isIntersecting){
+      entry.target.classList.add('in-view');
+      observer.unobserve(entry.target);
+    }
+  },{threshold:.12});
+  document.querySelectorAll('.stations').forEach(section=>observer.observe(section));
 }
