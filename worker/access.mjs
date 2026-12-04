@@ -188,7 +188,7 @@ async function admin(request,url,env,now) {
     const [settings,views,code,logins]=await env.DB.batch([
       env.DB.prepare('SELECT paused FROM atlas_settings WHERE id=1'),
       env.DB.prepare('SELECT page_views FROM atlas_visits WHERE day=?').bind(day),
-      env.DB.prepare('SELECT expires,sent FROM class_access WHERE id=1 AND expires>?').bind(now),
+      env.DB.prepare("SELECT expires,sent FROM class_access WHERE id=1 AND expires>? AND code_hash LIKE 'v2:%'").bind(now),
       env.DB.prepare('SELECT l.session_id,l.name,l.ip_address,l.device,l.location,l.network,l.signed_in,l.expires,l.revoked,CASE WHEN l.revoked=0 AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\') THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now)
     ]);
     const admins=user.owner?(await env.DB.prepare('SELECT alias,email,created FROM atlas_admin_users ORDER BY alias').all()).results:[];
@@ -241,33 +241,35 @@ async function admin(request,url,env,now) {
     default:return answer('Nicht gefunden.',404);
   }
 }
+async function classDigest(env,code) {
+  return 'v2:'+await adminDigest(env,'class-access-v2',code);
+}
 async function requestCode(name, env, now) {
   if (!validName(name)) return answer('Bitte gib einen gültigen Namen ein.', 400);
   if (!env.RESEND_API_KEY || !env.ATLAS_CLASS_EMAIL || !env.ATLAS_MAIL_FROM) return answer('Der Mailversand ist gerade nicht verfügbar.', 503);
-  const bytes = crypto.getRandomValues(new Uint32Array(2));
-  const code = String(bytes[0] % 100000).padStart(5,'0') + String(bytes[1] % 100000).padStart(5,'0');
+  if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
+  const code = sixDigitCode();
   const token = crypto.randomUUID();
   const expires = now + lifetime;
   const row = await env.DB.prepare(
-    'INSERT INTO class_access (id, code_hash, session_token, expires) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET code_hash=excluded.code_hash, session_token=excluded.session_token, expires=excluded.expires, attempts=0, sent=0 WHERE class_access.expires <= ? RETURNING id'
-  ).bind(await hash(code), token, expires, now).first();
+    'INSERT INTO class_access (id, code_hash, session_token, expires) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET code_hash=excluded.code_hash, session_token=excluded.session_token, expires=excluded.expires, attempts=0, sent=0 WHERE class_access.expires <= ? OR class_access.code_hash NOT LIKE \'v2:%\' RETURNING id'
+  ).bind(await classDigest(env,code), token, expires, now).first();
   if (!row) return answer('Ein Klassencode wurde bereits angefordert. Frag bei der Verwaltung nach.');
   let response;
   try {
     response = await fetch('https://api.resend.com/emails', {
       method:'POST',
       headers:{Authorization:'Bearer '+env.RESEND_API_KEY, 'Content-Type':'application/json', 'Idempotency-Key':'klangatlas-'+token},
-      body:JSON.stringify({from:env.ATLAS_MAIL_FROM, to:[env.ATLAS_CLASS_EMAIL],subject:'Klassencode für den Klangatlas',text:name+' hat einen Klassencode angefordert.\n\nCode: '+code+'\n\nEr gilt 30 Minuten ab Anforderung für die ganze Klasse.'}),
+      body:JSON.stringify({from:env.ATLAS_MAIL_FROM, to:[env.ATLAS_CLASS_EMAIL],subject:'Klassencode für den Klangatlas',text:name+' hat einen sechsstelligen Klassencode angefordert.\n\nCode: '+code+'\n\nEr gilt 30 Minuten ab Anforderung für die ganze Klasse.'}),
       signal:AbortSignal.timeout(10000)
     });
   } catch {
-    return answer('Der Mailversand konnte nicht bestätigt werden. Frag bei der Verwaltung nach.',503);
+    await env.DB.prepare('DELETE FROM class_access WHERE id=1 AND session_token=? AND sent=0').bind(token).run();
+    return answer('Der Mailversand konnte nicht bestätigt werden. Bitte fordere einen neuen Code an.',503);
   }
   if (!response.ok) {
-    if ([400,401,403,422].includes(response.status)) {
-      await env.DB.prepare('DELETE FROM class_access WHERE id=1 AND session_token=?').bind(token).run();
-    }
-    return answer('Der Maildienst hat den Versand nicht bestätigt. Gib der Verwaltung Bescheid.',503);
+    await env.DB.prepare('DELETE FROM class_access WHERE id=1 AND session_token=? AND sent=0').bind(token).run();
+    return answer('Der Maildienst hat den Versand nicht bestätigt. Bitte versuche es erneut oder kontaktiere die Verwaltung.',503);
   }
   await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=?').bind(token).run();
   return answer('Der Klassencode wurde an die Verwaltung gesendet.');
@@ -283,11 +285,13 @@ async function verifyOwner(code, request, env, now) {
 async function verify(code, name, request, env, now) {
   if (!validName(name)) return answer('Bitte gib zuerst deinen Namen ein.',400);
   if (name.toLowerCase() === 'admin' && /^\d{4}$/.test(code)) return verifyOwner(code,request,env,now);
-  if (!/^\d{10}$/.test(code)) return answer('Bitte gib den zehnstelligen Klassencode ein.',400);
+  if (!/^\d{6}$/.test(code)) return answer('Bitte gib den sechsstelligen Klassencode ein.',400);
+  if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
+  const digest=await classDigest(env,code);
   const row = await env.DB.prepare(
-    'UPDATE class_access SET attempts=attempts+CASE WHEN code_hash=? THEN 0 ELSE 1 END WHERE id=1 AND expires>? AND attempts<500 RETURNING code_hash,session_token,expires'
-  ).bind(await hash(code), now).first();
-  if (!row || row.code_hash !== await hash(code)) return answer('Der Code ist falsch, abgelaufen oder vorübergehend gesperrt.',403);
+    'UPDATE class_access SET attempts=attempts+CASE WHEN code_hash=? THEN 0 ELSE 1 END WHERE id=1 AND expires>? AND sent=1 AND attempts<100 AND code_hash LIKE \'v2:%\' RETURNING code_hash,session_token,expires'
+  ).bind(digest, now).first();
+  if (!row || row.code_hash !== digest) return answer('Der Code ist falsch, abgelaufen oder vorübergehend gesperrt.',403);
   return createSession(row,name,request,env,now);
 }
 async function createSession(row, name, request, env, now) {
@@ -329,9 +333,10 @@ export default {
       if (request.method==='POST'  && ['/access/request','/access/verify'].includes(url.pathname)) {
         if (request.headers.get('Origin')!==url.origin) return answer('Anfrage abgelehnt.',403);
         if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')) return answer('Ungültiges Formular.',415);
-        const length = Number(request.headers.get('Content-Length'));
-        if (!length || length>2048) return answer('Ungültiges Formular.',400);
-        const input = new URLSearchParams(await request.text());
+        if (Number(request.headers.get('Content-Length'))>2048) return answer('Ungültiges Formular.',400);
+        const body=await request.text();
+        if (!body || body.length>2048) return answer('Ungültiges Formular.',400);
+        const input = new URLSearchParams(body);
         return await (url.pathname==='/access/request'
           ? requestCode(input.get('name')?.trim(),env,now)
           : verify(input.get('code')?.trim()||'',input.get('name')?.trim(),request,env,now));
