@@ -47,7 +47,7 @@ function loginPage(request, message = '', status = 200, stage = 'alias', alias =
   return new Response(request.method==='HEAD'?null:page,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8',...(nonce?{'Set-Cookie':setCookie(challengeCookie,nonce,600)}:{})}});
 }
 function adminRedirect(token = '', age = 0) {
-  const h = new Headers({...headers,Location:'/admin'});
+  const h = new Headers({...headers,Location:token&&age>0?'/admin?welcome=1':'/admin'});
   h.append('Set-Cookie',setCookie(adminCookie,token,age));
   h.append('Set-Cookie',setCookie(challengeCookie,'',0));
   return new Response(null,{status:303,headers:h});
