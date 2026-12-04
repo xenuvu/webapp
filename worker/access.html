@@ -130,6 +130,10 @@ main.xv-entry{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr
 .xv-auth-art{padding:8px 0 8px clamp(14px,3vw,40px);gap:14px}.xv-auth-art h2{font-size:22px;letter-spacing:-.03em}.xv-auth-art p{margin:0 0 10px}.xv-entry-form .mark,.xv-entry-form .brandmark{width:42px;height:42px}.xv-login-brand .xv-orb{width:22px;height:22px}
 @media(max-width:650px){.xv-auth-art{display:block;border-top:1px solid #292929;border-left:0;padding:20px 0 0}}
 
+
+/* Smooth back-to-top navigation, respecting accessibility settings. */
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 </style>
 </head>
 <body id="top">
