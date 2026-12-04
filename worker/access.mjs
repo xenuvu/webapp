@@ -18,7 +18,7 @@ async function authenticationHeaders() {
     authPolicy = (async()=>{
       const atlasMarkup = assets['/index.html'] ? new TextDecoder().decode(Uint8Array.from(atob(assets['/index.html'][1]),c=>c.charCodeAt(0))) : '';
       const scripts = [LOCKED_PAGE, ADMIN_PAGE, ADMIN_LOGIN, atlasMarkup].flatMap(page=>
-        Array.from(page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi),match=>match[1])
+        Array.from(page.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi),match=>match[1]).filter(script=>script.trim())
       );
       const hashes = await Promise.all(scripts.map(async script=>{
         const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(script.replace(/\r\n?/g,'\n'))));
