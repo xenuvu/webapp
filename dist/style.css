@@ -280,3 +280,7 @@ button:focus-visible,a:focus-visible,.explore:focus-visible,.stop:focus-visible{
 #card,[data-theme=dark] #card{background:var(--panel);color:var(--ink);border-color:var(--line)}
 #modal h2,#modal h3,#card h2{color:var(--ink)}
 #modal .kicker,#modal p,#modal small,#card p{color:var(--muted)}
+
+/* Smooth back-to-top navigation, respecting accessibility settings. */
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
