@@ -81,7 +81,7 @@ function scrollToMap() {
   const distance = target - start;
   map.focus({preventScroll:true});
   if (reduceMotion.matches || Math.abs(distance) < 3) {
-    window.scrollTo(0, target);
+    window.scrollTo({top:target,left:0,behavior:'instant'});
     return;
   }
   const duration = Math.min(780, 400 + Math.abs(distance) * 0.3);
@@ -89,7 +89,7 @@ function scrollToMap() {
   function step(now) {
     const t = Math.min(1, (now - began) / duration);
     const eased = t * t * (3 - 2 * t);
-    window.scrollTo(0, start + distance * eased);
+    window.scrollTo({top:start + distance * eased,left:0,behavior:'instant'});
     frame = t < 1 ? requestAnimationFrame(step) : 0;
   }
   frame = requestAnimationFrame(step);
