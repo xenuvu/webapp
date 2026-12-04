@@ -21,18 +21,42 @@ function html(page, request, status = 200) {
     status, headers:{...headers,'Content-Type':'text/html; charset=utf-8'}
   });
 }
-function isAdmin(request) {
-  return Boolean(request.headers.get('oai-authenticated-user-id'))
-    && request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase() === 'jakob@srjakob.com';
+function sessionToken(request) {
+  return request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-atlas=([0-9a-f-]{36})(?:;|$)/)?.[1];
+}
+
+async function isAdmin(request, db, now) {
+  const token = sessionToken(request);
+  if (!token) return false;
+  const session = await db.prepare(
+    "SELECT token FROM atlas_logins WHERE token=? AND expires>? AND code_generation='admin-atlas'"
+  ).bind(await hash(token), now).first();
+  return Boolean(session);
 }
 async function paused(db) {
   return (await db.prepare('SELECT paused FROM atlas_settings WHERE id=1').first())?.paused === 1;
 }
 const maintenancePage = '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Klangatlas pausiert</title><style>body{background:#152720;color:#eef3e7;margin:12vh auto;padding:24px;max-width:480px;font:18px system-ui}a{color:#c6e4bc}</style><h1>Der Atlas macht Pause</h1><p>Versuch es später noch einmal.</p><a href="/admin">Verwaltung</a></html>';
+const adminLoginPage = "<!doctype html>\n<html lang=\"de\">\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Klangatlas · Verwaltung</title>\n<h1>Klangatlas verwalten</h1>\n<form action=\"/admin/login\" method=\"post\">\n  <label for=\"code\">Verwaltungscode</label>\n  <input id=\"code\" name=\"code\" type=\"password\" maxlength=\"128\" required>\n  <button>Anmelden</button>\n</form>\n<p><a href=\"/\">Zum Atlas</a></p>\n</html>";
+
 async function admin(request, url, env, now) {
-  if (!isAdmin(request)) {
+  if (request.method === 'POST' && url.pathname === '/admin/login') {
+    if (request.headers.get('Origin') !== url.origin) return answer('Anfrage abgelehnt.',403);
+    if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')) return answer('Ungültiges Formular.',415);
+    const length = Number(request.headers.get('Content-Length'));
+    if (!length || length > 2048) return answer('Ungültiges Formular.',400);
+    if (!env.ATLAS_ADMIN_CODE || env.ATLAS_ADMIN_CODE.length < 20) return answer('Die Verwaltung ist noch nicht eingerichtet.',503);
+    if (!await allowOwnerAttempt(env.DB, now)) return answer('Zu viele Versuche. Bitte warte bis zu 15 Minuten.',429);
+
+    const code = new URLSearchParams(await request.text()).get('code') || '';
+    if (await hash(code) !== await hash(env.ATLAS_ADMIN_CODE)) return answer('Der Verwaltungscode ist falsch.',403);
+
+    const session = await createSession({session_token:'admin-atlas', expires:now+lifetime}, 'admin', clientIp(request), env, now);
+    return new Response(null,{status:303,headers:{...headers,Location:'/admin','Set-Cookie':session.headers.get('Set-Cookie')}});
+  }
+  if (!await isAdmin(request, env.DB, now)) {
     if (url.pathname !== '/admin' || request.method !== 'GET') return answer('Kein Zugriff.',403);
-    return html('<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Klangatlas · Verwaltung</title><style>body{background:#152720;color:#eef3e7;margin:12vh auto;padding:24px;max-width:480px;font:18px system-ui}a{color:#c6e4bc}</style><h1>Klangatlas verwalten</h1><p>Melde dich mit dem ChatGPT-Konto für jakob@srjakob.com an.</p><a href="/signin-with-chatgpt?return_to=%2Fadmin">Mit ChatGPT anmelden</a></html>',request,403);
+    return html(adminLoginPage, request, 403);
   }
   if (request.method === 'GET' && url.pathname === '/admin') return html(ADMIN_PAGE, request);
   const day = new Date(now*1000).toISOString().slice(0,10);
@@ -42,7 +66,7 @@ async function admin(request, url, env, now) {
       env.DB.prepare('SELECT paused FROM atlas_settings WHERE id=1'),
       env.DB.prepare('SELECT page_views FROM atlas_visits WHERE day=?').bind(day),
       env.DB.prepare('SELECT expires,sent FROM class_access WHERE id=1 AND expires>?').bind(now),
-      env.DB.prepare('SELECT l.name,l.ip_address,l.signed_in,CASE WHEN l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\') THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now)
+      env.DB.prepare('SELECT l.name,l.ip_address,l.signed_in,CASE WHEN l.expires>? AND (c.session_token=l.code_generation OR l.code_generation IN (\'owner-atlas\',\'admin-atlas\')) THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now)
     ]);
     return Response.json({paused:settings.results[0]?.paused===1, views:views.results[0]?.page_views??0, code:code.results[0]??null, logins:logins.results},{headers});
   }
@@ -92,11 +116,13 @@ async function requestCode(name, env, now) {
   await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=?').bind(token).run();
   return answer('Der Klassencode wurde an Jakob gesendet.');
 }
-async function verifyOwner(code, ipAddress, env, now) {
-  const limit = await env.DB.prepare(
+async function allowOwnerAttempt(db, now) {
+  return db.prepare(
     'INSERT INTO atlas_owner_limit VALUES (1,1,?) ON CONFLICT(id) DO UPDATE SET attempts=CASE WHEN expires<=? THEN 1 ELSE attempts+1 END, expires=CASE WHEN expires<=? THEN excluded.expires ELSE expires END WHERE expires<=? OR attempts<8 RETURNING id'
   ).bind(now+900, now, now, now).first();
-  if (!limit) return answer('Zu viele Versuche. Bitte warte bis zu 15 Minuten.',429);
+}
+async function verifyOwner(code, ipAddress, env, now) {
+  if (!await allowOwnerAttempt(env.DB, now)) return answer('Zu viele Versuche. Bitte warte bis zu 15 Minuten.',429);
   if (!env.ATLAS_OWNER_CODE || code !== env.ATLAS_OWNER_CODE) return answer('Der Zugangscode ist falsch.',403);
   return createSession({session_token:'owner-atlas', expires:now+lifetime}, 'admin', ipAddress, env, now);
 }
@@ -155,9 +181,9 @@ export default {
           : verify(input.get('code')?.trim()||'',input.get('name')?.trim(),clientIp(request),env,now));
       }
       if (!['GET','HEAD'].includes(request.method)) return answer('Anfrage abgelehnt.',405);
-      const token = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-atlas=([0-9a-f-]{36})(?:;|$)/)?.[1];
+      const token = sessionToken(request);
       if (token) {
-        const access = await env.DB.prepare('SELECT l.token FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 WHERE l.token=? AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\')').bind(await hash(token),now).first();
+        const access = await env.DB.prepare('SELECT l.token FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 WHERE l.token=? AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation IN (\'owner-atlas\',\'admin-atlas\'))').bind(await hash(token),now).first();
         if (access) return file(request,assets[url.pathname==='/'?'/index.html':url.pathname]);
       }
       if (url.pathname!=='/' && url.pathname!=='/index.html') return answer('Klassencode erforderlich.',401);
