@@ -13,6 +13,7 @@ The atlas connects four locations — Kilfenora, Strokestown, Cobh and Ellis Isl
 - Classroom access through a shared, time-limited six-digit code
 - Email-based administrator sign-in and delegated administrator accounts
 - Session management, access revocation and maintenance mode
+- Daily page-view analytics and a private map of approximate login regions
 - Responsive layouts, light and dark themes, and reduced-motion support
 
 ## Architecture
@@ -86,7 +87,7 @@ Administrators sign in using a personal alias and a separate six-digit email cod
 
 Codes are stored as keyed digests, session tokens as hashes, and session cookies are marked Secure and HttpOnly. Authentication and authorisation are enforced by the Worker, not by the frontend.
 
-Session records are retained for approximately 24 hours and cleaned up on a 15-minute schedule. Device and network-location information is approximate and should not be treated as precise location data.
+Session records are retained for approximately 24 hours and cleaned up on a 15-minute schedule. Device and network-location information is approximate and should not be treated as precise location data. Login-map coordinates are rounded to a 0.5-degree grid before storage, share the session retention period, and are rendered locally without external map requests. The page-view chart uses aggregate UTC-day totals, not individual tracking.
 
 ## Public information and sources
 
