@@ -29,8 +29,12 @@ function adminRedirect(token = '', age = 0) {
   return new Response(null, {status:303, headers:{...headers, Location:'/admin',
     'Set-Cookie':adminCookie+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age}});
 }
-function adminConfigured(env) {
-  return Boolean(env.RESEND_API_KEY && env.ATLAS_ADMIN_EMAIL && env.ATLAS_MAIL_FROM && env.ATLAS_OTP_SECRET?.length >= 32);
+function adminConfigurationError(env) {
+  if (!env.RESEND_API_KEY?.trim()) return 'Mailversand nicht konfiguriert (MAIL_KEY).';
+  if (!env.ATLAS_ADMIN_EMAIL?.trim()) return 'Mailversand nicht konfiguriert (MAIL_RECIPIENT).';
+  if (!env.ATLAS_MAIL_FROM?.trim()) return 'Mailversand nicht konfiguriert (MAIL_SENDER).';
+  if ((env.ATLAS_OTP_SECRET?.trim().length || 0) < 32) return 'Sicherheitsschlüssel fehlt oder ist zu kurz (OTP_SECRET: mindestens 32 Zeichen).';
+  return null;
 }
 async function adminDigest(env, nonce, code) {
   const enc = new TextEncoder();
@@ -43,7 +47,8 @@ function sixDigitCode() {
   return String(bytes[0] % 1000000).padStart(6,'0');
 }
 async function sendAdminCode(request, env, now) {
-  if (!adminConfigured(env)) return loginPage(request, 'Der Mailversand ist nicht verfügbar.', 503);
+  const configError = adminConfigurationError(env);
+  if (configError) return loginPage(request, configError, 503);
   const nonce = crypto.randomUUID();
   const code = sixDigitCode();
   const row = await env.DB.prepare(
@@ -67,7 +72,8 @@ async function sendAdminCode(request, env, now) {
   return loginPage(request, 'Der Anmeldecode wurde versendet.');
 }
 async function verifyAdminCode(request, env, now) {
-  if (!adminConfigured(env)) return loginPage(request,'Der Mailversand ist nicht verfügbar.',503);
+  const configError = adminConfigurationError(env);
+  if (configError) return loginPage(request, configError, 503);
   if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded') ||
       Number(request.headers.get('Content-Length')) > 256) return answer('Ungültiges Formular.',400);
   const body = await request.text();
