@@ -302,7 +302,7 @@ function renderLoginMap(){
   for(const row of shown){const key=pointKey(row);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(row);}
   $('loginMapBase').setAttribute('viewBox',bounds.join(' '));
   $('loginMapWorld').style.display=region==='world'?'':'none';
-  $('loginMapEurope').style.display=region==='world'?'none':'';
+  $('loginMapEurope').toggleAttribute('hidden',region==='world');
   $('loginMapSummary').textContent=shown.length+' auf der Karte · '+(all.length-mapped.length)+' ohne Koordinaten'+(mapped.length>shown.length?' · '+(mapped.length-shown.length)+' außerhalb der Ansicht':'')+'. Maximal 200 Einträge je Sitzungsart.';
   const pins=$('loginMapPins'),list=$('loginMapList');pins.replaceChildren();list.replaceChildren();
   if(!groups.has(selectedMapKey))selectedMapKey='';
