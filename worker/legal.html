@@ -45,4 +45,98 @@ body{background:#050505}header{background:#050505;border-color:#292929}main{padd
 /* Smooth back-to-top navigation, respecting accessibility settings. */
 html{scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
-</style></head><body id="top"><header><div><strong>Klangatlas</strong><a href="/">Zum Atlas</a></div></header><main><p class="eyebrow">Rechtliche Informationen</p><nav class="tabs" aria-label="Rechtliche Informationen"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></nav>LEGAL_CONTENT</main><footer class="legal-footer xv-footer"><div class="xv-footer-inner"><div class="xv-footer-head"><div class="xv-footer-copy"><p class="xv-micro">XENUVU / KLANGATLAS</p><p class="xv-footer-title">Klangatlas</p></div><div class="xv-footer-links"><div><p class="xv-micro">PROJEKT</p><a href="/">Klangatlas</a></div><div><p class="xv-micro">INFORMATIONEN</p><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></div></div></div><div class="xv-footer-meta"><span>KLANGATLAS / XENUVU</span><a href="#top">NACH OBEN ↑</a></div><div class="xv-wordmark" aria-label="xenuvu"><span class="xv-orb" aria-hidden="true"></span><span>xenuvu</span></div></div></footer></body></html>
+
+/* Unified motion: short, restrained transitions; static QR symbols remain readable. */
+body{isolation:isolate}
+.motion-ambient{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;opacity:.62;contain:strict}
+.motion-ambient::before,.motion-ambient::after{content:"";position:absolute;pointer-events:none;will-change:transform}
+.motion-ambient::before{width:min(72vw,850px);height:min(72vw,850px);right:-23%;top:-19%;border-radius:50%;background:radial-gradient(circle,#9da6b6 0 .7px,transparent 1.15px) 0 0/7px 7px;mask-image:radial-gradient(ellipse,#0006 0%,#0002 38%,transparent 72%);-webkit-mask-image:radial-gradient(ellipse,#0006 0%,#0002 38%,transparent 72%);transform:translate3d(0,var(--motion-y,0px),0) rotate(var(--motion-angle,0deg));opacity:.3}
+.motion-ambient::after{width:85vw;height:85vw;max-width:1200px;max-height:1200px;left:-42%;bottom:-45%;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 44px,#aeb3be1b 45px,transparent 46px 90px);mask-image:radial-gradient(ellipse,#000 12%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse,#000 12%,transparent 70%);transform:translate3d(var(--motion-x,0px),var(--motion-back,0px),0) rotate(var(--motion-angle,0deg));opacity:.6}
+[data-theme=light] .motion-ambient{opacity:.42}
+.motion-disclosure-body{min-width:0;display:flow-root}
+.qr-disclosure .qr-frame,.qr-frame img,.qr-frame svg{image-rendering:pixelated}
+.qr-disclosure .qr-frame{transform:none!important;filter:none!important}
+.qr-disclosure summary{transition:background .22s,border-color .25s,box-shadow .3s,scale .18s}
+@media(prefers-reduced-motion:no-preference){
+ .motion-ambient::before{animation:ambient-breathe 14s ease-in-out infinite alternate}
+ @keyframes ambient-breathe{from{opacity:.22}to{opacity:.42}}
+ :where(button:not(.pin):not(.login-map-pin):not(.pixel-city),summary,.action,.explore,.share,.header-actions a,.tabs a,.xv-footer-meta a){transition-property:background-color,border-color,color,box-shadow,opacity,scale;transition-duration:.22s;transition-timing-function:cubic-bezier(.2,.8,.2,1)}
+ :where(button:not(:disabled):not(.pin):not(.login-map-pin):not(.pixel-city),summary,.action,.explore,.header-actions a):active{scale:.97}
+ .motion-tap{animation:motion-tap .24s cubic-bezier(.2,.8,.2,1)}
+ @keyframes motion-tap{0%{scale:1}35%{scale:.975}100%{scale:1}}
+ .motion-reveal{transition:opacity .65s cubic-bezier(.16,1,.3,1),translate .65s cubic-bezier(.16,1,.3,1);transition-delay:var(--motion-delay,0ms)}
+ .motion-reveal.motion-wait{opacity:.32;translate:0 12px}
+ .motion-reveal.motion-wait:focus-within{opacity:1;translate:none}
+ .motion-entry{animation:motion-enter .55s cubic-bezier(.16,1,.3,1) both}
+ @keyframes motion-enter{from{opacity:0;translate:0 12px}to{opacity:1;translate:none}}
+ .motion-legal nav.tabs a{position:relative;padding:7px 12px;border:1px solid transparent;border-radius:8px;transition:background .2s,border-color .2s,color .2s}
+ .motion-legal nav.tabs a[aria-current=page]{background:#181818;border-color:#444;color:#fff}
+ .motion-legal nav.tabs a:hover{background:#121212;border-color:#333}
+}
+@media(prefers-reduced-motion:reduce){.motion-ambient::before,.motion-ambient::after,.motion-entry,.motion-tap{animation:none!important;transform:none!important}.motion-reveal.motion-wait{opacity:1;translate:none}.motion-reveal{transition:none!important}}
+@media print{.motion-ambient{display:none!important}.motion-reveal,.motion-reveal.motion-wait{opacity:1!important;translate:none!important;transition:none!important}}
+
+.motion-legal main{position:relative}
+.motion-legal main>h2{border-top:1px solid #ffffff14;padding-top:22px;margin-top:34px}
+.motion-legal main>p,.motion-legal main>li{line-height:1.75}
+.motion-legal header{background:#050505d9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.motion-legal .motion-ambient::before{right:-15%;opacity:.48}
+.motion-legal .motion-ambient::after{left:-36%;bottom:-33%}
+@media(max-width:540px){.motion-legal main>h2{padding-top:17px;margin-top:25px}.motion-legal .motion-ambient::before{width:95vw;height:95vw;right:-43%}}
+@media(prefers-reduced-motion:no-preference){.motion-legal main>h1{animation:motion-enter .5s ease both}}
+
+</style></head><body id="top" class="motion-legal"><header><div><strong>Klangatlas</strong><a href="/">Zum Atlas</a></div></header><main><p class="eyebrow">Rechtliche Informationen</p><nav class="tabs" aria-label="Rechtliche Informationen"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></nav>LEGAL_CONTENT</main><footer class="legal-footer xv-footer"><div class="xv-footer-inner"><div class="xv-footer-head"><div class="xv-footer-copy"><p class="xv-micro">XENUVU / KLANGATLAS</p><p class="xv-footer-title">Klangatlas</p></div><div class="xv-footer-links"><div><p class="xv-micro">PROJEKT</p><a href="/">Klangatlas</a></div><div><p class="xv-micro">INFORMATIONEN</p><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></div></div></div><div class="xv-footer-meta"><span>KLANGATLAS / XENUVU</span><a href="#top">NACH OBEN ↑</a></div><div class="xv-wordmark" aria-label="xenuvu"><span class="xv-orb" aria-hidden="true"></span><span>xenuvu</span></div></div></footer><script>
+/* Unified site motion. Enhancements do not intercept navigation or authentication. */
+(()=>{
+  const root=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const background=document.createElement('div');background.className='motion-ambient';background.setAttribute('aria-hidden','true');document.body.prepend(background);
+  let frame=0;
+  function paint(){frame=0;const max=Math.max(1,root.scrollHeight-innerHeight),p=Math.max(0,Math.min(1,scrollY/max));background.style.setProperty('--motion-y',reduced.matches?'0px':(p*180-45)+'px');background.style.setProperty('--motion-x',reduced.matches?'0px':(p*115)+'px');background.style.setProperty('--motion-back',reduced.matches?'0px':(-p*150)+'px');background.style.setProperty('--motion-angle',reduced.matches?'0deg':(p*20)+'deg');}
+  function queue(){if(!frame)frame=requestAnimationFrame(paint)}
+  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});paint();
+  const legal=document.body.classList.contains('motion-legal');
+  if(legal)for(const link of document.querySelectorAll('main nav.tabs a'))if(new URL(link.href).pathname===location.pathname)link.setAttribute('aria-current','page');
+  const selectors=legal?'main > h1,main > h2,main > p,main > ul,main > ol,.xv-footer-head,.xv-wordmark':'.xv-footer-head,.xv-wordmark';
+  const targets=[...document.querySelectorAll(selectors)].filter(el=>!el.closest('[hidden]'));
+  let observer=null;
+  function reveal(el){el.classList.remove('motion-wait');observer?.unobserve(el);}
+  if(!reduced.matches&&'IntersectionObserver' in window){
+    observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)reveal(entry.target);},{threshold:0,rootMargin:'0px 0px -12px 0px'});
+    for(const el of targets){el.classList.add('motion-reveal');if(el.getBoundingClientRect().top>innerHeight-12){el.classList.add('motion-wait');observer.observe(el);}}
+    document.addEventListener('focusin',e=>{const el=e.target.closest('.motion-wait');if(el)reveal(el);});
+  }
+  const disclosureStates=[];
+  for(const detail of document.querySelectorAll('details.qr-disclosure,details.analytics-values')){
+    const summary=detail.querySelector(':scope > summary');if(!summary)continue;
+    const body=document.createElement('div');body.className='motion-disclosure-body';
+    for(const node of [...detail.childNodes])if(node!==summary)body.append(node);
+    detail.append(body);
+    const state={detail,body,target:detail.open,animation:null};disclosureStates.push(state);
+    function settle(open){state.animation?.cancel();state.animation=null;state.target=open;detail.open=open;body.style.removeProperty('height');body.style.removeProperty('overflow');body.style.removeProperty('opacity');summary.removeAttribute('aria-expanded');}
+    state.settle=settle;
+    summary.addEventListener('click',event=>{
+      if(reduced.matches||typeof body.animate!=='function')return;
+      event.preventDefault();
+      const open=!state.target,start=detail.open?body.getBoundingClientRect().height:0;
+      const opacity=detail.open?Number(getComputedStyle(body).opacity):0;
+      state.animation?.cancel();state.target=open;
+      if(!open&&body.contains(document.activeElement))summary.focus({preventScroll:true});
+      if(open)detail.open=true;
+      body.style.height='auto';const end=open?body.getBoundingClientRect().height:0;
+      body.style.height=start+'px';body.style.overflow='hidden';body.style.opacity=String(opacity);summary.setAttribute('aria-expanded',String(open));
+      const animation=body.animate([{height:start+'px',opacity},{height:end+'px',opacity:open?1:0}],{duration:open?360:250,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'});
+      state.animation=animation;animation.onfinish=()=>{if(state.animation===animation)settle(open);};
+    });
+    detail.addEventListener('toggle',()=>{if(!state.animation)state.target=detail.open;});
+  }
+  function resetMotion(){if(reduced.matches){observer?.disconnect();for(const el of targets)reveal(el);for(const state of disclosureStates)state.settle(state.target);}queue();}
+  if(typeof reduced.addEventListener==='function')reduced.addEventListener('change',resetMotion);else reduced.addListener?.(resetMotion);
+  document.addEventListener('click',event=>{
+    if(reduced.matches)return;
+    const control=event.target.closest('button:not(.pin):not(.login-map-pin):not(.pixel-city),summary');
+    if(!control||control.disabled||control.closest('details')&&control.matches('summary'))return;
+    if(control.animate)control.animate([{scale:1},{scale:.975,offset:.35},{scale:1}],{duration:220,easing:'ease-out'});
+  },{passive:true});
+})();
+</script>
+</body></html>
