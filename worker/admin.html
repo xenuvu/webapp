@@ -40,11 +40,12 @@ th{font-size:14px;color:#c1d5c6}
 #logins td:nth-child(-n+2){overflow-wrap:anywhere}
 @media(max-width:600px){.grid{grid-template-columns:1fr}.stats{gap:7px}.stats .panel{padding:10px}.stats strong{font-size:22px}.stats p{font-size:13px}header{flex-wrap:wrap}}
 @media(prefers-reduced-motion:no-preference){main{animation:appear 360ms ease-out both}button{transition:background-color .18s,transform .15s,opacity .18s}@keyframes appear{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}}
+[hidden]{display:none!important}.subtle{font-size:13px;color:#a9bcad}.session-table td{vertical-align:top;min-width:110px}.session-table td:nth-child(2){min-width:190px}.session-table td:nth-child(3){min-width:210px}.session-table td:last-child{min-width:120px}.session-table small{display:block;color:#a9bcad;overflow-wrap:anywhere}.section-gap{margin-top:14px}.user-form{display:grid;grid-template-columns:1fr 2fr auto;align-items:end;gap:12px;margin:18px 0}label{display:block;font-size:14px;color:#c1d5c6}input{font:inherit;width:100%;padding:10px;border:1px solid #547060;border-radius:10px;background:#13221b;color:#eaf1e4;margin-top:5px}.user-form button{height:44px}.role{font-size:13px;color:#c9e2bb} @media(max-width:600px){.user-form{grid-template-columns:1fr}.session-table td{font-size:14px}}
 </style>
 </head>
 <body>
 <main>
-<header><div><p>Irish Folk · Klangatlas</p><h1>Verwaltung</h1></div><div class="actions"><a href="/">Zum Atlas</a><form method="post" action="/admin/logout"><button>Abmelden</button></form></div></header>
+<header><div><p>Irish Folk · Klangatlas</p><h1>Verwaltung</h1><p id="identity" class="role"></p></div><div class="actions"><a href="/">Zum Atlas</a><form method="post" action="/admin/logout"><button>Abmelden</button></form></div></header>
 <section class="stats" aria-label="Übersicht">
  <div class="panel"><p>Website</p><strong id="siteState">…</strong></div>
  <div class="panel"><p>Aufrufe heute (UTC)</p><strong id="views">…</strong></div>
@@ -55,56 +56,71 @@ th{font-size:14px;color:#c1d5c6}
  <section class="panel"><h2>Klassencode</h2><p id="codeState">Status wird geladen.</p><div class="actions"><button id="send" disabled>Code per E-Mail anfordern</button><button id="revoke" class="danger" disabled>Code deaktivieren</button></div></section>
 </div>
 <p id="status" role="status"></p>
-<section class="panel"><h2>Anmeldungen der letzten 24 Stunden</h2><p>Die Namen stammen aus dem Anmeldeformular.</p><div class="list"><table><thead><tr><th>Name</th><th>IP-Adresse</th><th>Anmeldezeit</th><th>Zugang</th></tr></thead><tbody id="logins"></tbody></table></div><p id="empty" hidden>In diesem Zeitraum gibt es keine Anmeldungen.</p><div class="actions"><button id="refresh">Aktualisieren</button></div></section>
+<section class="panel"><h2>Besucher-Anmeldungen</h2><p>Letzte 24 Stunden · Angaben zum Gerät beruhen auf dem Browser. IP-Standorte sind ungefähre Netzstandorte, keine GPS-Positionen.</p><div class="list"><table class="session-table"><thead><tr><th>Name</th><th>Gerät / Browser</th><th>IP / Standort / Netz</th><th>Anmeldung / Ablauf</th><th>Zugang</th><th>Aktion</th></tr></thead><tbody id="logins"></tbody></table></div><p id="empty" hidden>Keine Besucher-Anmeldungen.</p><div class="actions"><button id="refresh">Aktualisieren</button></div></section>
+<section class="panel section-gap"><h2>Admin-Sitzungen</h2><p>Aktive und beendete Sitzungen der letzten 24 Stunden.</p><div class="list"><table class="session-table"><thead><tr><th>Kürzel</th><th>Gerät / Browser</th><th>IP / Standort / Netz</th><th>Anmeldung / Ablauf</th><th>Zugang</th><th>Aktion</th></tr></thead><tbody id="adminSessions"></tbody></table></div><p id="adminEmpty" hidden>Keine Admin-Sitzungen.</p></section>
+<section class="panel section-gap" id="usersPanel" hidden><h2>Admin-Zugänge</h2><p>Nur der Hauptadmin kann Zugänge erteilen oder entziehen. Andere Admins können den Atlas und Besucher-Sitzungen verwalten, aber keine weiteren Admins anlegen.</p><form id="addUser" class="user-form"><label>Persönliches Kürzel<input name="alias" placeholder="z. B. lehrkraft" pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,23}" maxlength="24" required></label><label>E-Mail-Adresse<input type="email" name="email" placeholder="name@beispiel.de" maxlength="254" required></label><button class="primary">Zugang erteilen</button></form><div class="list"><table><thead><tr><th>Kürzel</th><th>E-Mail-Adresse</th><th>Rolle</th><th>Aktion</th></tr></thead><tbody id="users"></tbody></table></div></section>
 </main>
 <script>
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 let data;
-function date(time) {
-  return new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(time*1000));
+function date(time){return time?new Intl.DateTimeFormat('de-DE',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Berlin'}).format(new Date(time*1000)):'–';}
+function cell(tr,value,details=[]){const td=tr.insertCell();td.textContent=value||'–';for(const value of details){if(!value)continue;const small=document.createElement('small');small.textContent=value;td.appendChild(small);}return td;}
+function control(label,handler){const b=document.createElement('button');b.textContent=label;b.className='danger';b.onclick=()=>handler(b);return b;}
+function sessionRow(row,isAdmin){
+  const tr=document.createElement('tr'),self=isAdmin&&row.session_id===data.me.session_id;
+  cell(tr,isAdmin?row.alias:row.name,self?['Diese Sitzung']:[]);
+  cell(tr,row.device||'Nicht erfasst');
+  cell(tr,row.ip_address,[row.location,row.network]);
+  cell(tr,date(row.signed_in),['Bis '+date(row.expires)]);
+  const td=cell(tr,row.revoked?'Gesperrt':row.active?'Gültig':'Beendet');td.className=row.active?'tag':'tag muted';
+  const actionCell=tr.insertCell();
+  if(row.active&&row.session_id) actionCell.appendChild(control('Beenden',b=>{if(confirm('Diese einzelne Anmeldung wirklich beenden?'))action(isAdmin?'revoke-admin-session':'revoke-session',b,{id:row.session_id},self);}));
+  return tr;
 }
-async function load() {
-  const response = await fetch('/admin/data',{cache:'no-store'});
-  if (!response.ok) throw new Error('Daten konnten nicht geladen werden.');
-  data = await response.json();
-  $('siteState').textContent = data.paused ? 'Pausiert' : 'Online';
-  $('siteNote').textContent = data.paused ? 'Besucher sehen die Pausenseite.' : 'Besucher können sich mit dem Klassencode anmelden.';
-  $('availability').textContent = data.paused ? 'Atlas wieder online stellen' : 'Atlas pausieren';
-  $('availability').disabled = false;
-  $('views').textContent = data.views;
-  $('active').textContent = data.logins.filter(row=>row.active).length;
-  $('codeState').textContent = data.code ? (data.code.sent ? 'Gültig bis ' : 'Versand offen · reserviert bis ')+date(data.code.expires) : 'Aktuell ist kein Code aktiv.';
-  $('send').disabled = Boolean(data.code);
-  $('revoke').disabled = !data.code;
-  $('empty').hidden = data.logins.length > 0;
-  $('logins').replaceChildren(...data.logins.map(row=>{
-    const tr = document.createElement('tr');
-    for (const value of [row.name,row.ip_address ?? '–',date(row.signed_in),row.active?'Gültig':'Beendet']) {
-      const td = tr.insertCell();
-      td.textContent = value;
-    }
-    tr.lastChild.className = row.active?'tag':'tag muted';
-    return tr;
-  }));
-}
-async function action(path, button) {
-  button.disabled = true;
-  try {
-    const response = await fetch('/admin/'+path,{method:'POST'});
-    const result = await response.json();
-    $('status').textContent = result.message;
-    await load();
-  } catch (error) {
-    $('status').textContent = 'Die Änderung konnte nicht bestätigt werden. Aktualisiere das Dashboard.';
-    button.disabled = false;
+async function load(){
+  const response=await fetch('/admin/data',{cache:'no-store'});
+  if(response.status===403){location.replace('/admin');return;}
+  if(!response.ok)throw Error('Daten konnten nicht geladen werden.');
+  data=await response.json();
+  $('identity').textContent=data.me.alias+' · '+(data.me.owner?'Hauptadmin':'Admin');
+  $('siteState').textContent=data.paused?'Pausiert':'Online';
+  $('siteNote').textContent=data.paused?'Besucher sehen die Pausenseite.':'Besucher können sich mit dem Klassencode anmelden.';
+  $('availability').textContent=data.paused?'Atlas wieder online stellen':'Atlas pausieren';
+  $('availability').disabled=false;
+  $('views').textContent=data.views;
+  $('active').textContent=data.logins.filter(row=>row.active).length;
+  $('codeState').textContent=data.code?(data.code.sent?'Gültig bis ':'Versand offen · reserviert bis ')+date(data.code.expires):'Aktuell ist kein Code aktiv.';
+  $('send').disabled=Boolean(data.code);
+  $('revoke').disabled=!data.code;
+  $('empty').hidden=data.logins.length>0;
+  $('logins').replaceChildren(...data.logins.map(row=>sessionRow(row,false)));
+  $('adminEmpty').hidden=data.adminSessions.length>0;
+  $('adminSessions').replaceChildren(...data.adminSessions.map(row=>sessionRow(row,true)));
+  $('usersPanel').hidden=!data.me.owner;
+  if(data.me.owner){
+    const owner=document.createElement('tr');cell(owner,data.me.alias);cell(owner,'Geschützter Systemzugang');cell(owner,'Hauptadmin');cell(owner,'Nicht entziehbar');
+    $('users').replaceChildren(owner,...data.admins.map(row=>{
+      const tr=document.createElement('tr');cell(tr,row.alias);cell(tr,row.email);cell(tr,'Admin');
+      tr.insertCell().appendChild(control('Entziehen',b=>{if(confirm('Admin-Zugang und alle Sitzungen für '+row.alias+' entziehen?'))action('remove-user',b,{alias:row.alias});}));
+      return tr;
+    }));
   }
 }
-$('refresh').onclick = () => load().catch(error=>$('status').textContent=error.message);
-$('availability').onclick = () => action(data.paused?'resume':'pause',$('availability'));
-$('send').onclick = () => action('request',$('send'));
-$('revoke').onclick = () => {
-  if (confirm('Code und alle laufenden Anmeldungen deaktivieren?')) action('revoke',$('revoke'));
-};
+async function action(path,button,params={},logout=false){
+  button.disabled=true;
+  try{
+    const response=await fetch('/admin/'+path,{method:'POST',body:new URLSearchParams(params)});
+    const result=await response.json();$('status').textContent=result.message;
+    if(logout&&response.ok){location.replace('/admin');return true;}
+    await load();return response.ok;
+  }catch(error){$('status').textContent='Die Änderung konnte nicht bestätigt werden. Aktualisiere das Dashboard.';return false;}
+  finally{button.disabled=false;}
+}
+$('addUser').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;if(await action('add-user',form.querySelector('button'),Object.fromEntries(new FormData(form))))form.reset();};
+$('refresh').onclick=()=>load().catch(error=>$('status').textContent=error.message);
+$('availability').onclick=()=>action(data.paused?'resume':'pause',$('availability'));
+$('send').onclick=()=>action('request',$('send'));
+$('revoke').onclick=()=>{if(confirm('Klassencode und alle laufenden Klassenanmeldungen deaktivieren?'))action('revoke',$('revoke'));};
 $('refresh').click();
 </script>
 </body>

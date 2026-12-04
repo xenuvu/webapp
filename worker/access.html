@@ -55,7 +55,7 @@ button:disabled{opacity:.6;cursor:progress}
  </section>
  <section class="step" id="codeStep" hidden>
   <h2 tabindex="-1">Klassencode eingeben</h2>
-  <p>Der Code gilt 30 Minuten ab der ersten Anfrage. Dein Name und deine IP-Adresse erscheinen bei erfolgreicher Anmeldung bis zu 24 Stunden im Admin-Dashboard.</p>
+  <p>Der Code gilt 30 Minuten ab der ersten Anfrage. Bei erfolgreicher Anmeldung werden dein Name, deine IP-Adresse, die ungefähre IP-Region, der Netzbetreiber und Browser-/Geräteinformationen für die Zugangsverwaltung erfasst. Sie sind im Admin-Dashboard 24 Stunden sichtbar. IP-Standorte sind nur Näherungswerte.</p>
   <form action="/access/verify" method="post">
    <input type="hidden" name="name"><label for="code">Zugangscode</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{4}|[0-9]{10}" maxlength="10" autocomplete="one-time-code" required>
    <button class="primary">Atlas öffnen</button>
