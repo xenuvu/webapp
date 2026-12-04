@@ -38,12 +38,29 @@ button:disabled{opacity:.6;cursor:progress}
  @keyframes step{from{opacity:0;transform:translateX(9px)}to{opacity:1;transform:none}}
 }
 .legal-footer{box-sizing:border-box!important;display:block!important;background:transparent!important;color:#bdccbd!important;border:0!important;width:100%!important;margin:0!important;padding:24px 20px 30px!important;font:13px/1.6 system-ui,sans-serif!important;letter-spacing:normal!important;text-align:center!important}.legal-footer .legal-inner{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.legal-footer nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 18px;margin:0;padding:0}.legal-footer a,.legal-footer button{font:inherit!important;color:inherit!important;text-decoration:none!important;background:none;border:0;padding:5px 0!important;white-space:normal!important}.legal-footer a:hover,.legal-footer a:focus-visible,.legal-footer button:hover,.legal-footer button:focus-visible{text-decoration:underline!important;color:inherit!important}.legal-footer .legal-inner>span{font-weight:600}.legal-footer .legal-inner{border-top:1px solid #536a5c;padding-top:20px}@media(max-width:540px){.legal-footer{padding:10px 12px 24px!important}.legal-footer nav{gap:2px 14px}}body{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-height:100svh!important;padding:0!important}main{margin:auto!important;width:min(calc(100% - 48px),450px)!important;margin-top:auto!important;margin-bottom:auto!important;} .legal-footer{flex-shrink:0;margin-top:24px!important}body:before{content:"";height:24px;flex-shrink:0}
+
+/* Match the atlas editorial identity */
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+body{background:#101b17!important;color:#edf2e8;position:relative;isolation:isolate}
+body::before{position:fixed;inset:0;height:auto;z-index:-1;background:radial-gradient(ellipse at 18% 0%,#456b4b55,transparent 58%),radial-gradient(ellipse at 94% 80%,#788b5140,transparent 55%);animation:entry-drift 20s ease-in-out infinite alternate;pointer-events:none}
+@keyframes entry-drift{from{transform:scale(1)}to{transform:scale(1.14) translate(-2%,2%)}}
+main{width:min(calc(100% - 36px),480px)!important;margin:clamp(30px,8vh,80px) auto auto!important;background:linear-gradient(145deg,#ffffff12,#ffffff04 70%),#17271e8c;border:1px solid #ffffff25;border-radius:30px;padding:clamp(25px,6vw,42px);box-shadow:0 30px 90px #0005,inset 0 1px 0 #ffffff19;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.mark{background:linear-gradient(150deg,#dcebc8,#9bb88c);color:#1a2e20;border:1px solid #ffffff66;box-shadow:inset 0 1px 0 #fff8,0 8px 28px #9fbf8130}
+.entry-label{font:650 10px/1.5 system-ui,sans-serif;letter-spacing:.17em;color:#a9bcab;margin:10px 0}
+h1{font:600 clamp(38px,9vw,62px)/1 system-ui,sans-serif;letter-spacing:-.075em;margin:0 0 24px}
+h2{font-weight:550;letter-spacing:-.035em;font-size:23px}
+input{background:#0d1b1480;border:1px solid #ffffff29;border-radius:13px;padding:14px}input:focus{border-color:#c5e0ab;outline:2px solid #c5e0ab55;outline-offset:2px}
+.primary{border-radius:100px;background:linear-gradient(160deg,#e1efcf,#afcc95);box-shadow:inset 0 1px 0 #fff,0 8px 26px #a0cb852a;position:relative;overflow:hidden;isolation:isolate}
+.primary::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(115deg,transparent 20%,#fff8 48%,transparent 80%);transform:translateX(-120%);transition:transform .65s}
+.primary:hover:not(:disabled)::after{transform:translateX(120%)}
+.secondary{border-radius:100px}.steps span{background:#ffffff24}.steps .active{background:#c5e0ab}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}}
 </style>
 </head>
 <body>
 <main>
  <div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3q7 5 15 1l-1 3-3 13q-2 2-4 0L4 3z M9 7l4 10m-1-10 2 7m1-7 .5 4"/></svg></div>
- <h1>Klangatlas</h1>
+ <p class="entry-label">IRISH FOLK / INTERAKTIVER ATLAS</p><h1>Klangatlas.</h1>
  <div class="steps" aria-hidden="true"><span class="active"></span><span></span></div>
  <section class="step" id="nameStep">
   <h2 tabindex="-1">Wie heißt du?</h2>
