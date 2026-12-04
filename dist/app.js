@@ -6,8 +6,8 @@ const places=[
 ];
 const $=id=>document.getElementById(id), modal=$('modal'), names=places.map(p=>p.town), visited=new Set();let selected=0,mode=0;
 function link(url,label){return '<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>'}
-function view(m){mode=m;draw()}
-function pick(i,fromList=false){selected=i;visited.add(i);if(fromList)mode=i===3?1:0;draw();if(fromList)scrollToMap()}
+function view(m){if(mode===m)return;mode=m;draw();const map=$('map');map.classList.remove('motion-map');void map.offsetWidth;map.classList.add('motion-map');}
+function pick(i,fromList=false){selected=i;visited.add(i);if(fromList)mode=i===3?1:0;draw();const card=$('card');card.classList.remove('motion-station');void card.offsetWidth;card.classList.add('motion-station');if(fromList)scrollToMap();}
 const stationIcons = ['cathedral', 'manor', 'train', 'harbor'];
 function stationIcon(i) {
   return '<svg class="atlas-icon" aria-hidden="true" focusable="false"><use href="#ink-' + stationIcons[i] + '"/></svg>';
@@ -22,9 +22,17 @@ function draw(){
  for (const button of $('list').querySelectorAll('[data-index]')) button.setAttribute('aria-pressed',String(Number(button.dataset.index)===selected));
  $('progress').textContent=visited.size+' von 4 besucht';
 }
-function show(html,kind='detail'){modal.dataset.kind=kind;$('body').innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0}
+let modalCloseTimer=0;
+function show(html,kind='detail'){clearTimeout(modalCloseTimer);modal.classList.remove('motion-closing');modal.dataset.kind=kind;$('body').innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0;}
+function closeModal(){
+  if(!modal.open||modal.classList.contains('motion-closing'))return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){modal.close();return;}
+  modal.classList.add('motion-closing');
+  modalCloseTimer=setTimeout(()=>{modal.classList.remove('motion-closing');if(modal.open)modal.close();},210);
+}
+modal.addEventListener('cancel',e=>{e.preventDefault();closeModal();});
 function detail(){visited.add(selected);draw();const p=places[selected],a=media[selected];show('<div class="kicker">'+p.town+'</div><h2>'+p.name+'</h2><img class="photo" src="'+a.img+'" alt="'+p.name+'"><p class="credit">'+link(a.photoSource,a.credit)+'</p><p>'+p.short+'</p><p>'+p.geo+'</p><h3>'+a.track+'</h3><p>'+p.listen+'</p><audio controls preload="none" src="'+a.audio+'"></audio><small>'+a.attribution+'</small><h3>Historische Musik entdecken</h3><p>'+link(a.musicSource,a.archiveTrack+' · im Archiv anhören')+'</p><p>'+link(p.source,'Zur Quelle des Ortes')+'</p>')}
-modal.addEventListener('close',()=>{if(!modal.open)$('body').replaceChildren()});
+modal.addEventListener('close',()=>{if(!modal.open){clearTimeout(modalCloseTimer);modal.classList.remove('motion-closing');$('body').replaceChildren();}});
 function task(){show('<div class="kicker">KLASSENAUFGABE</div><h2>Annies Überfahrt</h2><p>Erkunde die Stationen. Von welchem Hafen fuhr Annie Moore ab und wo wurde sie nach der Überfahrt registriert?</p><form id="quiz"><label>Abfahrt<select required name="start"><option value="">Ort wählen</option>'+options()+'</select></label><label>Ankunft<select required name="end"><option value="">Ort wählen</option>'+options()+'</select></label><button class="action">Antwort prüfen</button><p id="result" aria-live="polite"></p></form>');$('quiz').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);$('result').textContent=f.get('start')==='Cobh'&&f.get('end')==='Ellis Island'?'Richtig! Annie reiste von Cobh nach Ellis Island. Dort wurde sie am 1. Januar 1892 registriert.':'Schau auf die durchgezogene Route von 1891/92. In welcher Richtung reiste Annie?'}}
 function options(){return names.map(n=>'<option>'+n+'</option>').join('')}
 function sources(){show('<h2>Quellen &amp; Bildnachweise</h2>'+places.map((p,i)=>{const a=media[i];return '<h3>'+p.town+'</h3><p>'+link(p.source,'Gebäude und Geschichte')+' · '+link(a.photoSource,a.credit)+' · '+link(a.license,'Bildlizenz')+'</p><p>'+link(a.musicSource,a.archiveTrack)+'</p>'}).join('')+'<h3>Kartografie &amp; Hintergrund</h3><p>'+link('https://www.naturalearthdata.com/','Kartengrundlage: Natural Earth (Public Domain)')+'. Die eingezeichneten Routen sind vereinfacht.</p><p>'+link('https://www.met.ie/index.php/climate/climate-of-ireland','Klima: Met Éireann')+' · '+link('https://www.itma.ie/blog/using-ai-technology-on-michael-colemans-recordings/','ITMA: Michael Coleman')+'</p>')}
@@ -42,7 +50,7 @@ document.addEventListener('click',event=>{
     case 'share':share();break;
     case 'copy-link':copyAtlasLink();break;
     case 'sources':sources();break;
-    case 'close':modal.close();break;
+    case 'close':closeModal();break;
     case 'ireland':view(0);break;
     case 'atlantic':view(1);break;
   }
@@ -125,3 +133,56 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
   });
   document.addEventListener('focusin',event=>{const el=event.target.closest('.is-awaiting');if(el){el.classList.remove('is-awaiting');observer.unobserve(el);}});
 }
+
+/* Unified site motion. Enhancements do not intercept navigation or authentication. */
+(()=>{
+  const root=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const background=document.createElement('div');background.className='motion-ambient';background.setAttribute('aria-hidden','true');document.body.prepend(background);
+  let frame=0;
+  function paint(){frame=0;const max=Math.max(1,root.scrollHeight-innerHeight),p=Math.max(0,Math.min(1,scrollY/max));background.style.setProperty('--motion-y',reduced.matches?'0px':(p*180-45)+'px');background.style.setProperty('--motion-x',reduced.matches?'0px':(p*115)+'px');background.style.setProperty('--motion-back',reduced.matches?'0px':(-p*150)+'px');background.style.setProperty('--motion-angle',reduced.matches?'0deg':(p*20)+'deg');}
+  function queue(){if(!frame)frame=requestAnimationFrame(paint)}
+  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});paint();
+  const legal=document.body.classList.contains('motion-legal');
+  if(legal)for(const link of document.querySelectorAll('main nav.tabs a'))if(new URL(link.href).pathname===location.pathname)link.setAttribute('aria-current','page');
+  const selectors=legal?'main > h1,main > h2,main > p,main > ul,main > ol,.xv-footer-head,.xv-wordmark':'.xv-footer-head,.xv-wordmark';
+  const targets=[...document.querySelectorAll(selectors)].filter(el=>!el.closest('[hidden]'));
+  let observer=null;
+  function reveal(el){el.classList.remove('motion-wait');observer?.unobserve(el);}
+  if(!reduced.matches&&'IntersectionObserver' in window){
+    observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)reveal(entry.target);},{threshold:0,rootMargin:'0px 0px -12px 0px'});
+    for(const el of targets){el.classList.add('motion-reveal');if(el.getBoundingClientRect().top>innerHeight-12){el.classList.add('motion-wait');observer.observe(el);}}
+    document.addEventListener('focusin',e=>{const el=e.target.closest('.motion-wait');if(el)reveal(el);});
+  }
+  const disclosureStates=[];
+  for(const detail of document.querySelectorAll('details.qr-disclosure,details.analytics-values')){
+    const summary=detail.querySelector(':scope > summary');if(!summary)continue;
+    const body=document.createElement('div');body.className='motion-disclosure-body';
+    for(const node of [...detail.childNodes])if(node!==summary)body.append(node);
+    detail.append(body);
+    const state={detail,body,target:detail.open,animation:null};disclosureStates.push(state);
+    function settle(open){state.animation?.cancel();state.animation=null;state.target=open;detail.open=open;body.style.removeProperty('height');body.style.removeProperty('overflow');body.style.removeProperty('opacity');summary.removeAttribute('aria-expanded');}
+    state.settle=settle;
+    summary.addEventListener('click',event=>{
+      if(reduced.matches||typeof body.animate!=='function')return;
+      event.preventDefault();
+      const open=!state.target,start=detail.open?body.getBoundingClientRect().height:0;
+      const opacity=detail.open?Number(getComputedStyle(body).opacity):0;
+      state.animation?.cancel();state.target=open;
+      if(!open&&body.contains(document.activeElement))summary.focus({preventScroll:true});
+      if(open)detail.open=true;
+      body.style.height='auto';const end=open?body.getBoundingClientRect().height:0;
+      body.style.height=start+'px';body.style.overflow='hidden';body.style.opacity=String(opacity);summary.setAttribute('aria-expanded',String(open));
+      const animation=body.animate([{height:start+'px',opacity},{height:end+'px',opacity:open?1:0}],{duration:open?360:250,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'});
+      state.animation=animation;animation.onfinish=()=>{if(state.animation===animation)settle(open);};
+    });
+    detail.addEventListener('toggle',()=>{if(!state.animation)state.target=detail.open;});
+  }
+  function resetMotion(){if(reduced.matches){observer?.disconnect();for(const el of targets)reveal(el);for(const state of disclosureStates)state.settle(state.target);}queue();}
+  if(typeof reduced.addEventListener==='function')reduced.addEventListener('change',resetMotion);else reduced.addListener?.(resetMotion);
+  document.addEventListener('click',event=>{
+    if(reduced.matches)return;
+    const control=event.target.closest('button:not(.pin):not(.login-map-pin):not(.pixel-city),summary');
+    if(!control||control.disabled||control.closest('details')&&control.matches('summary'))return;
+    if(control.animate)control.animate([{scale:1},{scale:.975,offset:.35},{scale:1}],{duration:220,easing:'ease-out'});
+  },{passive:true});
+})();
