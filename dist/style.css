@@ -75,3 +75,5 @@
 @media (hover:hover) {
   :is(.action,.share,.stop,.close):hover { filter: brightness(1.13); }
 }
+
+.legal-footer{box-sizing:border-box!important;display:block!important;background:#000!important;color:#aaa!important;border:0!important;border-top:1px solid #252525!important;width:100%!important;margin:0!important;padding:21px 24px!important;font:13px/1.6 system-ui,sans-serif!important;letter-spacing:normal!important;text-align:left!important}.legal-footer .legal-inner{max-width:1120px;margin:auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}.legal-footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}.legal-footer a{color:#e5e5e5!important;text-decoration:none!important;white-space:normal!important}.legal-footer a:hover,.legal-footer a:focus-visible{text-decoration:underline!important;color:#fff!important}@media(max-width:540px){.legal-footer .legal-inner{flex-direction:column;align-items:flex-start}}

@@ -37,6 +37,7 @@ button:disabled{opacity:.6;cursor:progress}
  @keyframes arrive{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
  @keyframes step{from{opacity:0;transform:translateX(9px)}to{opacity:1;transform:none}}
 }
+.legal-footer{box-sizing:border-box!important;display:block!important;background:#000!important;color:#aaa!important;border:0!important;border-top:1px solid #252525!important;width:100%!important;margin:0!important;padding:21px 24px!important;font:13px/1.6 system-ui,sans-serif!important;letter-spacing:normal!important;text-align:left!important}.legal-footer .legal-inner{max-width:1120px;margin:auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px}.legal-footer nav{display:flex;flex-wrap:wrap;gap:8px 20px}.legal-footer a{color:#e5e5e5!important;text-decoration:none!important;white-space:normal!important}.legal-footer a:hover,.legal-footer a:focus-visible{text-decoration:underline!important;color:#fff!important}@media(max-width:540px){.legal-footer .legal-inner{flex-direction:column;align-items:flex-start}}body{display:flex!important;flex-direction:column!important;align-items:stretch!important;min-height:100svh!important;padding:0!important}main{margin:auto!important;width:min(calc(100% - 48px),450px)!important;margin-top:auto!important;margin-bottom:auto!important;} .legal-footer{flex-shrink:0;margin-top:24px!important}body:before{content:"";height:24px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -55,7 +56,7 @@ button:disabled{opacity:.6;cursor:progress}
  </section>
  <section class="step" id="codeStep" hidden>
   <h2 tabindex="-1">Klassencode eingeben</h2>
-  <p>Der Code gilt 30 Minuten ab der ersten Anfrage. Bei erfolgreicher Anmeldung werden dein Name, deine IP-Adresse, die ungefähre IP-Region, der Netzbetreiber und Browser-/Geräteinformationen für die Zugangsverwaltung erfasst. Sie sind im Admin-Dashboard 24 Stunden sichtbar. IP-Standorte sind nur Näherungswerte.</p>
+  <p>Der Code gilt 30 Minuten ab der ersten Anfrage.</p>
   <form action="/access/verify" method="post">
    <input type="hidden" name="name"><label for="code">Zugangscode</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{4}|[0-9]{10}" maxlength="10" autocomplete="one-time-code" required>
    <button class="primary">Atlas öffnen</button>
@@ -107,5 +108,6 @@ button:disabled{opacity:.6;cursor:progress}
    });
  }
 </script>
+<footer class="legal-footer"><div class="legal-inner"><span>Klangatlas · Irish Folk</span><nav aria-label="Rechtliche Informationen"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></nav></div></footer>
 </body>
 </html>

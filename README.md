@@ -17,3 +17,5 @@ Der Build läuft mit `node worker/build.mjs` und erzeugt `dist/server/index.js`.
 Cloudflare Workers ist der Zielhost. Der Admin-E-Mail-Code ist sechsstellig, zehn Minuten gültig und nach fünf Fehlversuchen gesperrt. Empfängeradressen, Absender, API-Schlüssel und HMAC-Schlüssel werden als Worker-Secrets gesetzt (`ATLAS_ADMIN_EMAIL`, `ATLAS_CLASS_EMAIL`, `ATLAS_MAIL_FROM`, `RESEND_API_KEY`, `ATLAS_OTP_SECRET`).
 
 Admin sign-in: the reserved owner alias is `admin`; delegated admins use their assigned alias. Only the owner can grant or remove admin access. Session records are displayed for 24 hours and cleaned up every 15 minutes. IP-derived location and device information are approximate. Apply migration `0005_admin_accounts.sql` before deploying this version.
+
+Public legal pages: `/datenschutz`, `/impressum`, `/hinweise`. Set `LEGAL_OPERATOR`, `LEGAL_ADDRESS`, and `LEGAL_EMAIL` in Worker variables (values are public on legal pages, never commit personal details). Confirm responsible operator, lawful basis, applicable school rules, processor agreements and retention before use. The application footer and legal pages use a fixed black theme.
