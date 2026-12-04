@@ -273,3 +273,10 @@ button:focus-visible,a:focus-visible,.explore:focus-visible,.stop:focus-visible{
  @keyframes qr-glow{0%{box-shadow:0 0 17px #a855f755,0 0 6px #22d3ee33}100%{box-shadow:0 0 6px #a855f733,0 0 23px #22d3ee66}}
 }
 @media(prefers-reduced-motion:reduce){.scroll-reveal.is-awaiting{opacity:1;transform:none}.scroll-reveal{transition:none}}
+
+/* Explicit modal and card rules override the original green theme selectors. */
+#modal,[data-theme=dark] #modal{background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow)}
+#modal .close,[data-theme=dark] #modal .close{background:var(--panel);color:var(--ink);border-color:var(--line)}
+#card,[data-theme=dark] #card{background:var(--panel);color:var(--ink);border-color:var(--line)}
+#modal h2,#modal h3,#card h2{color:var(--ink)}
+#modal .kicker,#modal p,#modal small,#card p{color:var(--muted)}
