@@ -56,9 +56,9 @@ button:disabled{opacity:.6;cursor:progress}
  </section>
  <section class="step" id="codeStep" hidden>
   <h2 tabindex="-1">Klassencode eingeben</h2>
-  <p>Der sechsstellige Klassencode gilt 30 Minuten ab der ersten Anfrage.</p>
-  <form action="/access/verify" method="post">
-   <input type="hidden" name="name"><label for="code">Zugangscode</label><input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+  <p id="codeHint">Gib den aktuellen sechsstelligen Klassencode ein. Er gilt 30 Minuten ab der ersten Anfrage.</p>
+  <form action="/access/verify" method="post" novalidate>
+   <input type="hidden" name="name"><label for="code">Zugangscode</label><input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="codeHint" required>
    <button class="primary">Atlas öffnen</button>
   </form>
   <button class="secondary" id="back">Zurück</button>
@@ -71,11 +71,17 @@ button:disabled{opacity:.6;cursor:progress}
  const status = document.getElementById('status');
  const nameField = document.getElementById('name');
  const indicators = document.querySelectorAll('.steps span');
+ const codeField = document.getElementById('code');
+ function normalizeAccessCode(value) {
+  return String(value??'').normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF-]/g,'');
+}
+ codeField.addEventListener('input',()=>{codeField.removeAttribute('aria-invalid');});
  function showCode(show, message = '') {
    if (show) {
      const name = nameField.value.trim();
      codeStep.querySelector('[name=name]').value = name;
-     document.getElementById('code').pattern = name.toLowerCase() === 'admin' ? '[0-9]{4}|[0-9]{6}' : '[0-9]{6}';
+     codeField.value = '';
+     codeField.removeAttribute('aria-invalid');
    }
    nameStep.hidden = show;
    codeStep.hidden = !show;
@@ -91,15 +97,28 @@ button:disabled{opacity:.6;cursor:progress}
  for (const form of document.forms) {
    form.addEventListener('submit', async event => {
      event.preventDefault();
+     const body = new URLSearchParams(new FormData(form));
+     if (codeStep.contains(form)) {
+       const code = normalizeAccessCode(codeField.value);
+       const legacyOwner = body.get('name')?.toLowerCase() === 'admin' && /^\d{4}$/.test(code);
+       if (!/^\d{6}$/.test(code) && !legacyOwner) {
+         codeField.setAttribute('aria-invalid','true');
+         status.textContent = 'Bitte gib den aktuellen sechsstelligen Klassencode ein.';
+         codeField.focus();
+         return;
+       }
+       codeField.value = code;
+       body.set('code',code);
+     }
      const button = form.querySelector('button');
      button.disabled = true;
      status.textContent = 'Einen Moment …';
      try {
-       const response = await fetch(form.action, {method:'POST', body:new URLSearchParams(new FormData(form))});
+       const response = await fetch(form.action, {method:'POST', body, credentials:'same-origin', cache:'no-store'});
        const data = await response.json();
        if (data.open) location.replace('/');
        else if (response.ok && nameStep.contains(form)) showCode(true, data.message);
-       else status.textContent = data.message;
+       else status.textContent = data.message || 'Die Anfrage konnte nicht abgeschlossen werden.';
      } catch {
        status.textContent = 'Verbindung fehlgeschlagen. Bitte versuche es erneut.';
      } finally {
