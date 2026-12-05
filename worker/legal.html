@@ -128,6 +128,23 @@ body{isolation:isolate}
  @keyframes xv-name-pixels{0%{background-position:0 0,1px 1px,0% 0}50%{background-position:1px 1px,2px 2px,100% 0}100%{background-position:2px 2px,3px 3px,0% 0}}
 }
 @media(prefers-reduced-motion:reduce){.xv-pixel-name{animation:none!important}}
+
+/* Consistent interaction details and footer rhythm. */
+:where(a,button,summary,input,select):focus-visible{outline:2px solid #a6c9a6;outline-offset:3px}
+.xv-footer-inner{max-width:1180px}.xv-footer-head{gap:clamp(20px,5vw,70px)}.xv-footer-links a,.xv-footer-links button{min-height:32px!important;padding:5px 0!important}
+.xv-footer-meta{padding-top:16px;border-top:1px solid #ffffff16;margin-bottom:12px}
+.xv-wordmark{padding-bottom:26px}
+.qr-disclosure summary{min-height:44px;box-sizing:border-box;align-items:center}
+@media(max-width:650px){.xv-footer-links{gap:12px}.xv-footer-links a,.xv-footer-links button{min-height:40px!important;padding:8px 0!important}.xv-footer-meta{margin-top:24px}}
+
+.motion-legal main{max-width:790px;width:calc(100% - 40px);margin:42px auto 70px}
+.motion-legal main>h1{font-size:clamp(32px,6vw,55px);letter-spacing:-.055em;line-height:1.12}
+.motion-legal main>h2{font-size:clamp(20px,3vw,25px);letter-spacing:-.025em}
+.motion-legal main>p,.motion-legal main li{max-width:72ch;line-height:1.8}
+.motion-legal nav.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:26px}
+.motion-legal nav.tabs a{min-height:44px;display:inline-flex;align-items:center}
+.motion-legal main a:not(.tabs a){text-underline-offset:3px;overflow-wrap:anywhere}
+@media(max-width:650px){.motion-legal main{margin:24px auto 44px;width:calc(100% - 32px)}.motion-legal nav.tabs{gap:4px}.motion-legal nav.tabs a{font-size:13px}}
 </style><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body id="top" class="motion-legal"><header><div><strong>Klangatlas</strong><a href="/">Zum Atlas</a></div></header><main><p class="eyebrow">Rechtliche Informationen</p><nav class="tabs" aria-label="Rechtliche Informationen"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></nav>LEGAL_CONTENT</main><footer class="legal-footer xv-footer"><div class="xv-footer-inner"><div class="xv-footer-head"><div class="xv-footer-copy"><p class="xv-micro">MUSIK / GESCHICHTE / GEOGRAFIE</p><p class="xv-footer-title">Klangatlas</p></div><div class="xv-footer-links"><div><p class="xv-micro">PROJEKT</p><a href="/">Klangatlas</a><a href="https://github.com/xenuvu/webapp" target="_blank" rel="noopener noreferrer">GitHub Repository</a></div><div><p class="xv-micro">INFORMATIONEN</p><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></div></div></div><div class="xv-footer-meta"><span>KLANGATLAS</span><a href="#top">NACH OBEN ↑</a></div><div class="xv-wordmark" aria-label="Developed by xenuvu"><span class="xv-orb" aria-hidden="true"><canvas class="xv-pixel-sphere" width="112" height="112"></canvas></span><span class="xv-signature-copy"><small>Developed by</small><span class="xv-pixel-name">xenuvu</span></span></div></div></footer><script>
 /* Unified site motion. Enhancements do not intercept navigation or authentication. */
 (()=>{
