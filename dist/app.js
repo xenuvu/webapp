@@ -22,17 +22,25 @@ function draw(){
  for (const button of $('list').querySelectorAll('[data-index]')) button.setAttribute('aria-pressed',String(Number(button.dataset.index)===selected));
  $('progress').textContent=visited.size+' von 4 besucht';
 }
-let modalCloseTimer=0;
-function show(html,kind='detail'){clearTimeout(modalCloseTimer);modal.classList.remove('motion-closing');modal.dataset.kind=kind;$('body').innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0;}
+let modalCloseTimer=0,modalExit=null;
+function resetModalExit(){clearTimeout(modalCloseTimer);const previous=modalExit;modalExit=null;previous?.cancel();modal.classList.remove('motion-closing');}
+function show(html,kind='detail'){resetModalExit();modal.dataset.kind=kind;$('body').innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0;}
 function closeModal(){
   if(!modal.open||modal.classList.contains('motion-closing'))return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){modal.close();return;}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!modal.animate){modal.close();return;}
+  const current=getComputedStyle(modal),from={opacity:current.opacity,translate:current.translate,scale:current.scale};
   modal.classList.add('motion-closing');
-  modalCloseTimer=setTimeout(()=>{modal.classList.remove('motion-closing');if(modal.open)modal.close();},210);
+  const finish=()=>{if(!modal.open)return;modal.close();resetModalExit();};
+  const exit=modal.animate([from,{opacity:0,translate:'0 18px',scale:.965}],{duration:360,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+  modalExit=exit;exit.onfinish=()=>{if(modalExit===exit)finish();};
+  modalCloseTimer=setTimeout(()=>{if(modalExit===exit)finish();},430);
 }
 modal.addEventListener('cancel',e=>{e.preventDefault();closeModal();});
+let backdropDown=false;
+modal.addEventListener('pointerdown',e=>{backdropDown=e.target===modal&&(e.clientX<modal.getBoundingClientRect().left||e.clientX>modal.getBoundingClientRect().right||e.clientY<modal.getBoundingClientRect().top||e.clientY>modal.getBoundingClientRect().bottom);});
+modal.addEventListener('click',e=>{if(backdropDown&&e.target===modal)closeModal();backdropDown=false;});
 function detail(){visited.add(selected);draw();const p=places[selected],a=media[selected];show('<div class="kicker">'+p.town+'</div><h2>'+p.name+'</h2><img class="photo" src="'+a.img+'" alt="'+p.name+'"><p class="credit">'+link(a.photoSource,a.credit)+'</p><p>'+p.short+'</p><p>'+p.geo+'</p><h3>'+a.track+'</h3><p>'+p.listen+'</p><audio controls preload="none" src="'+a.audio+'"></audio><small>'+a.attribution+'</small><h3>Historische Musik entdecken</h3><p>'+link(a.musicSource,a.archiveTrack+' · im Archiv anhören')+'</p><p>'+link(p.source,'Zur Quelle des Ortes')+'</p>')}
-modal.addEventListener('close',()=>{if(!modal.open){clearTimeout(modalCloseTimer);modal.classList.remove('motion-closing');$('body').replaceChildren();}});
+modal.addEventListener('close',()=>{if(!modal.open){resetModalExit();$('body').replaceChildren();}});
 function task(){show('<div class="kicker">KLASSENAUFGABE</div><h2>Annies Überfahrt</h2><p>Erkunde die Stationen. Von welchem Hafen fuhr Annie Moore ab und wo wurde sie nach der Überfahrt registriert?</p><form id="quiz"><label>Abfahrt<select required name="start"><option value="">Ort wählen</option>'+options()+'</select></label><label>Ankunft<select required name="end"><option value="">Ort wählen</option>'+options()+'</select></label><button class="action">Antwort prüfen</button><p id="result" aria-live="polite"></p></form>');$('quiz').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);$('result').textContent=f.get('start')==='Cobh'&&f.get('end')==='Ellis Island'?'Richtig! Annie reiste von Cobh nach Ellis Island. Dort wurde sie am 1. Januar 1892 registriert.':'Schau auf die durchgezogene Route von 1891/92. In welcher Richtung reiste Annie?'}}
 function options(){return names.map(n=>'<option>'+n+'</option>').join('')}
 function sources(){show('<h2>Quellen &amp; Bildnachweise</h2>'+places.map((p,i)=>{const a=media[i];return '<h3>'+p.town+'</h3><p>'+link(p.source,'Gebäude und Geschichte')+' · '+link(a.photoSource,a.credit)+' · '+link(a.license,'Bildlizenz')+'</p><p>'+link(a.musicSource,a.archiveTrack)+'</p>'}).join('')+'<h3>Kartografie &amp; Hintergrund</h3><p>'+link('https://www.naturalearthdata.com/','Kartengrundlage: Natural Earth (Public Domain)')+'. Die eingezeichneten Routen sind vereinfacht.</p><p>'+link('https://www.met.ie/index.php/climate/climate-of-ireland','Klima: Met Éireann')+' · '+link('https://www.itma.ie/blog/using-ai-technology-on-michael-colemans-recordings/','ITMA: Michael Coleman')+'</p>')}
@@ -160,20 +168,22 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
     for(const node of [...detail.childNodes])if(node!==summary)body.append(node);
     detail.append(body);
     const state={detail,body,target:detail.open,animation:null};disclosureStates.push(state);
-    function settle(open){state.animation?.cancel();state.animation=null;state.target=open;detail.open=open;body.style.removeProperty('height');body.style.removeProperty('overflow');body.style.removeProperty('opacity');summary.removeAttribute('aria-expanded');}
+    function settle(open){const previous=state.animation;state.animation=null;previous?.cancel();state.target=open;detail.open=open;body.style.removeProperty('height');body.style.removeProperty('overflow');body.style.removeProperty('opacity');summary.removeAttribute('aria-expanded');}
     state.settle=settle;
     summary.addEventListener('click',event=>{
       if(reduced.matches||typeof body.animate!=='function')return;
       event.preventDefault();
       const open=!state.target,start=detail.open?body.getBoundingClientRect().height:0;
       const opacity=detail.open?Number(getComputedStyle(body).opacity):0;
-      state.animation?.cancel();state.target=open;
+      const previous=state.animation;state.animation=null;previous?.cancel();state.target=open;
       if(!open&&body.contains(document.activeElement))summary.focus({preventScroll:true});
       if(open)detail.open=true;
       body.style.height='auto';const end=open?body.getBoundingClientRect().height:0;
       body.style.height=start+'px';body.style.overflow='hidden';body.style.opacity=String(opacity);summary.setAttribute('aria-expanded',String(open));
-      const animation=body.animate([{height:start+'px',opacity},{height:end+'px',opacity:open?1:0}],{duration:open?360:250,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'});
+      // Keep native details open through the entire exit; animate both dimensions explicitly.
+      const animation=body.animate([{height:start+'px',opacity},{height:end+'px',opacity:open?1:0}],{duration:open?420:380,easing:open?'cubic-bezier(.16,1,.3,1)':'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
       state.animation=animation;animation.onfinish=()=>{if(state.animation===animation)settle(open);};
+      animation.oncancel=()=>{if(state.animation===animation)settle(state.target);};
     });
     detail.addEventListener('toggle',()=>{if(!state.animation)state.target=detail.open;});
   }
