@@ -196,3 +196,44 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
     if(control.animate)control.animate([{scale:1},{scale:.975,offset:.35},{scale:1}],{duration:220,easing:'ease-out'});
   },{passive:true});
 })();
+
+/* Xenuvu developer signature — self-contained, no network requests. */
+(()=>{
+ const canvases=[...document.querySelectorAll('.xv-pixel-sphere')];
+ if(!canvases.length)return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),states=[];
+ const count=920, golden=Math.PI*(3-Math.sqrt(5));
+ const points=Array.from({length:count},(_,i)=>{const y=1-2*(i+.5)/count,r=Math.sqrt(1-y*y),a=i*golden;return [Math.cos(a)*r,y,Math.sin(a)*r,i];});
+ for(const canvas of canvases){
+  const ctx=canvas.getContext('2d');if(!ctx)continue;
+  const state={canvas,ctx,visible:true};states.push(state);canvas.parentElement.classList.add('sphere-ready');
+ }
+ if(!states.length)return;
+ let frame=0,last=0;
+ function draw(state,t){
+  const {canvas,ctx}=state,w=canvas.width,h=canvas.height,r=w*.445,cx=w/2,cy=h/2;
+  ctx.clearRect(0,0,w,h);
+  const a=t*.00037,ca=Math.cos(a),sa=Math.sin(a),tilt=.32,ct=Math.cos(tilt),st=Math.sin(tilt);
+  for(const [x,y,z,i] of points){
+   const rx=x*ca+z*sa,rz=z*ca-x*sa,ry=y*ct-rz*st,depth=y*st+rz*ct;
+   if(depth<-.02)continue;
+   const light=Math.max(0,Math.min(1,.48+(-rx*.28-ry*.37+depth*.5)));
+   const wave=.5+.5*Math.sin(i*1.73+t*.002+ry*8);
+   const brightness=.17+light*.64+wave*.15;
+   const size=.85+light*.9+wave*.45;
+   ctx.fillStyle='rgba(244,244,240,'+Math.min(1,brightness).toFixed(3)+')';
+   ctx.fillRect(Math.round(cx+rx*r-size/2),Math.round(cy+ry*r-size/2),size,size);
+  }
+  // Narrow travelling highlight, still formed only from the sphere's points.
+ }
+ function tick(t){frame=0;if(reduced.matches||document.hidden)return;
+  if(t-last>32){last=t;for(const state of states)if(state.visible)draw(state,t);}
+  if(states.some(s=>s.visible))frame=requestAnimationFrame(tick);
+ }
+ function resume(){if(frame)cancelAnimationFrame(frame);frame=0;if(reduced.matches){for(const state of states)draw(state,1600);return;}if(!document.hidden&&states.some(s=>s.visible))frame=requestAnimationFrame(tick);}
+ for(const state of states)draw(state,1600);
+ if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries){const state=states.find(s=>s.canvas===entry.target);if(state)state.visible=entry.isIntersecting;}resume();});for(const state of states)observer.observe(state.canvas);}
+ document.addEventListener('visibilitychange',resume);
+ if(reduced.addEventListener)reduced.addEventListener('change',resume);else reduced.addListener?.(resume);
+ resume();
+})();
