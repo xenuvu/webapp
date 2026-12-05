@@ -108,4 +108,8 @@ Report bugs or potential security issues privately to the project maintainer. Do
 
 ## Development
 
-<img src="docs/brand/developer-mark.svg" width="36" alt="" align="middle"> Developed by **xenuvu**.
+```text
+⢠⣶⣿⣿⣶⡄
+⣿⣿⣿⡿⣟⢮   xenuvu
+⠘⠿⡻⣝⠮⠃   Developed by
+```
