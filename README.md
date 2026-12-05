@@ -1,10 +1,14 @@
+<p align="center"><img src="docs/brand/banner.svg" alt="Klangatlas by Xenuvu" width="100%"></p>
+
 # Klangatlas
 
 An interactive classroom atlas exploring Irish folk music, Irish history and migration across the North Atlantic.
 
 The atlas connects four locations — Kilfenora, Strokestown, Cobh and Ellis Island — through maps, photographs, historical context and listening exercises. A short interactive assignment brings the stations together.
 
-**Live application:** [atlas.srjakob.com](https://atlas.srjakob.com/)
+**Live application:** [atlas.srjakob.com](https://atlas.srjakob.com/) · **Source:** private repository
+
+The interface follows the Xenuvu monochrome identity: a pixel-sphere mark, restrained motion, and a high-contrast layout. Motion respects the system's reduced-motion preference.
 
 ## Features
 
@@ -13,7 +17,9 @@ The atlas connects four locations — Kilfenora, Strokestown, Cobh and Ellis Isl
 - Classroom access through a shared, time-limited six-digit code
 - Email-based administrator sign-in and delegated administrator accounts
 - Session management, access revocation and maintenance mode
-- Daily page-view analytics and a private map of approximate login regions
+- Daily page-view analytics with a CSV export of aggregate totals
+- Interactive pixel map of approximate login regions, with role-coloured markers and local city labels
+- Optional automatic dashboard refresh and session-status filters
 - Responsive layouts, light and dark themes, and reduced-motion support
 
 ## Architecture
@@ -24,7 +30,8 @@ There is no frontend framework or separate application server. A small Node.js b
 
 | Path | Purpose |
 | --- | --- |
-| `dist/` | Atlas interface, maps, photographs and audio |
+| `dist/` | Atlas interface, maps, photographs, audio and favicon |
+| `docs/brand/` | Repository brand artwork |
 | `worker/access.mjs` | HTTP routing, authentication, sessions and administration |
 | `worker/access.html` | Classroom sign-in |
 | `worker/admin-login.html` | Administrator sign-in |
@@ -83,7 +90,7 @@ The public legal pages use `LEGAL_OPERATOR`, `LEGAL_ADDRESS` and `LEGAL_EMAIL`. 
 
 Classroom codes contain six digits and are valid for 30 minutes from issuance. The code is emailed to the designated classroom recipient and shared with authorised participants. Visitor sessions expire with the code.
 
-Administrators sign in using a personal alias and a separate six-digit email code, valid for ten minutes and limited to five verification attempts. The owner account manages delegated administrator access. The console also supports revoking individual sessions and pausing the atlas.
+Administrators sign in using a personal alias and a separate six-digit email code, valid for ten minutes and limited to five verification attempts. The owner account manages delegated administrator access. The console also supports revoking individual sessions and pausing the atlas. The owner can end all currently valid visitor sessions without disabling the classroom code; participants may sign in again while the code remains valid.
 
 Codes are stored as keyed digests, session tokens as hashes, and session cookies are marked Secure and HttpOnly. Authentication and authorisation are enforced by the Worker, not by the frontend.
 
