@@ -397,3 +397,52 @@ body{isolation:isolate}
  @keyframes xv-name-pixels{0%{background-position:0 0,1px 1px,0% 0}50%{background-position:1px 1px,2px 2px,100% 0}100%{background-position:2px 2px,3px 3px,0% 0}}
 }
 @media(prefers-reduced-motion:reduce){.xv-pixel-name{animation:none!important}}
+
+/* Consistent interaction details and footer rhythm. */
+:where(a,button,summary,input,select):focus-visible{outline:2px solid #a6c9a6;outline-offset:3px}
+.xv-footer-inner{max-width:1180px}.xv-footer-head{gap:clamp(20px,5vw,70px)}.xv-footer-links a,.xv-footer-links button{min-height:32px!important;padding:5px 0!important}
+.xv-footer-meta{padding-top:16px;border-top:1px solid #ffffff16;margin-bottom:12px}
+.xv-wordmark{padding-bottom:26px}
+.qr-disclosure summary{min-height:44px;box-sizing:border-box;align-items:center}
+@media(max-width:650px){.xv-footer-links{gap:12px}.xv-footer-links a,.xv-footer-links button{min-height:40px!important;padding:8px 0!important}.xv-footer-meta{margin-top:24px}}
+
+/* Editorial polish: predictable hierarchy and touch-friendly navigation. */
+.skip-link{position:fixed;top:8px;left:8px;z-index:1000;padding:12px 18px;background:var(--panel);color:var(--ink);border:1px solid var(--atlas-green);border-radius:8px;transform:translateY(-150%)}
+.skip-link:focus{transform:none}
+.bar nav a,.bar nav button{min-height:44px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.bar .share{width:44px;height:44px;flex-shrink:0}.theme-switch button{min-height:36px}
+.editorial-hero h1 .second-line{font-size:.77em;letter-spacing:-.06em}
+.hero-meta{font-size:12px}.hero-aside p{line-height:1.65}
+#card .inside{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#card .inside h2,#card .inside p{margin:0}
+#card .inside .action{margin-top:10px;min-height:44px}
+#card .station-index{color:var(--atlas-green)!important;letter-spacing:.13em}
+.journey-progress{display:grid;gap:8px;min-width:120px;align-self:flex-end}
+.journey-progress span{font-size:12px;color:var(--muted);white-space:nowrap;text-align:right}
+.journey-progress progress{width:100%;height:5px;border:0;border-radius:20px;overflow:hidden;appearance:none;background:var(--line);color:var(--atlas-green)}
+.journey-progress progress::-webkit-progress-bar{background:var(--line);border-radius:20px}
+.journey-progress progress::-webkit-progress-value{background:var(--atlas-green);border-radius:20px;transition:width .35s ease}
+.journey-progress progress::-moz-progress-bar{background:var(--atlas-green);border-radius:20px}
+.stop[aria-pressed=true] .stop-number{background:var(--atlas-gold);color:#171410;border-color:transparent}
+#modal{max-height:min(86dvh,920px);overscroll-behavior:contain}
+#modal .close{min-width:44px;min-height:44px;z-index:3}
+#modal audio{width:100%;max-width:100%;margin:12px 0}
+#modal #quiz{display:grid;gap:14px}#modal #quiz label{display:grid;gap:6px}#modal #quiz select{width:100%;min-height:44px}
+#modal #quiz .action{justify-self:start;min-height:44px}
+@media(max-width:650px){
+ .bar{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 10px;padding:8px 0 4px;align-items:center}
+ .bar .brand{grid-column:1;grid-row:1;min-width:0;font-size:20px;gap:6px}
+ .bar .share{grid-column:2;grid-row:1;margin:0}
+ .bar .theme-switch{grid-column:3;grid-row:1}
+ .bar nav{grid-column:1/-1;grid-row:2;display:flex;gap:22px;border-top:1px solid var(--line);margin:0;justify-content:flex-start}
+ .bar nav a,.bar nav button{min-height:42px}
+ .theme-switch button{padding:6px 8px;font-size:11px}
+ .editorial-hero h1 .second-line{font-size:.72em}
+ .hero-aside .explore{min-height:44px}
+ .sectiontitle{gap:10px;align-items:flex-end}.sectiontitle h2{font-size:clamp(24px,6.6vw,34px)}
+ .journey-progress{min-width:95px}
+ .atlas,[data-theme=dark] .atlas{scroll-margin-top:114px}
+ #modal{max-height:88dvh}
+}
+@media(max-width:345px){.bar .brand{font-size:17px}.bar .logo .atlas-icon{width:20px}.bar{gap:5px}.theme-switch button{padding:5px 6px}}
+@media(prefers-reduced-motion:reduce){.journey-progress progress::-webkit-progress-value{transition:none}}
