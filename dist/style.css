@@ -381,3 +381,19 @@ body{isolation:isolate}
 .map-art i,[data-theme=dark] .map-art i{filter:grayscale(.45)}
 .stop-image img,[data-theme=dark] .stop-image img,[data-theme=dark] #card .photo,.stop:hover img,[data-theme=dark] .stop:hover img,[data-theme=dark] #card:hover .photo{filter:saturate(.88)}
 [data-theme=dark] .motion-ambient::before{background-image:radial-gradient(circle,#a6c9a6 0 .7px,transparent 1.15px)}
+
+/* Developer signature only — independent of the Klangatlas project identity. */
+.xv-wordmark{gap:12px;padding-bottom:24px;min-height:74px}
+.xv-wordmark .xv-orb{width:50px;height:50px;max-width:50px;background:radial-gradient(circle at 35% 30%,#ffffff0d,transparent 70%)}
+.xv-wordmark .xv-orb::before,.xv-wordmark .xv-orb::after{background-size:2px 2px;background-image:radial-gradient(circle,#fff .48px,transparent .82px)}
+.xv-wordmark .xv-orb.sphere-ready::before,.xv-wordmark .xv-orb.sphere-ready::after{display:none;animation:none!important}
+.xv-pixel-sphere{width:100%;height:100%;display:block;position:relative;z-index:1}
+.xv-wordmark>span.xv-signature-copy{display:grid;gap:3px;opacity:1!important;letter-spacing:normal}
+.xv-wordmark .xv-signature-copy small{font:400 10px/1.3 system-ui,sans-serif;letter-spacing:.065em;color:#aaa}
+.xv-pixel-name{display:inline-block;width:max-content;font:750 27px/.98 system-ui,-apple-system,Arial,sans-serif;letter-spacing:-.07em;color:#eee}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ .xv-pixel-name{background-image:radial-gradient(circle,#fff .64px,transparent 1.05px),radial-gradient(circle,#858585 .45px,transparent .85px),linear-gradient(112deg,#888 0%,#fff 25%,#b5b5b5 49%,#fff 70%,#888 100%);background-size:2px 2px,2px 2px,220% 100%;background-position:0 0,1px 1px,0 0;background-blend-mode:screen,normal,normal;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+ @media(prefers-reduced-motion:no-preference){.xv-pixel-name{animation:xv-name-pixels 5.5s linear infinite}}
+ @keyframes xv-name-pixels{0%{background-position:0 0,1px 1px,0% 0}50%{background-position:1px 1px,2px 2px,100% 0}100%{background-position:2px 2px,3px 3px,0% 0}}
+}
+@media(prefers-reduced-motion:reduce){.xv-pixel-name{animation:none!important}}
