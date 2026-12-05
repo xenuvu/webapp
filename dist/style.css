@@ -330,3 +330,23 @@ body{isolation:isolate}
  #map.motion-map .map-art{animation:atlas-map-change .32s ease both}
  @keyframes atlas-map-change{from{opacity:.55}to{opacity:1}}
 }
+
+/* Xenuvu kinetic identity: moving pixel layers inside a fixed spherical silhouette. */
+.xv-wordmark .xv-orb{background:radial-gradient(circle at 35% 30%,#ffffff0d,transparent 70%);isolation:isolate}
+.xv-wordmark .xv-orb::before,.xv-wordmark .xv-orb::after{inset:0;transform-origin:50% 50%;transition:none;will-change:transform,background-position}
+.xv-wordmark .xv-orb::before{background-image:radial-gradient(circle,#f4f4f0 1.15px,transparent 1.65px);background-size:5px 5px;mask-image:radial-gradient(ellipse at 29% 24%,#000 0%,#000 24%,#000b 45%,#0005 64%,transparent 86%);-webkit-mask-image:radial-gradient(ellipse at 29% 24%,#000 0%,#000 24%,#000b 45%,#0005 64%,transparent 86%)}
+.xv-wordmark .xv-orb::after{background-image:radial-gradient(circle,#e6e6e6 .8px,transparent 1.2px);background-size:5px 5px;mask-image:radial-gradient(ellipse at 30% 25%,#000 0%,#0008 33%,transparent 66%);-webkit-mask-image:radial-gradient(ellipse at 30% 25%,#000 0%,#0008 33%,transparent 66%)}
+.xv-wordmark .xv-orb:hover::before{transform:none}
+@media(prefers-reduced-motion:no-preference){
+ .xv-wordmark .xv-orb::before{animation:xv-sphere-spin 24s linear infinite}
+ .xv-wordmark .xv-orb::after{animation:xv-sphere-pixels 7s linear infinite}
+ @keyframes xv-sphere-spin{0%{transform:rotate(0deg);background-position:0 0}50%{background-position:15px 10px}100%{transform:rotate(360deg);background-position:30px 20px}}
+ @keyframes xv-sphere-pixels{0%{transform:rotate(0deg);background-position:0 0;opacity:.62}50%{opacity:1}100%{transform:rotate(-360deg);background-position:10px 15px;opacity:.62}}
+}
+@media(prefers-reduced-motion:reduce){.xv-wordmark .xv-orb::before,.xv-wordmark .xv-orb::after{animation:none!important;transform:none!important}}
+
+@media(prefers-reduced-motion:no-preference){
+ #modal.motion-closing[open]{animation:none!important}
+ #modal.motion-closing[open]::backdrop{animation:xv-backdrop-close .36s ease both}
+ @keyframes xv-backdrop-close{from{opacity:1}to{opacity:0}}
+}
