@@ -198,7 +198,7 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
 })();
 
 /* Xenuvu developer signature — self-contained, no network requests. */
-(()=>{
+function initDeveloperSignature(){
  const canvases=[...document.querySelectorAll('.xv-pixel-sphere')];
  if(!canvases.length)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),states=[];
@@ -236,4 +236,5 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
  document.addEventListener('visibilitychange',resume);
  if(reduced.addEventListener)reduced.addEventListener('change',resume);else reduced.addListener?.(resume);
  resume();
-})();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initDeveloperSignature,{once:true});else initDeveloperSignature();
