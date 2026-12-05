@@ -228,6 +228,35 @@ main.xv-entry{background:linear-gradient(145deg,#141b17,#0b0d0c 55%,#11100d)!imp
  @keyframes xv-name-pixels{0%{background-position:0 0,1px 1px,0% 0}50%{background-position:1px 1px,2px 2px,100% 0}100%{background-position:2px 2px,3px 3px,0% 0}}
 }
 @media(prefers-reduced-motion:reduce){.xv-pixel-name{animation:none!important}}
+
+/* Consistent interaction details and footer rhythm. */
+:where(a,button,summary,input,select):focus-visible{outline:2px solid #a6c9a6;outline-offset:3px}
+.xv-footer-inner{max-width:1180px}.xv-footer-head{gap:clamp(20px,5vw,70px)}.xv-footer-links a,.xv-footer-links button{min-height:32px!important;padding:5px 0!important}
+.xv-footer-meta{padding-top:16px;border-top:1px solid #ffffff16;margin-bottom:12px}
+.xv-wordmark{padding-bottom:26px}
+.qr-disclosure summary{min-height:44px;box-sizing:border-box;align-items:center}
+@media(max-width:650px){.xv-footer-links{gap:12px}.xv-footer-links a,.xv-footer-links button{min-height:40px!important;padding:8px 0!important}.xv-footer-meta{margin-top:24px}}
+
+/* Focused sign-in, compact on phones. */
+main.xv-entry{max-width:1040px!important;margin:clamp(22px,6vh,70px) auto!important}
+.xv-entry-form h1{margin-bottom:18px}
+.xv-entry-form .step h2{font-size:clamp(23px,3vw,30px);letter-spacing:-.04em}
+.xv-entry-form label{font-size:14px}
+.xv-entry-form input:not([type=hidden]){min-height:52px;font-size:16px}
+.xv-entry-form form button{min-height:48px}
+.xv-entry-form .secondary{min-height:44px}
+.xv-auth-art{align-content:center}
+.xv-auth-art .qr-disclosure{margin-bottom:0}
+#code,.xv-entry-form input[autocomplete=one-time-code]{font-variant-numeric:tabular-nums;letter-spacing:.18em}
+[role=status]:empty{display:none}
+@media(max-width:650px){
+ main.xv-entry{padding:23px!important;gap:20px!important;margin:18px auto!important;border-radius:22px!important}
+ .xv-entry-form h1{font-size:clamp(32px,9vw,46px)!important;margin:0 0 16px}
+ .xv-entry-form .mark,.xv-entry-form .brandmark{width:38px;height:38px}
+ .xv-auth-art{padding-top:18px!important}
+ .xv-auth-art h2{font-size:19px;margin:6px 0}
+ .xv-entry-form .step p,.xv-auth-art p{font-size:14px;line-height:1.55}
+}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body id="top">
