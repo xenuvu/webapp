@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/brand/banner.svg" alt="Klangatlas by Xenuvu" width="100%"></p>
+<p align="center"><img src="docs/brand/banner.svg" alt="Klangatlas — Irish folk music, history and migration" width="100%"></p>
 
 # Klangatlas
 
@@ -8,7 +8,7 @@ The atlas connects four locations — Kilfenora, Strokestown, Cobh and Ellis Isl
 
 **Live application:** [atlas.srjakob.com](https://atlas.srjakob.com/) · **Source:** private repository
 
-The interface follows the Xenuvu monochrome identity: a pixel-sphere mark, restrained motion, and a high-contrast layout. Motion respects the system's reduced-motion preference.
+Klangatlas has its own visual identity: an Irish harp symbol, forest-green and warm-gold accents, dark and light themes, and restrained motion. Motion respects the system's reduced-motion preference. The Xenuvu pixel sphere is solely the developer's signature, not the project logo.
 
 ## Features
 
@@ -31,7 +31,7 @@ There is no frontend framework or separate application server. A small Node.js b
 | Path | Purpose |
 | --- | --- |
 | `dist/` | Atlas interface, maps, photographs, audio and favicon |
-| `docs/brand/` | Repository brand artwork |
+| `docs/brand/` | Klangatlas project artwork and separate developer signature |
 | `worker/access.mjs` | HTTP routing, authentication, sessions and administration |
 | `worker/access.html` | Classroom sign-in |
 | `worker/admin-login.html` | Administrator sign-in |
@@ -105,3 +105,7 @@ Image, map and audio credits are available within the atlas. Third-party materia
 ## Maintenance
 
 Report bugs or potential security issues privately to the project maintainer. Do not include live access codes, API keys, session cookies or personal data in GitHub issues.
+
+## Development
+
+<img src="docs/brand/developer-mark.svg" width="36" alt="" align="middle"> Developed by **xenuvu**.
