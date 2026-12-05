@@ -186,12 +186,28 @@ main.xv-entry{background:linear-gradient(145deg,#141b17,#0b0d0c 55%,#11100d)!imp
 .motion-ambient::before{background-image:radial-gradient(circle,#a6c9a6 0 .7px,transparent 1.15px)}
 @media(max-width:650px){main.xv-entry{margin-top:24px!important}}
 
+
+/* Developer signature only — independent of the Klangatlas project identity. */
+.xv-wordmark{gap:12px;padding-bottom:24px;min-height:74px}
+.xv-wordmark .xv-orb{width:50px;height:50px;max-width:50px;background:radial-gradient(circle at 35% 30%,#ffffff0d,transparent 70%)}
+.xv-wordmark .xv-orb::before,.xv-wordmark .xv-orb::after{background-size:2px 2px;background-image:radial-gradient(circle,#fff .48px,transparent .82px)}
+.xv-wordmark .xv-orb.sphere-ready::before,.xv-wordmark .xv-orb.sphere-ready::after{display:none;animation:none!important}
+.xv-pixel-sphere{width:100%;height:100%;display:block;position:relative;z-index:1}
+.xv-wordmark>span.xv-signature-copy{display:grid;gap:3px;opacity:1!important;letter-spacing:normal}
+.xv-wordmark .xv-signature-copy small{font:400 10px/1.3 system-ui,sans-serif;letter-spacing:.065em;color:#aaa}
+.xv-pixel-name{display:inline-block;width:max-content;font:750 27px/.98 system-ui,-apple-system,Arial,sans-serif;letter-spacing:-.07em;color:#eee}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){
+ .xv-pixel-name{background-image:radial-gradient(circle,#fff .64px,transparent 1.05px),radial-gradient(circle,#858585 .45px,transparent .85px),linear-gradient(112deg,#888 0%,#fff 25%,#b5b5b5 49%,#fff 70%,#888 100%);background-size:2px 2px,2px 2px,220% 100%;background-position:0 0,1px 1px,0 0;background-blend-mode:screen,normal,normal;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+ @media(prefers-reduced-motion:no-preference){.xv-pixel-name{animation:xv-name-pixels 5.5s linear infinite}}
+ @keyframes xv-name-pixels{0%{background-position:0 0,1px 1px,0% 0}50%{background-position:1px 1px,2px 2px,100% 0}100%{background-position:2px 2px,3px 3px,0% 0}}
+}
+@media(prefers-reduced-motion:reduce){.xv-pixel-name{animation:none!important}}
 </style><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body id="top"><main class="xv-entry"><div class="xv-entry-form"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><p class="eyebrow">Klangatlas · Admin Console</p><h1>Verwaltung</h1>
 <section ALIAS_STAGE><p>Gib dein persönliches Admin-Kürzel ein.</p><form method="post" action="/admin/identify"><label for="alias">Admin-Kürzel</label><input id="alias" name="alias" autocomplete="username" autocapitalize="none" maxlength="24" required><button>Weiter</button></form></section>
 <section SEND_STAGE><p>Dein Kürzel wurde erkannt. Der Anmeldecode wird an deine hinterlegte E-Mail-Adresse geschickt.</p><form method="post" action="/admin/send"><input type="hidden" name="alias" value="ALIAS_VALUE"><button>Code anfordern</button></form><p><a href="/admin">Zurück</a></p></section>
 <section VERIFY_STAGE><p>Der sechsstellige Code gilt zehn Minuten. Öffne dein E-Mail-Postfach und gib den aktuellen Code ein.</p><form method="post" action="/admin/verify"><label for="code">Sechsstelliger E-Mail-Code</label><input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" maxlength="32" required><button>Anmelden</button></form></section>
-<p role="status">STATUS_MESSAGE</p><p><a href="/">Zum Atlas</a></p></div><aside class="xv-auth-art" aria-label="Hinweise zur Anmeldung"><div><p class="xv-micro">ADMINISTRATOR / ZUGANG</p><h2>Admin-Anmeldung</h2><p>Der Zugang erfolgt über dein Kürzel und einen zeitlich begrenzten E-Mail-Code.</p></div></aside></main><footer class="legal-footer xv-footer"><div class="xv-footer-inner"><div class="xv-footer-head"><div class="xv-footer-copy"><p class="xv-micro">MUSIK / GESCHICHTE / GEOGRAFIE</p><p class="xv-footer-title">Klangatlas</p></div><div class="xv-footer-links"><div><p class="xv-micro">PROJEKT</p><a href="/">Klangatlas</a><a href="https://github.com/xenuvu/webapp" target="_blank" rel="noopener noreferrer">GitHub Repository</a></div><div><p class="xv-micro">INFORMATIONEN</p><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></div></div></div><div class="xv-footer-meta"><span>KLANGATLAS</span><a href="#top">NACH OBEN ↑</a></div><div class="xv-wordmark" aria-label="Developed by xenuvu"><span class="xv-orb" aria-hidden="true"></span><span><small>Developed by</small>xenuvu</span></div></div></footer>
+<p role="status">STATUS_MESSAGE</p><p><a href="/">Zum Atlas</a></p></div><aside class="xv-auth-art" aria-label="Hinweise zur Anmeldung"><div><p class="xv-micro">ADMINISTRATOR / ZUGANG</p><h2>Admin-Anmeldung</h2><p>Der Zugang erfolgt über dein Kürzel und einen zeitlich begrenzten E-Mail-Code.</p></div></aside></main><footer class="legal-footer xv-footer"><div class="xv-footer-inner"><div class="xv-footer-head"><div class="xv-footer-copy"><p class="xv-micro">MUSIK / GESCHICHTE / GEOGRAFIE</p><p class="xv-footer-title">Klangatlas</p></div><div class="xv-footer-links"><div><p class="xv-micro">PROJEKT</p><a href="/">Klangatlas</a><a href="https://github.com/xenuvu/webapp" target="_blank" rel="noopener noreferrer">GitHub Repository</a></div><div><p class="xv-micro">INFORMATIONEN</p><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></div></div></div><div class="xv-footer-meta"><span>KLANGATLAS</span><a href="#top">NACH OBEN ↑</a></div><div class="xv-wordmark" aria-label="Developed by xenuvu"><span class="xv-orb" aria-hidden="true"><canvas class="xv-pixel-sphere" width="112" height="112"></canvas></span><span class="xv-signature-copy"><small>Developed by</small><span class="xv-pixel-name">xenuvu</span></span></div></div></footer>
 <script>
 /* Unified site motion. Enhancements do not intercept navigation or authentication. */
 (()=>{
@@ -246,6 +262,48 @@ main.xv-entry{background:linear-gradient(145deg,#141b17,#0b0d0c 55%,#11100d)!imp
     if(!control||control.disabled||control.closest('details')&&control.matches('summary'))return;
     if(control.animate)control.animate([{scale:1},{scale:.975,offset:.35},{scale:1}],{duration:220,easing:'ease-out'});
   },{passive:true});
+})();
+</script>
+<script>
+/* Xenuvu developer signature — self-contained, no network requests. */
+(()=>{
+ const canvases=[...document.querySelectorAll('.xv-pixel-sphere')];
+ if(!canvases.length)return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),states=[];
+ const count=920, golden=Math.PI*(3-Math.sqrt(5));
+ const points=Array.from({length:count},(_,i)=>{const y=1-2*(i+.5)/count,r=Math.sqrt(1-y*y),a=i*golden;return [Math.cos(a)*r,y,Math.sin(a)*r,i];});
+ for(const canvas of canvases){
+  const ctx=canvas.getContext('2d');if(!ctx)continue;
+  const state={canvas,ctx,visible:true};states.push(state);canvas.parentElement.classList.add('sphere-ready');
+ }
+ if(!states.length)return;
+ let frame=0,last=0;
+ function draw(state,t){
+  const {canvas,ctx}=state,w=canvas.width,h=canvas.height,r=w*.445,cx=w/2,cy=h/2;
+  ctx.clearRect(0,0,w,h);
+  const a=t*.00037,ca=Math.cos(a),sa=Math.sin(a),tilt=.32,ct=Math.cos(tilt),st=Math.sin(tilt);
+  for(const [x,y,z,i] of points){
+   const rx=x*ca+z*sa,rz=z*ca-x*sa,ry=y*ct-rz*st,depth=y*st+rz*ct;
+   if(depth<-.02)continue;
+   const light=Math.max(0,Math.min(1,.48+(-rx*.28-ry*.37+depth*.5)));
+   const wave=.5+.5*Math.sin(i*1.73+t*.002+ry*8);
+   const brightness=.17+light*.64+wave*.15;
+   const size=.85+light*.9+wave*.45;
+   ctx.fillStyle='rgba(244,244,240,'+Math.min(1,brightness).toFixed(3)+')';
+   ctx.fillRect(Math.round(cx+rx*r-size/2),Math.round(cy+ry*r-size/2),size,size);
+  }
+  // Narrow travelling highlight, still formed only from the sphere's points.
+ }
+ function tick(t){frame=0;if(reduced.matches||document.hidden)return;
+  if(t-last>32){last=t;for(const state of states)if(state.visible)draw(state,t);}
+  if(states.some(s=>s.visible))frame=requestAnimationFrame(tick);
+ }
+ function resume(){if(frame)cancelAnimationFrame(frame);frame=0;if(reduced.matches){for(const state of states)draw(state,1600);return;}if(!document.hidden&&states.some(s=>s.visible))frame=requestAnimationFrame(tick);}
+ for(const state of states)draw(state,1600);
+ if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries){const state=states.find(s=>s.canvas===entry.target);if(state)state.visible=entry.isIntersecting;}resume();});for(const state of states)observer.observe(state.canvas);}
+ document.addEventListener('visibilitychange',resume);
+ if(reduced.addEventListener)reduced.addEventListener('change',resume);else reduced.addListener?.(resume);
+ resume();
 })();
 </script>
 </body></html>
