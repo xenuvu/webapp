@@ -350,3 +350,34 @@ body{isolation:isolate}
  #modal.motion-closing[open]::backdrop{animation:xv-backdrop-close .36s ease both}
  @keyframes xv-backdrop-close{from{opacity:1}to{opacity:0}}
 }
+
+/* Project identity and independent developer signature. */
+.xv-footer-copy .xv-micro{color:#c3a46b!important}
+.xv-footer-meta{align-items:center;margin-top:clamp(24px,4vw,48px)}
+.xv-wordmark{display:flex;justify-content:flex-start;align-items:center;gap:12px;width:auto;padding:0 0 24px;line-height:1.2}
+.xv-wordmark .xv-orb{width:44px;height:44px;max-width:44px;flex:none}
+.xv-wordmark>span:last-child{font:500 14px/1.3 system-ui,sans-serif;letter-spacing:-.02em;color:#d4d4d4;background:none;-webkit-text-fill-color:currentColor;mask-image:none;-webkit-mask-image:none;white-space:normal}
+.xv-wordmark .xv-orb::before,.xv-wordmark .xv-orb::after{background-size:3px 3px}
+.xv-wordmark:hover>span:last-child{opacity:1}
+.xv-wordmark>span:last-child small{display:block;color:#a6a6a6;font:400 10px/1.4 system-ui,sans-serif;letter-spacing:.04em}
+.xv-footer.legal-footer{border-top-color:#c3a46b32!important}
+
+/* Irish-inspired accents: green for navigation, gold for selected locations. */
+:root{--atlas-green:#245b46;--atlas-gold:#956a2e;--atlas-button:#245b46;--atlas-button-text:#fff;--atlas-highlight:#b6d2bf}
+[data-theme=dark]{--atlas-green:#a4d1ac;--atlas-gold:#dfbd82;--atlas-button:#b6d7b8;--atlas-button-text:#132a20;--atlas-highlight:#7eac8d}
+.logo,[data-theme=dark] .logo{color:var(--atlas-gold)}
+.hero-label,.section-kicker,.kicker,[data-theme=dark] .hero-label,[data-theme=dark] .section-kicker{color:var(--atlas-green)}
+.editorial-hero h1 .hero-period{color:var(--atlas-gold)!important}
+.hero-meta i{background:var(--atlas-green)}
+.explore,.action,[data-theme=dark] .explore,[data-theme=dark] .action{background:var(--atlas-button);color:var(--atlas-button-text);border-color:var(--atlas-highlight)}
+.explore:hover,.action:hover,[data-theme=dark] .explore:hover,[data-theme=dark] .action:hover{box-shadow:0 6px 25px #84bb9130}
+.stop[aria-pressed=true],[data-theme=dark] .stop[aria-pressed=true]{background:var(--panel);border-color:var(--atlas-gold);box-shadow:0 0 0 1px var(--atlas-gold)}
+.stop-arrow{color:var(--atlas-green)}
+.pin.on .dot,[data-theme=dark] .pin.on .dot{background:var(--atlas-gold);color:#171410;outline:3px solid #d6b77c40}
+[data-theme=light] .pin.on .dot{color:white}
+.tabs::before,[data-theme=dark] .tabs::before,.theme-switch::before,[data-theme=dark] .theme-switch::before{background:var(--atlas-button)}
+.tabs button[aria-pressed=true],[data-theme=dark] .tabs button[aria-pressed=true],.theme-switch button[aria-pressed=true],[data-theme=dark] .theme-switch button[aria-pressed=true]{color:var(--atlas-button-text)}
+#modal .kicker,#card .kicker{color:var(--atlas-green)}
+.map-art i,[data-theme=dark] .map-art i{filter:grayscale(.45)}
+.stop-image img,[data-theme=dark] .stop-image img,[data-theme=dark] #card .photo,.stop:hover img,[data-theme=dark] .stop:hover img,[data-theme=dark] #card:hover .photo{filter:saturate(.88)}
+[data-theme=dark] .motion-ambient::before{background-image:radial-gradient(circle,#a6c9a6 0 .7px,transparent 1.15px)}
