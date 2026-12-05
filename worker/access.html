@@ -186,10 +186,35 @@ body{isolation:isolate}
 }
 @media(prefers-reduced-motion:reduce){.xv-wordmark .xv-orb::before,.xv-wordmark .xv-orb::after{animation:none!important;transform:none!important}}
 
+
+/* Project identity and independent developer signature. */
+.xv-footer-copy .xv-micro{color:#c3a46b!important}
+.xv-footer-meta{align-items:center;margin-top:clamp(24px,4vw,48px)}
+.xv-wordmark{display:flex;justify-content:flex-start;align-items:center;gap:12px;width:auto;padding:0 0 24px;line-height:1.2}
+.xv-wordmark .xv-orb{width:44px;height:44px;max-width:44px;flex:none}
+.xv-wordmark>span:last-child{font:500 14px/1.3 system-ui,sans-serif;letter-spacing:-.02em;color:#d4d4d4;background:none;-webkit-text-fill-color:currentColor;mask-image:none;-webkit-mask-image:none;white-space:normal}
+.xv-wordmark .xv-orb::before,.xv-wordmark .xv-orb::after{background-size:3px 3px}
+.xv-wordmark:hover>span:last-child{opacity:1}
+.xv-wordmark>span:last-child small{display:block;color:#a6a6a6;font:400 10px/1.4 system-ui,sans-serif;letter-spacing:.04em}
+.xv-footer.legal-footer{border-top-color:#c3a46b32!important}
+
+/* Forest green and warm brass accents; preserve dark surfaces. */
+main.xv-entry{background:linear-gradient(145deg,#141b17,#0b0d0c 55%,#11100d)!important;border-color:#78998145!important;margin-top:clamp(24px,7vh,80px)!important}
+.xv-entry-form .mark,.xv-entry-form .brandmark{background:linear-gradient(150deg,#e1efda,#91ba9b)!important;color:#173b2b!important;border-color:#d6e8cd!important}
+.xv-entry-form .entry-label,.xv-entry-form .eyebrow{color:#a7c7ae}
+.xv-entry-form .steps .active{background:#d9b678}
+.xv-entry-form .steps span:not(.active){background:#51655a}
+.xv-entry-form form button{background:linear-gradient(150deg,#d5e9d4,#8ebf9e)!important;color:#10271c!important;border-color:#bad7b9!important;box-shadow:inset 0 1px 0 #f4fff0,0 8px 26px #91bfa321!important}
+.xv-entry-form form button:hover:not(:disabled){background:linear-gradient(150deg,#edf6df,#b0d4ad)!important}
+.xv-entry-form input:not([type=hidden]):focus{border-color:#a6c9a6!important;outline-color:#a6c9a6;box-shadow:0 0 0 3px #a6c9a625}
+.xv-auth-art .xv-micro{color:#d9b678!important}.xv-auth-art h2{color:#dce7dc}
+.motion-ambient::before{background-image:radial-gradient(circle,#a6c9a6 0 .7px,transparent 1.15px)}
+@media(max-width:650px){main.xv-entry{margin-top:24px!important}}
+
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body id="top">
-<a class="xv-login-brand" href="/"><span class="xv-orb" aria-hidden="true"></span> xenuvu <span class="xv-micro" style="margin:0 0 0 auto">KLANGATLAS / ACCESS</span></a><main class="xv-entry"><div class="xv-entry-form">
+<main class="xv-entry"><div class="xv-entry-form">
  <div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3q7 5 15 1l-1 3-3 13q-2 2-4 0L4 3z M9 7l4 10m-1-10 2 7m1-7 .5 4"/></svg></div>
  <p class="entry-label">IRISH FOLK / INTERAKTIVER ATLAS</p><h1>Klangatlas.</h1>
  <div class="steps" aria-hidden="true"><span class="active"></span><span></span></div>
@@ -274,7 +299,7 @@ body{isolation:isolate}
    });
  }
 </script>
-<footer class="legal-footer xv-footer"><div class="xv-footer-inner"><div class="xv-footer-head"><div class="xv-footer-copy"><p class="xv-micro">XENUVU / KLANGATLAS</p><p class="xv-footer-title">Klangatlas</p></div><div class="xv-footer-links"><div><p class="xv-micro">PROJEKT</p><a href="/">Klangatlas</a><a href="https://github.com/xenuvu/webapp" target="_blank" rel="noopener noreferrer">GitHub Repository</a></div><div><p class="xv-micro">INFORMATIONEN</p><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></div></div></div><div class="xv-footer-meta"><span>KLANGATLAS / XENUVU</span><a href="#top">NACH OBEN ↑</a></div><div class="xv-wordmark" aria-label="xenuvu"><span class="xv-orb" aria-hidden="true"></span><span>xenuvu</span></div></div></footer>
+<footer class="legal-footer xv-footer"><div class="xv-footer-inner"><div class="xv-footer-head"><div class="xv-footer-copy"><p class="xv-micro">MUSIK / GESCHICHTE / GEOGRAFIE</p><p class="xv-footer-title">Klangatlas</p></div><div class="xv-footer-links"><div><p class="xv-micro">PROJEKT</p><a href="/">Klangatlas</a><a href="https://github.com/xenuvu/webapp" target="_blank" rel="noopener noreferrer">GitHub Repository</a></div><div><p class="xv-micro">INFORMATIONEN</p><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzung &amp; Urheberrecht</a></div></div></div><div class="xv-footer-meta"><span>KLANGATLAS</span><a href="#top">NACH OBEN ↑</a></div><div class="xv-wordmark" aria-label="Developed by xenuvu"><span class="xv-orb" aria-hidden="true"></span><span><small>Developed by</small>xenuvu</span></div></div></footer>
 <script>
 /* Unified site motion. Enhancements do not intercept navigation or authentication. */
 (()=>{
