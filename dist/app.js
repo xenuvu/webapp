@@ -24,10 +24,11 @@ function draw(){
 }
 let modalCloseTimer=0,modalExit=null;
 function resetModalExit(){clearTimeout(modalCloseTimer);const previous=modalExit;modalExit=null;previous?.cancel();modal.classList.remove('motion-closing');}
+function preferences(){const root=document.documentElement;show('<div class="kicker">DARSTELLUNG / LOKAL</div><h2>Einstellungen</h2><p>Diese Auswahl gilt nur für deinen Browser.</p><div class="atlas-settings"><label>Farbschema<select id="prefTheme"><option value="dark">Dunkel</option><option value="light">Hell</option></select></label><label>Textgröße<select id="prefText"><option value="normal">Normal</option><option value="large">Groß</option></select></label><label>Animationen<select id="prefMotion"><option value="on">Systemeinstellung</option><option value="off">Reduzieren</option></select></label><button type="button" class="action" id="prefReset">Zurücksetzen</button></div>','settings');const t=$('prefTheme'),f=$('prefText'),m=$('prefMotion');t.value=root.dataset.theme;f.value=root.dataset.textSize||'normal';m.value=root.dataset.motion||'on';function save(){applyTheme(t.value);root.dataset.textSize=f.value;root.dataset.motion=m.value;try{localStorage.setItem('klangatlas-theme',t.value);localStorage.setItem('klangatlas-text-size',f.value);localStorage.setItem('klangatlas-motion',m.value)}catch{}document.dispatchEvent(new Event('atlas-motion-change'))}for(const el of [t,f,m])el.addEventListener('change',save);$('prefReset').onclick=()=>{t.value='dark';f.value='normal';m.value='on';save()}}
 function show(html,kind='detail'){resetModalExit();modal.dataset.kind=kind;$('body').innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0;}
 function closeModal(){
   if(!modal.open||modal.classList.contains('motion-closing'))return;
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!modal.animate){modal.close();return;}
+  if(document.documentElement.dataset.motion==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches||!modal.animate){modal.close();return;}
   const current=getComputedStyle(modal),from={opacity:current.opacity,translate:current.translate,scale:current.scale};
   modal.classList.add('motion-closing');
   const finish=()=>{if(!modal.open)return;modal.close();resetModalExit();};
@@ -55,6 +56,7 @@ document.addEventListener('click',event=>{
     case 'pick-list': if(Number.isInteger(index)&&index>=0&&index<places.length)pick(index,true);break;
     case 'detail':detail();break;
     case 'task':task();break;
+    case 'preferences':preferences();break;
     case 'share':share();break;
     case 'copy-link':copyAtlasLink();break;
     case 'sources':sources();break;
@@ -96,7 +98,7 @@ function scrollToMap() {
   const target = Math.max(0, Math.min(maxY, start + map.getBoundingClientRect().top - offset));
   const distance = target - start;
   map.focus({preventScroll:true});
-  if (reduceMotion.matches || Math.abs(distance) < 3) {
+  if ((reduceMotion.matches||document.documentElement.dataset.motion==='off') || Math.abs(distance) < 3) {
     window.scrollTo({top:target,left:0,behavior:'instant'});
     return;
   }
@@ -123,7 +125,7 @@ for (const anchor of document.querySelectorAll('a[href="#karte"]')) {
 }
 
 /* Reveal content as it enters the viewport. No animation for reduced motion. */
-if (!reduceMotion.matches && 'IntersectionObserver' in window) {
+if (!(reduceMotion.matches||document.documentElement.dataset.motion==='off') && 'IntersectionObserver' in window) {
   const observer = new IntersectionObserver(entries=>{
     for(const entry of entries) if(entry.isIntersecting){
       entry.target.classList.remove('is-awaiting');
@@ -147,7 +149,7 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
   const root=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const background=document.createElement('div');background.className='motion-ambient';background.setAttribute('aria-hidden','true');document.body.prepend(background);
   let frame=0;
-  function paint(){frame=0;const max=Math.max(1,root.scrollHeight-innerHeight),p=Math.max(0,Math.min(1,scrollY/max));background.style.setProperty('--motion-y',reduced.matches?'0px':(p*180-45)+'px');background.style.setProperty('--motion-x',reduced.matches?'0px':(p*115)+'px');background.style.setProperty('--motion-back',reduced.matches?'0px':(-p*150)+'px');background.style.setProperty('--motion-angle',reduced.matches?'0deg':(p*20)+'deg');}
+  function paint(){frame=0;const max=Math.max(1,root.scrollHeight-innerHeight),p=Math.max(0,Math.min(1,scrollY/max));background.style.setProperty('--motion-y',(reduced.matches||document.documentElement.dataset.motion==='off')?'0px':(p*180-45)+'px');background.style.setProperty('--motion-x',(reduced.matches||document.documentElement.dataset.motion==='off')?'0px':(p*115)+'px');background.style.setProperty('--motion-back',(reduced.matches||document.documentElement.dataset.motion==='off')?'0px':(-p*150)+'px');background.style.setProperty('--motion-angle',(reduced.matches||document.documentElement.dataset.motion==='off')?'0deg':(p*20)+'deg');}
   function queue(){if(!frame)frame=requestAnimationFrame(paint)}
   addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});paint();
   const legal=document.body.classList.contains('motion-legal');
@@ -156,7 +158,7 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
   const targets=[...document.querySelectorAll(selectors)].filter(el=>!el.closest('[hidden]'));
   let observer=null;
   function reveal(el){el.classList.remove('motion-wait');observer?.unobserve(el);}
-  if(!reduced.matches&&'IntersectionObserver' in window){
+  if(!(reduced.matches||document.documentElement.dataset.motion==='off')&&'IntersectionObserver' in window){
     observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)reveal(entry.target);},{threshold:0,rootMargin:'0px 0px -12px 0px'});
     for(const el of targets){el.classList.add('motion-reveal');if(el.getBoundingClientRect().top>innerHeight-12){el.classList.add('motion-wait');observer.observe(el);}}
     document.addEventListener('focusin',e=>{const el=e.target.closest('.motion-wait');if(el)reveal(el);});
@@ -171,7 +173,7 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
     function settle(open){const previous=state.animation;state.animation=null;previous?.cancel();state.target=open;detail.open=open;body.style.removeProperty('height');body.style.removeProperty('overflow');body.style.removeProperty('opacity');summary.removeAttribute('aria-expanded');}
     state.settle=settle;
     summary.addEventListener('click',event=>{
-      if(reduced.matches||typeof body.animate!=='function')return;
+      if((reduced.matches||document.documentElement.dataset.motion==='off')||typeof body.animate!=='function')return;
       event.preventDefault();
       const open=!state.target,start=detail.open?body.getBoundingClientRect().height:0;
       const opacity=detail.open?Number(getComputedStyle(body).opacity):0;
@@ -187,10 +189,11 @@ if (!reduceMotion.matches && 'IntersectionObserver' in window) {
     });
     detail.addEventListener('toggle',()=>{if(!state.animation)state.target=detail.open;});
   }
-  function resetMotion(){if(reduced.matches){observer?.disconnect();for(const el of targets)reveal(el);for(const state of disclosureStates)state.settle(state.target);}queue();}
+  function resetMotion(){if((reduced.matches||document.documentElement.dataset.motion==='off')){observer?.disconnect();for(const el of targets)reveal(el);for(const state of disclosureStates)state.settle(state.target);}queue();}
+  document.addEventListener('atlas-motion-change',resetMotion);
   if(typeof reduced.addEventListener==='function')reduced.addEventListener('change',resetMotion);else reduced.addListener?.(resetMotion);
   document.addEventListener('click',event=>{
-    if(reduced.matches)return;
+    if((reduced.matches||document.documentElement.dataset.motion==='off'))return;
     const control=event.target.closest('button:not(.pin):not(.login-map-pin):not(.pixel-city),summary');
     if(!control||control.disabled||control.closest('details')&&control.matches('summary'))return;
     if(control.animate)control.animate([{scale:1},{scale:.975,offset:.35},{scale:1}],{duration:220,easing:'ease-out'});
@@ -226,14 +229,14 @@ function initDeveloperSignature(){
   }
   // Narrow travelling highlight, still formed only from the sphere's points.
  }
- function tick(t){frame=0;if(reduced.matches||document.hidden)return;
+ function tick(t){frame=0;if((reduced.matches||document.documentElement.dataset.motion==='off')||document.hidden)return;
   if(t-last>32){last=t;for(const state of states)if(state.visible)draw(state,t);}
   if(states.some(s=>s.visible))frame=requestAnimationFrame(tick);
  }
- function resume(){if(frame)cancelAnimationFrame(frame);frame=0;if(reduced.matches){for(const state of states)draw(state,1600);return;}if(!document.hidden&&states.some(s=>s.visible))frame=requestAnimationFrame(tick);}
+ function resume(){if(frame)cancelAnimationFrame(frame);frame=0;if((reduced.matches||document.documentElement.dataset.motion==='off')){for(const state of states)draw(state,1600);return;}if(!document.hidden&&states.some(s=>s.visible))frame=requestAnimationFrame(tick);}
  for(const state of states)draw(state,1600);
  if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries){const state=states.find(s=>s.canvas===entry.target);if(state)state.visible=entry.isIntersecting;}resume();});for(const state of states)observer.observe(state.canvas);}
- document.addEventListener('visibilitychange',resume);
+ document.addEventListener('visibilitychange',resume);document.addEventListener('atlas-motion-change',resume);
  if(reduced.addEventListener)reduced.addEventListener('change',resume);else reduced.addListener?.(resume);
  resume();
 }

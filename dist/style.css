@@ -446,3 +446,9 @@ body{isolation:isolate}
 }
 @media(max-width:345px){.bar .brand{font-size:17px}.bar .logo .atlas-icon{width:20px}.bar{gap:5px}.theme-switch button{padding:5px 6px}}
 @media(prefers-reduced-motion:reduce){.journey-progress progress::-webkit-progress-value{transition:none}}
+
+/* Local classroom accessibility controls */
+.atlas-settings{display:grid;gap:12px}.atlas-settings label{display:grid;gap:6px;color:var(--muted);font-size:14px}.atlas-settings select{min-height:46px;padding:10px;border:1px solid var(--line);border-radius:9px;color:var(--ink);background:var(--panel)}.atlas-settings .action{justify-self:start}
+[data-text-size=large] #card .inside p,[data-text-size=large] #modal p,[data-text-size=large] #modal label,[data-text-size=large] .hero-aside p{font-size:clamp(17px,2vw,20px)!important;line-height:1.75}
+html[data-motion=off]{scroll-behavior:auto!important}html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}html[data-motion=off] .motion-wait,html[data-motion=off] .is-awaiting{opacity:1!important;transform:none!important;translate:none!important}
+@media(max-width:650px){.bar nav{gap:clamp(8px,3vw,20px);flex-wrap:wrap}.bar nav button,.bar nav a{font-size:12px}}
