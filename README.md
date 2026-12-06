@@ -24,9 +24,9 @@ Klangatlas has its own visual identity: an Irish harp symbol, forest-green and w
 
 ## Architecture
 
-Klangatlas is built with HTML, CSS and vanilla JavaScript. Cloudflare Workers serves both the frontend and the access-control API. Cloudflare D1 stores access codes, session records, administrator accounts and daily page-view totals. Resend handles transactional email.
+The public atlas is built with HTML, CSS and vanilla JavaScript. The administration workspace uses React components compiled into self-hosted JavaScript and CSS. Cloudflare Workers serves both the frontend and the access-control API. Cloudflare D1 stores access codes, session records, administrator accounts and daily page-view totals. Resend handles transactional email.
 
-There is no frontend framework or separate application server. A small Node.js build script packages the static assets and HTML templates into a deployable Worker.
+There is no separate application server. The Node.js build bundles the administration UI locally and packages static assets and HTML templates into a deployable Worker.
 
 | Path | Purpose |
 | --- | --- |
@@ -48,7 +48,8 @@ Requirements: a current Node.js LTS release, npm, and access to a Cloudflare acc
 Build the Worker from the repository root:
 
 ```sh
-node worker/build.mjs
+npm install
+npm run build
 ```
 
 The generated entry point is `dist/server/index.js`. It is not tracked in Git.
@@ -116,4 +117,4 @@ Report bugs or potential security issues privately to the project maintainer. Do
 
 ## UI component credits
 
-The administration dashboard adapts [ObsidianUI Dashboard Shell](https://temp.obsidianui.dev/docs/dashboard-shell) to native HTML, CSS and JavaScript, including its palette, resizable sidebar and mobile navigation drawer. The atlas and sign-in pages retain their original design. No React runtime or demo data is imported. See [MIT license notice](docs/licenses/obsidianui.txt).
+The administration workspace vendors the original MIT-licensed Dashboard Shell, Active Sessions and Number Animation component source. The React runtime and styles are built locally and served by the Worker; no external runtime requests or demo data are used. The public atlas and sign-in pages retain their design. See [MIT license notice](docs/licenses/obsidianui.txt).
