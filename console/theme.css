@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "../dist/admin-ui/app.css";
+@source "./";
+@custom-variant dark (&:is(.dark *));
+@theme inline {
+ --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-popover:var(--popover); --color-popover-foreground:var(--popover-foreground);
+ --color-primary:var(--primary); --color-primary-foreground:var(--primary-foreground); --color-secondary:var(--secondary); --color-secondary-foreground:var(--secondary-foreground); --color-muted:var(--muted); --color-muted-foreground:var(--muted-foreground); --color-accent:var(--accent); --color-accent-foreground:var(--accent-foreground); --color-destructive:var(--destructive); --color-border:var(--border); --color-input:var(--input); --color-ring:var(--ring); --radius-sm:calc(var(--radius) - 4px); --radius-md:calc(var(--radius) - 2px); --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px);
+}
+:root,.dark{color-scheme:dark;--background:#111216;--foreground:#ebedf1;--card:#181a20;--card-foreground:#ebedf1;--popover:#20232b;--popover-foreground:#ebedf1;--primary:#5789ed;--primary-foreground:#071327;--secondary:#272b34;--secondary-foreground:#e8eaf0;--muted:#242831;--muted-foreground:#a1a7b3;--accent:#2a303d;--accent-foreground:#eff2fa;--destructive:#f87171;--border:#2e3440;--input:#343b49;--ring:#80a5ff;--radius:.625rem;}
+@layer base{
+ *{@apply border-border;}
+ html,body,#root{height:100%;margin:0;}
+ body{@apply bg-background text-foreground antialiased; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px;}
+ button:not(:disabled),[role=button]{cursor:pointer}
+ a:hover{text-decoration:underline}
+ :focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+}
+.dark.obsidian-dashboard-shell,.dark.obsidian-dashboard-shell-layer,.dark .obsidian-dashboard-shell,.dark .obsidian-dashboard-shell-layer {
+ --obsidian-dashboard-shell-background:var(--background);
+ --obsidian-dashboard-shell-sidebar:#15171c;
+ --obsidian-dashboard-shell-panel:var(--card);
+ --obsidian-dashboard-shell-control:#242831;
+ --obsidian-dashboard-shell-muted:#292e39;
+ --obsidian-dashboard-shell-muted-hover:#353c49;
+ --obsidian-dashboard-shell-border:var(--border);
+ --obsidian-dashboard-shell-border-strong:#3c4452;
+ --obsidian-dashboard-shell-foreground:var(--foreground);
+ --obsidian-dashboard-shell-text-muted:#a1a7b3;
+ --obsidian-dashboard-shell-text-subtle:#a1a7b3;
+ --obsidian-dashboard-shell-icon:#c6cbd6;
+ --obsidian-dashboard-shell-hover:#242831;
+ --obsidian-dashboard-shell-accent:#487fef;
+ --obsidian-dashboard-shell-accent-hover:#6195ff;
+ --obsidian-dashboard-shell-ring:#80a5ff;
+}
+.workspace-main{width:100%;min-width:0;max-width:1550px;margin-inline:auto;display:grid;gap:16px;padding:clamp(12px,2.4vw,30px)}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+.map-viewport{width:100%;aspect-ratio:5/3;min-height:270px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius);background:#141820}
+.map-viewport svg{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.map-viewport svg:active{cursor:grabbing}
+.map-viewport [data-pin]:focus-visible circle:last-of-type{stroke:white;stroke-width:3}
+.developer-name{background:radial-gradient(circle,#fff 0 .45px,transparent .8px),linear-gradient(100deg,#8c99ad,#f2f6ff,#9daec8,#f2f6ff);background-size:2px 2px,200% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:signature-shift 4s linear infinite}
+@keyframes signature-shift{to{background-position:2px 2px,200% 0}}
+@media(max-width:480px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-grid [data-slot=card]{overflow:hidden}.metric-grid [data-slot=card-description]{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
