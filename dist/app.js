@@ -6,7 +6,7 @@ const places=[
 ];
 const $=id=>document.getElementById(id), modal=$('modal'), names=places.map(p=>p.town), visited=new Set();let selected=0,mode=0;
 function link(url,label){return '<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>'}
-function view(m){if(mode===m)return;mode=m;draw();const map=$('map');map.classList.remove('motion-map');void map.offsetWidth;map.classList.add('motion-map');}
+function view(m){if(mode===m)return;mode=m;if(mode===1&&selected===0)selected=2;else if(mode===0&&selected===3)selected=0;draw();const map=$('map');map.classList.remove('motion-map');void map.offsetWidth;map.classList.add('motion-map');}
 function pick(i,fromList=false){selected=i;visited.add(i);if(fromList)mode=i===3?1:0;draw();const card=$('card');card.classList.remove('motion-station');void card.offsetWidth;card.classList.add('motion-station');if(fromList)scrollToMap();}
 const stationIcons = ['cathedral', 'manor', 'train', 'harbor'];
 function stationIcon(i) {
