@@ -116,4 +116,4 @@ Report bugs or potential security issues privately to the project maintainer. Do
 
 ## UI component credits
 
-The eleven featured [ObsidianUI](https://www.obsidianui.dev/components) components (MIT) are represented by native HTML/CSS/JavaScript adaptations: Dashboard Shell, Analytics Dashboard, Active Sessions, Status Bars (recorded page-view activity, not uptime), Discover Button, Split Showcase, Art Gallery (local station images, no WebGL), Hover Image, Draggable Marquee (finite scrollable gallery), Text Reel and Flip Text. The interface also uses raised controls and parallax-inspired image motion. Original CSS excerpts retain their MIT attribution. The project does not import the React runtime, demo data or external image services. See [license notice](docs/licenses/obsidianui.txt).
+The administration dashboard adapts [ObsidianUI Dashboard Shell](https://temp.obsidianui.dev/docs/dashboard-shell) to native HTML, CSS and JavaScript, including its palette, resizable sidebar and mobile navigation drawer. The atlas and sign-in pages retain their original design. No React runtime or demo data is imported. See [MIT license notice](docs/licenses/obsidianui.txt).

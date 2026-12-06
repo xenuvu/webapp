@@ -6,7 +6,7 @@ const places=[
 ];
 const $=id=>document.getElementById(id), modal=$('modal'), names=places.map(p=>p.town), visited=new Set();let selected=0,mode=0;
 function link(url,label){return '<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>'}
-function view(m){if(mode===m)return;mode=m;if(mode===1&&selected===0)selected=2;else if(mode===0&&selected===3)selected=0;draw();const map=$('map');map.classList.remove('motion-map');void map.offsetWidth;map.classList.add('motion-map');}
+function view(m){if(mode===m)return;mode=m;draw();const map=$('map');map.classList.remove('motion-map');void map.offsetWidth;map.classList.add('motion-map');}
 function pick(i,fromList=false){selected=i;visited.add(i);if(fromList)mode=i===3?1:0;draw();const card=$('card');card.classList.remove('motion-station');void card.offsetWidth;card.classList.add('motion-station');if(fromList)scrollToMap();}
 const stationIcons = ['cathedral', 'manor', 'train', 'harbor'];
 function stationIcon(i) {
@@ -61,8 +61,6 @@ document.addEventListener('click',event=>{
     case 'close':closeModal();break;
     case 'ireland':view(0);break;
     case 'atlantic':view(1);break;
-    case 'region-ireland':view(0);scrollToMap();break;
-    case 'region-atlantic':view(1);scrollToMap();break;
   }
 });
 draw();
@@ -240,39 +238,3 @@ function initDeveloperSignature(){
  resume();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initDeveloperSignature,{once:true});else initDeveloperSignature();
-
-/* Native ObsidianUI gallery, hover image, draggable marquee, parallax and text reel. */
-(()=>{
- const grid=$('list'),preview=$('ouHoverImage'),next=$('galleryNext'),prev=$('galleryPrev');
- const buttons=[...document.querySelectorAll('[data-gallery-mode]')],motion=matchMedia('(prefers-reduced-motion: reduce)'),fine=matchMedia('(hover: hover) and (pointer: fine)');
- function hidePreview(){preview.hidden=true;}
- function arrows(){const max=grid.scrollWidth-grid.clientWidth;prev.disabled=grid.scrollLeft<=2;next.disabled=grid.scrollLeft>=max-2;const list=grid.dataset.layout==='list';prev.hidden=list;next.hidden=list;}
- for(const b of buttons)b.addEventListener('click',()=>{grid.dataset.layout=b.dataset.galleryMode;for(const c of buttons)c.setAttribute('aria-pressed',String(c===b));grid.scrollLeft=0;hidePreview();arrows();});
- function shift(dir){grid.scrollBy({left:dir*(grid.querySelector('.stop')?.offsetWidth||240),behavior:motion.matches?'instant':'smooth'});}
- prev.onclick=()=>shift(-1);next.onclick=()=>shift(1);grid.addEventListener('scroll',arrows,{passive:true});
- grid.addEventListener('keydown',e=>{if(e.target!==grid||grid.dataset.layout==='list')return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();shift(e.key==='ArrowLeft'?-1:1);}});
- let drag=null,suppress=false;
- grid.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||grid.dataset.layout==='list'||grid.scrollWidth<=grid.clientWidth)return;drag={id:e.pointerId,x:e.clientX,scroll:grid.scrollLeft,moved:false};suppress=false;});
- grid.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>7&&!drag.moved){drag.moved=true;grid.setPointerCapture(e.pointerId);grid.classList.add('ou-dragging');hidePreview();}if(drag.moved){grid.scrollLeft=drag.scroll-dx;}});
- function finish(){if(!drag)return;suppress=drag.moved;drag=null;grid.classList.remove('ou-dragging');if(suppress)setTimeout(()=>{suppress=false;},0);}
- for(const event of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(event,finish);
- grid.addEventListener('click',e=>{if(suppress){e.preventDefault();e.stopPropagation();suppress=false;}},true);
- grid.addEventListener('dragstart',e=>e.preventDefault());
- grid.addEventListener('pointermove',e=>{
-   const tile=e.target.closest('.stop');if(!tile||!fine.matches||motion.matches||drag?.moved){hidePreview();return;}
-   if(grid.dataset.layout==='list'){
-    const i=Number(tile.dataset.index);if(!places[i])return;
-    if(preview.dataset.index!==String(i)){preview.querySelector('img').src=media[i].img;preview.querySelector('span').textContent=places[i].town;preview.dataset.index=String(i);}
-    preview.hidden=false;preview.style.left=Math.max(8,Math.min(innerWidth-248,e.clientX+18))+'px';preview.style.top=Math.max(8,Math.min(innerHeight-184,e.clientY-80))+'px';
-   }else{hidePreview();const r=tile.getBoundingClientRect();tile.style.setProperty('--ou-pan',((e.clientX-r.left)/r.width-.5)*8+'px');}
- });
- grid.addEventListener('pointerleave',()=>{hidePreview();for(const tile of grid.querySelectorAll('.stop'))tile.style.removeProperty('--ou-pan');});
- addEventListener('scroll',hidePreview,{passive:true});
- if('ResizeObserver'in window)new ResizeObserver(arrows).observe(grid);arrows();
- const reel=document.querySelector('.ou-reel'),toggle=$('reelToggle');
- let paused=false,visible=true;
- function sync(){reel.classList.toggle('ou-reel-paused',paused||!visible||document.hidden||motion.matches);toggle.setAttribute('aria-pressed',String(paused));toggle.textContent=paused?'Animation fortsetzen':'Animation pausieren';toggle.hidden=motion.matches;}
- toggle.addEventListener('click',()=>{paused=!paused;sync();});
- if('IntersectionObserver'in window)new IntersectionObserver(es=>{visible=es[0].isIntersecting;sync();}).observe(reel);
- document.addEventListener('visibilitychange',sync);motion.addEventListener?.('change',sync);sync();
-})();

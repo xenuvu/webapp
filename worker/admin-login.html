@@ -231,29 +231,6 @@ main.xv-entry{max-width:1040px!important;margin:clamp(22px,6vh,70px) auto!import
  .xv-auth-art h2{font-size:19px;margin:6px 0}
  .xv-entry-form .step p,.xv-auth-art p{font-size:14px;line-height:1.55}
 }
-
-/* Consistent Obsidian-inspired surface, control and motion tokens. */
-:root{--ou-ease:cubic-bezier(.22,1,.36,1);--ou-control:#202020;--ou-border:#343434;--ou-accent:#c2d9c4;--ou-radius:12px}
-:where(button,a,summary,input,select):focus-visible{outline-offset:3px}
-.qr-disclosure summary{border-radius:var(--ou-radius);transition:box-shadow .25s var(--ou-ease),background .25s var(--ou-ease),border-color .25s}
-.qr-disclosure summary:hover{background:#242424;color:#fff}
-.xv-footer.legal-footer{border-top-color:#292929!important}
-@media(prefers-reduced-motion:no-preference){.xv-wordmark{transition:opacity .25s var(--ou-ease)}}
-
-body{background:#0b0b0c!important}
-main.xv-entry{background:#161616!important;border:1px solid #333!important;border-radius:20px!important;box-shadow:0 18px 65px #0005!important}
-.xv-entry-form input:not([type=hidden]){background:#1e1e1e!important;border-color:#393939!important;border-radius:10px!important;box-shadow:inset 0 1px 1px #0004}
-.xv-entry-form form button,.xv-entry-form form button.primary{background:#c2d9c4!important;border-radius:10px!important;color:#14251b!important;border-color:#b1cbb4!important;box-shadow:inset 0 1px 0 #fff8,0 2px 4px #0004!important}
-.xv-entry-form form button:hover:not(:disabled),.xv-entry-form form button.primary:hover:not(:disabled){background:#d6e8d7!important}
-.xv-entry-form .secondary{border-radius:10px!important;background:#222!important;border:1px solid #383838!important;color:#ddd!important}
-.xv-auth-art{border-color:#333}
-
-/* Raised controls and Obsidian-inspired focus treatment, native form semantics preserved. */
-.xv-entry-form input:not([type=hidden]){transition:border-color .22s,box-shadow .22s;background:#1a1a1a!important}
-.xv-entry-form input:not([type=hidden]):focus{border-color:#a1bea6!important;box-shadow:0 0 0 3px #a1bea61c!important}
-.xv-entry-form form button,.xv-entry-form form button.primary{box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 8px #31583a25,0 2px 4px #0005!important}
-.qr-disclosure summary{box-shadow:inset 0 1px 0 #ffffff0f,0 1px 2px #0004}
-@media(prefers-reduced-motion:no-preference){.xv-entry-form form button{transition:filter .2s,transform .2s}.xv-entry-form form button:active{transform:translateY(1px)}}
 </style><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body id="top"><main class="xv-entry"><div class="xv-entry-form"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><p class="eyebrow">Klangatlas · Admin Console</p><h1>Verwaltung</h1>
 <section ALIAS_STAGE><p>Gib dein persönliches Admin-Kürzel ein.</p><form method="post" action="/admin/identify"><label for="alias">Admin-Kürzel</label><input id="alias" name="alias" autocomplete="username" autocapitalize="none" maxlength="24" required><button>Weiter</button></form></section>
