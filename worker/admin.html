@@ -603,6 +603,79 @@ body.xv-control-plane .header-actions button,body.xv-control-plane button.primar
 .analytics-numbers strong{font-weight:550;letter-spacing:-.05em}
 @media(max-width:850px){.ou-shell{grid-template-columns:minmax(0,1fr);gap:8px}.admin-tabs{top:0;display:flex;overflow-x:auto;gap:4px;padding:7px;background:#131313f7;z-index:12}.ou-nav-label{display:none}.admin-tabs button{flex:none;width:auto;gap:6px;min-height:40px;padding:8px 10px!important}.ou-nav-icon{width:15px;height:15px}}
 @media(max-width:440px){.stats .panel{padding:10px}.stats strong{font-size:18px}.admin-tabs button{font-size:12px}}
+
+/* ObsidianUI, MIT, Copyright (c) 2026 ObsidianUI. Native adaptations; docs/licenses/obsidianui.txt. */
+.obsidian-status-bars {
+  --obsidian-status-up: oklch(0.7 0.16 152);
+  --obsidian-status-degraded: oklch(0.8 0.15 78);
+  --obsidian-status-down: oklch(0.63 0.21 25);
+  --obsidian-status-empty: color-mix(in oklab, currentColor 9%, transparent);
+}
+
+.dark .obsidian-status-bars {
+  --obsidian-status-up: oklch(0.72 0.15 152);
+  --obsidian-status-degraded: oklch(0.82 0.14 80);
+  --obsidian-status-down: oklch(0.66 0.2 25);
+  --obsidian-status-empty: color-mix(in oklab, currentColor 11%, transparent);
+}
+
+.obsidian-status-bars__ping {
+  animation: obsidian-status-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.obsidian-status-bars__pulse {
+  animation: obsidian-status-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes obsidian-status-ping {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+@keyframes obsidian-status-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-status-bars__ping,
+  .obsidian-status-bars__pulse {
+    animation: none;
+  }
+}
+
+/* Status Bars are mapped to real recorded page-view data, not invented uptime. */
+.ou-activity{margin-top:18px;border:1px solid #303030;border-radius:12px;background:#111;padding:15px}
+.ou-activity-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.ou-activity-head h3{margin:0 0 4px;font-size:14px;font-weight:600}.ou-activity-head small{color:#aaa;font-size:11px}.ou-activity-head strong{font:600 16px/1.2 ui-monospace,monospace}
+.ou-status-bars{display:flex;gap:3px;height:34px}
+body.xv-control-plane .ou-status-bars .ou-day{flex:1;min-width:0;min-height:0;padding:0!important;border:0!important;box-shadow:none!important;border-radius:3px!important;background:#3a3a3a!important;cursor:pointer}
+body.xv-control-plane .ou-status-bars .ou-day.recorded{background:var(--obsidian-status-up)!important}
+body.xv-control-plane .ou-status-bars .ou-day.zero{background:#626262!important}
+body.xv-control-plane .ou-status-bars .ou-day.unknown{background:repeating-linear-gradient(135deg,#242424 0 2px,#383838 2px 3px)!important}
+.ou-day[aria-pressed=true]{outline:1px solid white;outline-offset:2px}.ou-day:hover{filter:brightness(1.3)}
+.ou-status-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:10px;color:#aaa;margin:10px 0 0}
+.ou-status-legend span:before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:5px;background:#626262}
+.ou-status-legend span:first-child:before{background:var(--obsidian-status-up)}.ou-status-legend span:last-child:before{background:#303030;border:1px solid #666}
+.ou-chart-inspect{color:#b4c5b6;font-size:12px;margin:10px 0;min-height:1.4em}
+body.xv-control-plane .analytics-plot .chart-column{display:grid;grid-template-rows:1fr 24px;min-width:0;gap:6px;text-align:center;padding:0!important;border:0!important;box-shadow:none!important;background:none!important;border-radius:3px!important;cursor:pointer}
+.ou-device-icon{display:inline-grid;place-items:center;width:30px;height:30px;border:1px solid #383838;background:#222;border-radius:8px;color:#d4d4d4;vertical-align:middle;margin-right:8px}
+.ou-device-cell{min-width:130px}
+@media(max-width:650px){.ou-activity{padding:12px}.ou-status-bars{gap:2px;height:30px}.ou-status-legend{gap:8px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body id="top" class="xv-control-plane obsidian-dashboard-shell obsidian-analytics-dashboard obsidian-active-sessions dark">
@@ -617,7 +690,7 @@ body.xv-control-plane .header-actions button,body.xv-control-plane button.primar
  <section class="panel"><h2>Website-Zugriff</h2><p id="siteNote">Status wird geladen.</p><div class="actions"><button id="availability" class="primary" disabled>Atlas pausieren</button></div></section>
  <section class="panel"><h2>Klassencode</h2><p id="codeState">Status wird geladen.</p><div class="actions"><button id="send" disabled>Code per E-Mail anfordern</button><button id="revoke" class="danger" disabled>Code deaktivieren</button></div></section>
 </div>
-<section class="panel analytics-panel" aria-labelledby="analyticsHeading"><div class="analytics-head"><div><p class="eyebrow">ANALYTICS / UTC</p><h2 id="analyticsHeading">Seitenaufrufe</h2><p>Erfasste Startseitenaufrufe, keine eindeutigen Besucher. Heute ist noch nicht abgeschlossen.</p></div><div class="analytics-range" role="group" aria-label="Zeitraum"><button type="button" data-chart-days="7" aria-pressed="true">7 Tage</button><button type="button" data-chart-days="30" aria-pressed="false">30 Tage</button></div></div><div class="analytics-numbers"><div><span>Aufrufe im Zeitraum</span><strong id="analyticsTotal">–</strong></div><div><span>Tagesmaximum</span><strong id="analyticsPeak">–</strong></div></div><div id="analyticsChart" class="analytics-chart" role="img" aria-label="Tagesverlauf"></div><details class="analytics-values"><summary>Tageswerte anzeigen</summary><div class="list"><table><thead><tr><th>Datum (UTC)</th><th>Aufrufe</th></tr></thead><tbody id="analyticsRows"></tbody></table></div></details><p id="analyticsNote" class="analytics-note" role="status"></p><div class="analytics-export"><button type="button" id="exportAnalytics" disabled>Analytics als CSV exportieren</button></div></section></section>
+<section class="panel analytics-panel" aria-labelledby="analyticsHeading"><div class="analytics-head"><div><p class="eyebrow">ANALYTICS / UTC</p><h2 id="analyticsHeading">Seitenaufrufe</h2><p>Erfasste Startseitenaufrufe, keine eindeutigen Besucher. Heute ist noch nicht abgeschlossen.</p></div><div class="analytics-range" role="group" aria-label="Zeitraum"><button type="button" data-chart-days="7" aria-pressed="true">7 Tage</button><button type="button" data-chart-days="30" aria-pressed="false">30 Tage</button></div></div><div class="analytics-numbers"><div><span>Aufrufe im Zeitraum</span><strong id="analyticsTotal">–</strong></div><div><span>Tagesmaximum</span><strong id="analyticsPeak">–</strong></div></div><div id="analyticsChart" class="analytics-chart" role="group" aria-label="Tagesverlauf"></div><p id="ouChartInspect" class="ou-chart-inspect" aria-live="polite">Wähle einen Balken für den Tageswert.</p><div class="obsidian-status-bars ou-activity"><div class="ou-activity-head"><div><h3>Erfasste Tage</h3><small>Aufrufaktivität, keine Verfügbarkeitsmessung</small></div><strong id="ouActivityCount">–</strong></div><div id="ouStatusBars" class="ou-status-bars" role="group" aria-label="Aufrufaktivität pro Tag"></div><div class="ou-status-legend"><span>Mit Aufrufen</span><span>Ohne Aufrufe</span><span>Keine Verlaufsdaten</span></div><p id="ouStatusInspect" class="ou-chart-inspect" aria-live="polite"></p></div><details class="analytics-values"><summary>Tageswerte anzeigen</summary><div class="list"><table><thead><tr><th>Datum (UTC)</th><th>Aufrufe</th></tr></thead><tbody id="analyticsRows"></tbody></table></div></details><p id="analyticsNote" class="analytics-note" role="status"></p><div class="analytics-export"><button type="button" id="exportAnalytics" disabled>Analytics als CSV exportieren</button></div></section></section>
 <section id="view-map" class="admin-view" aria-label="Login-Karte" hidden><section class="panel login-map-panel"><div class="analytics-head"><div><p class="eyebrow">SESSIONS / 24 STUNDEN</p><h2>Login-Standorte</h2><p>Ungefähre IP-Regionen; keine GPS-Positionen oder Wohnadressen.</p></div><div class="map-controls"><label>Ansicht<select id="loginMapScope"><option value="all">Alle sichtbaren Sitzungen</option><option value="visitors">Besucher</option><option value="admins">Admin-Sitzungen</option></select></label><label>Region<select id="loginMapRegion"><option value="auto">Automatisch</option><option value="world">Welt</option><option value="europe">Europa</option><option value="germany">Deutschland</option></select></label></div></div><p id="loginMapSummary" class="analytics-note" role="status"></p><div id="loginMapCanvas" class="login-map-canvas" tabindex="0" aria-label="Interaktive Login-Karte. Pfeiltasten verschieben, Plus und Minus zoomen."><svg id="loginMapBase" viewBox="-180 -90 360 180" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="pixelLand" patternUnits="userSpaceOnUse" width="1" height="1"><rect id="pixelDot" x="0" y="0" width=".65" height=".65" fill="#777"/></pattern></defs><path id="loginMapWorld" class="map-land" d="M-81.2,6.1L-80.9,-7.2L-103.5,-18.3L-114.8,-31.8L-109.4,-23.2L-112.2,-24.7L-124.4,-40.3L-122.8,-49L-134.1,-58.1L-150.6,-61.3L-158.4,-56L-164.8,-54.4L-157,-58.9L-165.3,-60.5L-160.8,-64.8L-166.8,-68.4L-96.1,-67.3L-93.9,-71.8L-87.4,-67.2L-81.2,-68.7L-94.2,-60.9L-92.3,-57.1L-79.9,-51.2L-73.8,-62.4L-55.8,-53.3L-66.4,-50.2L-71.1,-46.8L-65.1,-49.2L-64.5,-46.2L-60.5,-47L-59.8,-45.9L-76.4,-39.1L-80.4,-25.2L-86.4,-30.4L-97.4,-27.4L-95.9,-18.8L-87.1,-21.5L-82.2,-9L-61.9,-10.7L-57.1,-6L-51.3,-4.2L-48.6,1.2L-35.2,5.5L-40.9,21.9L-58.4,33.9L-71,53.8L-75.6,46.6L-70.2,19.8Z M-12.9,-7.8L-17,-21.9L-5.9,-35.8L33.8,-31L36.2,-36.7L26.2,-39.5L41.6,-41.5L39.1,-47.3L30.7,-46.6L22.5,-36.4L13.1,-45.7L18.5,-40.2L16.1,-38L8.9,-44.4L-8.9,-36.9L-9.4,-43L-1.4,-44L-4.6,-48.7L8.1,-53.5L8.5,-57.1L10.9,-54L19.7,-54.4L29.1,-60L21.3,-60.7L23.9,-66L15.9,-56.1L5.7,-58.6L19.2,-69.8L41.1,-67.5L33.2,-66.6L37,-63.8L43.5,-68.6L68.5,-68.1L69.9,-73L72.4,-66.2L74.7,-72.8L104.4,-77.7L131.3,-70.8L180,-69L180,-65L179.2,-62.3L163.5,-59.9L156.8,-51L155.9,-56.8L164.5,-62.6L135.1,-54.7L141.4,-52.2L127.5,-39.8L129.1,-35.1L118,-39.2L121.7,-28.2L105.9,-19.8L109.3,-13.4L105.2,-8.6L100.1,-13.4L104.2,-1.3L91.4,-22.8L77.5,-8L66.4,-25.4L48,-30L59.8,-22.3L43.5,-12.6L32.4,-29.9L42.7,-11.7L51,-10.6L25.8,33.9L18.4,34.1L15.2,27.1L8.5,-4.8Z M-5.8,-50.2L-5.8,-57.8L-3,-58.6L1.4,-51.3Z M-20.8,-82.7L-31.9,-82.2L-12.2,-81.3L-43.4,-60.1L-58.6,-75.5L-73.3,-78L-60.3,-82Z M49.7,15.7L47.1,24.9L44,25L44.4,16.2Z M131.3,31.5L115,34.2L113.7,22.5L132.4,11.1L140.2,17.7L142.5,10.7L153.6,28.1L146.3,39Z M130.5,.9L150.7,10.6L137.6,8.4Z M172,34L178,38L170,47L167,46Z M-10,-52L-8,-55L-6,-54L-6,-52Z M-24,-65L-15,-66L-14,-64L-19,-63Z M138,-35L140,-38L142,-45L145,-44L143,-40L139,-35Z"/><path id="loginMapEurope" class="map-land" d="M-6.2,-35.1L-5.9,-35.8L-2.2,-35.2L6.3,-37.1L11.1,-36.9L10.8,-35Z M34.7,-36.8L32.5,-36.1L27.6,-36.7L26.2,-39.5L29.2,-41.2L35,-42Z M35,-64.4L35,-44.8L33.9,-44.4L32.5,-45.3L33.3,-46.1L30.7,-46.6L27.7,-42.6L28.8,-41.1L26.4,-40.2L24.9,-40.9L23.7,-40.7L23.9,-40L22.8,-40.5L24,-38.2L22.8,-37.3L23.2,-36.4L21.7,-36.8L19.4,-40.3L19.4,-41.9L13.1,-45.7L12.3,-45.4L12.6,-44.1L18.5,-40.2L16.9,-40.4L17.1,-38.9L16.1,-38L15.4,-40L8.9,-44.4L6.5,-43.1L3.1,-43.1L3,-41.9L.8,-41L.1,-38.7L-2.1,-36.7L-5.4,-35.9L-6.5,-36.9L-8.9,-36.9L-9.5,-38.7L-8.8,-40.8L-9.4,-43L-1.4,-44L-1.2,-46L-4.6,-48.7L-1.6,-48.6L-1.9,-49.8L1.3,-50.1L4.7,-53.1L8.1,-53.5L8.8,-54L8.5,-57.1L10.6,-57.7L10.9,-56.5L9.6,-55.5L10.9,-54L19.7,-54.4L21.3,-55.2L21.6,-57.4L24.1,-57L24.4,-58.4L23.3,-59.2L29.1,-60L22.9,-59.8L21.3,-60.7L21.5,-63.2L25.4,-65.1L23.9,-66L17.8,-62.7L17.1,-61.3L18.8,-60.1L16.8,-58.7L15.9,-56.1L12.9,-55.4L10.4,-59.5L8.4,-58.3L5.7,-58.6L5,-62L20.1,-70L35,-69.2L35,-66.6L33.2,-66.6L34.8,-65.9Z M-5.7,-54.6L-6.8,-52.3L-10,-51.8L-9.2,-52.9L-9.7,-53.9L-7.6,-55.1Z M-5.6,-55.3L-5.8,-57.8L-3,-58.6L-4.1,-57.6L-2,-57.7L-3.1,-56L1.7,-52.7L1.4,-51.3L-5.8,-50.2L-3.4,-51.4L-5,-51.6L-4.2,-52.3L-4.6,-53.5L-2.9,-54L-4.8,-54.8Z" hidden/><g id="loginMapDetail" hidden><rect x="3" y="-57" width="16" height="13" fill="#090909"/><path class="pixel-country" d="M6.66,-49.20 8.10,-49.02 7.59,-48.33 7.47,-47.62 7.19,-47.45 6.74,-47.54 6.77,-47.29 6.04,-46.73 6.02,-46.27 6.50,-46.43 6.84,-45.99 6.80,-45.71 7.10,-45.33 6.75,-45.03 7.01,-44.25 7.55,-44.13 7.52,-44.00 3,-44 3,-50.78 4.29,-49.91 4.80,-49.99Z"/><path class="pixel-country" d="M15.88,-56.10 14.67,-56.20 14.10,-55.41 12.94,-55.36 12.63,-56.31 12.11,-57 16.42,-57Z"/><path class="pixel-country" d="M18.91,-49.44 18.39,-49.99 17.65,-50.05 17.55,-50.36 16.87,-50.47 16.72,-50.22 16.18,-50.42 16.24,-50.70 15.49,-50.78 15.02,-51.11 14.61,-51.75 14.69,-52.09 14.44,-52.62 14.07,-52.98 14.35,-53.25 14.12,-53.76 17.62,-54.85 18.62,-54.68 18.70,-54.44 19,-54.43 19,-49.47Z"/><path class="pixel-country" d="M16.90,-47.71 16.34,-47.71 16.53,-47.50 16.01,-46.68 15.14,-46.66 14.63,-46.43 12.38,-46.77 12.15,-47.12 11.16,-46.94 11.05,-46.75 9.48,-47.10 9.59,-47.53 9.90,-47.58 10.40,-47.30 10.54,-47.57 12.14,-47.70 12.93,-47.47 12.88,-48.29 13.24,-48.42 13.60,-48.88 14.34,-48.56 15.25,-49.04 16.96,-48.60Z"/><path class="pixel-country" d="M19,-45.97 18.46,-45.76 17.63,-45.95 16.56,-46.50 16.20,-46.85 16.53,-47.50 16.34,-47.71 16.90,-47.71 16.98,-48.12 17.86,-47.76 18.70,-47.88 19,-48.10Z"/><path class="pixel-country" d="M14.35,-53.25 14.07,-52.98 14.44,-52.62 14.69,-52.09 14.61,-51.75 15.02,-51.11 14.31,-51.12 12.24,-50.27 12.52,-49.55 13.60,-48.88 13.24,-48.42 12.88,-48.29 12.93,-47.47 12.14,-47.70 10.54,-47.57 10.40,-47.30 9.90,-47.58 8.52,-47.83 8.32,-47.61 7.47,-47.62 7.59,-48.33 8.10,-49.02 6.66,-49.20 6.19,-49.46 5.99,-51.85 6.59,-51.85 6.84,-52.23 7.09,-53.14 6.91,-53.48 7.10,-53.69 7.94,-53.75 8.12,-53.53 8.80,-54.02 8.53,-54.96 9.28,-54.83 9.92,-54.98 9.94,-54.60 10.95,-54.36 10.94,-54.01 12.52,-54.47 13.65,-54.08 14.12,-53.76Z"/><path class="pixel-country" d="M16.56,-46.50 17.63,-45.95 18.46,-45.76 18.83,-45.91 19,-45.64 19,-44.86 18.55,-45.08 17,-45.23 16.53,-45.21 16.32,-45 15.96,-45.23 15.75,-44.82 16.51,-44 15.45,-44 15.17,-44.24 15.38,-44.32 14.92,-44.74 14.90,-45.08 14.26,-45.23 13.95,-44.80 13.66,-45.14 13.72,-45.50 14.41,-45.47 14.60,-45.63 15.33,-45.45 15.32,-45.73 15.67,-45.83 15.77,-46.24Z"/><path class="pixel-country" d="M9.59,-47.53 9.48,-47.10 10.44,-46.89 10.36,-46.48 9.92,-46.31 9.18,-46.44 8.97,-46.04 8.49,-46.01 8.32,-46.16 7.76,-45.82 7.27,-45.78 6.50,-46.43 6.02,-46.27 6.04,-46.73 6.77,-47.29 6.74,-47.54 8.32,-47.61 8.52,-47.83Z"/><path class="pixel-country" d="M6.24,-49.90 6.19,-49.46 5.67,-49.53 5.78,-50.09 6.04,-50.13Z"/><path class="pixel-country" d="M6.04,-50.13 5.78,-50.09 5.67,-49.53 4.80,-49.99 4.29,-49.91 3,-50.78 3,-51.27 4.97,-51.48 6.16,-50.80Z"/><path class="pixel-country" d="M7.09,-53.14 6.59,-51.85 5.99,-51.85 6.16,-50.80 4.97,-51.48 4.05,-51.27 3.31,-51.35 3.83,-51.62 4.71,-53.09 6.07,-53.51 6.91,-53.48Z"/><path class="pixel-country" d="M11.05,-46.75 11.16,-46.94 12.15,-47.12 12.38,-46.77 13.81,-46.51 13.70,-46.02 13.94,-45.59 13.14,-45.74 12.33,-45.38 12.26,-44.60 12.76,-44 9.86,-44 8.89,-44.37 8.14,-44 7.52,-44 7.55,-44.13 7.01,-44.25 6.75,-45.03 7.10,-45.33 6.80,-45.71 6.84,-45.99 7.27,-45.78 7.76,-45.82 8.32,-46.16 8.49,-46.01 8.97,-46.04 9.18,-46.44 9.92,-46.31 10.36,-46.48 10.44,-46.89Z"/><path class="pixel-country" d="M9.28,-54.83 8.53,-54.96 8.12,-55.52 8.09,-56.54 8.44,-57 10.35,-57 10.37,-56.61 10.91,-56.46 10.67,-56.08 10.37,-56.19 9.65,-55.47 9.92,-54.98ZM12.69,-55.61 12.09,-54.80 11.04,-55.36 10.90,-55.78 12.37,-56.11Z"/><path class="pixel-country" d="M14.63,-46.43 16.20,-46.85 16.56,-46.50 15.77,-46.24 15.67,-45.83 15.32,-45.73 15.33,-45.45 14.60,-45.63 14.41,-45.47 13.72,-45.50 13.94,-45.59 13.70,-46.02 13.81,-46.51Z"/><path class="pixel-country" d="M19,-48.10 18.70,-47.88 17.86,-47.76 16.98,-48.12 16.88,-48.47 17.10,-48.82 17.89,-48.90 18.17,-49.27 18.85,-49.50 19,-49.47Z"/><path class="pixel-country" d="M15.49,-50.78 16.24,-50.70 16.18,-50.42 16.72,-50.22 16.87,-50.47 17.55,-50.36 17.65,-50.05 18.39,-49.99 18.85,-49.50 18.17,-49.27 17.89,-48.90 17.10,-48.82 16.96,-48.60 15.25,-49.04 14.34,-48.56 12.52,-49.55 12.24,-50.27 14.31,-51.12 15.02,-51.11Z"/></g></svg><div id="loginMapCities" class="login-map-cities"></div><div id="loginMapPins" class="login-map-pins"></div><div class="pixel-map-tools" role="group" aria-label="Kartenzoom"><button type="button" id="mapZoomIn" aria-label="Vergrößern">+</button><button type="button" id="mapZoomOut" aria-label="Verkleinern">−</button><button type="button" id="mapReset" aria-label="Karte zurücksetzen">↺</button></div><div id="mapScale" class="pixel-map-scale" aria-live="polite"></div></div><div class="pixel-map-legend"><span><i class="legend-admin"></i>Admin</span><span><i class="legend-visitor"></i>Besucher</span><span><i class="legend-mixed"></i>Beide</span></div><p class="map-attribution">Städte anklicken, Markierungen doppelt anklicken oder mit +/− bzw. Strg + Mausrad zoomen. Karte ziehen oder mit zwei Fingern zoomen.</p><p class="map-attribution">Vereinfachte Kartengrundlage: Natural Earth (Public Domain), detailliertere Ländergrenzen in Mitteleuropa. Keine Straßenkarte. Markierungen sind auf 0,5° gerundet.</p><div id="loginMapSelection" class="login-map-selection" aria-live="polite"></div><h3 class="map-list-heading">Sichtbare Anmeldungen</h3><div id="loginMapList" class="login-map-list"></div></section></section>
 <section id="view-visitors" class="admin-view" aria-label="Besucher" hidden><section class="panel"><h2>Besucher-Anmeldungen</h2><p>Letzte 24 Stunden · Angaben zum Gerät beruhen auf dem Browser. IP-Standorte sind ungefähre Netzstandorte, keine GPS-Positionen.</p><div class="admin-filter"><label for="visitorFilter">Anmeldungen suchen</label><input id="visitorFilter" type="search" placeholder="Name, Gerät, IP oder Status"></div><div class="session-tools"><label>Status<select id="visitorState"><option value="all">Alle</option><option value="active">Gültig</option><option value="ended">Beendet</option><option value="revoked">Gesperrt</option></select></label><span id="visitorCount" class="session-count"></span><button type="button" class="danger" id="revokeAllVisitors" hidden disabled>Alle Besucher abmelden</button></div><div class="list"><table class="session-table"><thead><tr><th>Name</th><th>Gerät / Browser</th><th>IP / Standort / Netz</th><th>Anmeldung / Ablauf</th><th>Zugang</th><th>Aktion</th></tr></thead><tbody id="logins"></tbody></table></div><p id="empty" hidden>Keine Besucher-Anmeldungen.</p></section></section>
 <section id="view-admins" class="admin-view" aria-label="Admin-Sitzungen" hidden><section class="panel"><h2>Admin-Sitzungen</h2><p>Aktive und beendete Sitzungen der letzten 24 Stunden.</p><div class="admin-filter"><label for="adminFilter">Sitzungen suchen</label><input id="adminFilter" type="search" placeholder="Kürzel, Gerät, IP oder Status"></div><div class="session-tools"><label>Status<select id="adminState"><option value="all">Alle</option><option value="active">Gültig</option><option value="ended">Beendet</option><option value="revoked">Gesperrt</option></select></label><span id="adminCount" class="session-count"></span></div><div class="list"><table class="session-table"><thead><tr><th>Kürzel</th><th>Gerät / Browser</th><th>IP / Standort / Netz</th><th>Anmeldung / Ablauf</th><th>Zugang</th><th>Aktion</th></tr></thead><tbody id="adminSessions"></tbody></table></div><p id="adminEmpty" hidden>Keine Admin-Sitzungen.</p></section></section>
@@ -651,7 +724,7 @@ function sessionRow(row,isAdmin){
   const tr=document.createElement('tr'),self=isAdmin&&row.session_id===data.me.session_id;
   tr.dataset.sessionState=row.revoked?'revoked':row.active?'active':'ended';
   cell(tr,isAdmin?row.alias:row.name,self?['Diese Sitzung']:[]);
-  cell(tr,row.device||'Nicht erfasst');
+  const deviceCell=cell(tr,row.device||'Nicht erfasst');const device=document.createElement('span');device.className='ou-device-icon';device.setAttribute('aria-hidden','true');const mobile=/iphone|android|mobile|phone/i.test(row.device||''),tablet=/ipad|tablet/i.test(row.device||'');device.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+(tablet?'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M11 18h2"/>':mobile?'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>':'<rect x="3" y="3" width="18" height="14" rx="2"/><path d="M12 17v4M8 21h8"/>')+'</svg>';deviceCell.prepend(device);deviceCell.classList.add('ou-device-cell');
   cell(tr,row.ip_address,[row.location,row.network]);
   cell(tr,date(row.signed_in),['Bis '+date(row.expires)]);
   const td=cell(tr,row.revoked?'Gesperrt':row.active?'Gültig':'Beendet');td.className='ou-session-status';const badge=document.createElement('span');badge.className='ou-status-pill '+tr.dataset.sessionState;const dot=document.createElement('i');dot.className='ou-status-dot';dot.setAttribute('aria-hidden','true');if(row.active&&!row.revoked){const ping=document.createElement('i');ping.className='obsidian-active-sessions__ping';dot.append(ping);}const label=document.createTextNode(td.textContent);td.replaceChildren(badge);badge.append(dot,label);
@@ -680,9 +753,9 @@ async function load(signal){
   $('send').disabled=Boolean(data.code);
   $('revoke').disabled=!data.code;
   $('empty').hidden=data.logins.length>0;
-  $('logins').replaceChildren(...data.logins.map(row=>sessionRow(row,false)));
+  $('logins').replaceChildren(...[...data.logins].sort((a,b)=>Number(b.active)-Number(a.active)||Number(b.signed_in||0)-Number(a.signed_in||0)).map(row=>sessionRow(row,false)));
   $('adminEmpty').hidden=data.adminSessions.length>0;
-  $('adminSessions').replaceChildren(...data.adminSessions.map(row=>sessionRow(row,true)));
+  $('adminSessions').replaceChildren(...[...data.adminSessions].sort((a,b)=>Number(b.session_id===data.me.session_id)-Number(a.session_id===data.me.session_id)||Number(b.active)-Number(a.active)||Number(b.signed_in||0)-Number(a.signed_in||0)).map(row=>sessionRow(row,true)));
   $('usersPanel').hidden=!data.me.owner;
   $('accountsTab').hidden=!data.me.owner;
   if(!data.me.owner&&activeView==='accounts')selectView('overview');
@@ -717,7 +790,7 @@ function chartDate(day){return day.slice(8,10)+'.'+day.slice(5,7)+'.'}
 function renderAnalytics(){
   const source=data?.analytics;
   const root=$('analyticsChart'),rows=$('analyticsRows');
-  root.replaceChildren();rows.replaceChildren();
+  root.replaceChildren();rows.replaceChildren();$('ouStatusBars').replaceChildren();$('ouActivityCount').textContent='–';$('ouChartInspect').textContent='Wähle einen Balken für den Tageswert.';$('ouStatusInspect').textContent='';
   if(!source?.today||!Array.isArray(source.days)){$('analyticsNote').textContent='Verlaufsdaten sind noch nicht verfügbar.';$('analyticsTotal').textContent='–';$('analyticsPeak').textContent='–';return;}
   const values=new Map(source.days.map(row=>[row.day,Math.max(0,Number(row.page_views)||0)]));
   const end=Date.parse(source.today+'T00:00:00Z');
@@ -725,11 +798,15 @@ function renderAnalytics(){
   const first=[...values.keys()].sort()[0]||source.today;
   const days=Array.from({length:chartDays},(_,i)=>{const day=new Date(end-(chartDays-1-i)*86400000).toISOString().slice(0,10);return {day,value:day<first?null:(values.get(day)||0)};});
   const total=days.reduce((sum,row)=>sum+row.value,0),peak=Math.max(...days.map(row=>row.value)),max=Math.max(peak,1);
+  $('ouActivityCount').textContent=days.filter(row=>row.value!==null).length+' / '+days.length;
   $('analyticsTotal').textContent=chartNumber.format(total);$('analyticsPeak').textContent=chartNumber.format(peak);
   root.setAttribute('aria-label',chartDays+' Tage: '+chartNumber.format(total)+' Startseitenaufrufe; Tagesmaximum '+peak+'. Einzelwerte stehen in der Tabelle.');
   const plot=document.createElement('div');plot.className='analytics-plot';plot.style.gridTemplateColumns='repeat('+days.length+',minmax(0,1fr))';
   days.forEach((row,i)=>{
-    const column=document.createElement('div');column.className='chart-column';column.title=row.day+': '+(row.value===null?'Keine Verlaufsdaten':chartNumber.format(row.value)+' Aufrufe');
+    const column=document.createElement('button');column.type='button';column.className='chart-column';column.title=row.day+': '+(row.value===null?'Keine Verlaufsdaten':chartNumber.format(row.value)+' Aufrufe');column.setAttribute('aria-label',column.title);
+    const status=document.createElement('button');status.type='button';status.className='ou-day '+(row.value===null?'unknown':row.value>0?'recorded':'zero');status.title=column.title;status.setAttribute('aria-label',column.title);$('ouStatusBars').append(status);
+    const inspect=()=>{$('ouChartInspect').textContent=column.title;$('ouStatusInspect').textContent=column.title;for(const el of $('ouStatusBars').children)el.setAttribute('aria-pressed',String(el===status));};
+    column.addEventListener('click',inspect);status.addEventListener('click',inspect);column.addEventListener('focus',inspect);status.addEventListener('focus',inspect);
     const track=document.createElement('div');track.className='chart-track'+(row.value===null?' unavailable':'');
     const bar=document.createElement('span');bar.className='chart-bar'+(i===days.length-1?' today':'');bar.style.height=(row.value/max*100)+'%';track.append(bar);column.append(track);
     const label=document.createElement('span');label.className='chart-label';label.textContent=chartDays===7||i%5===0||i===days.length-1?chartDate(row.day):'';column.append(label);plot.append(column);
