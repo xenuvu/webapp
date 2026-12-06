@@ -44,3 +44,22 @@
 @keyframes signature-shift{to{background-position:2px 2px,200% 0}}
 @media(max-width:480px){.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-grid [data-slot=card]{overflow:hidden}.metric-grid [data-slot=card-description]{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* Console appearance and locally bundled UI components. */
+html[data-console-accent=teal]{--console-glow:#39bfa7}
+html[data-console-accent=violet]{--console-glow:#b19afa}
+html[data-console-accent=gold]{--console-glow:#e6ba73}
+html[data-console-accent=blue],html:not([data-console-accent]){--console-glow:#6093f5}
+html[data-console-accent],html[data-console-accent] .dark{--primary:var(--console-glow);--ring:var(--console-glow)}
+.dark.obsidian-dashboard-shell,.dark.obsidian-dashboard-shell-layer,.dark .obsidian-dashboard-shell,.dark .obsidian-dashboard-shell-layer{--obsidian-dashboard-shell-accent:var(--console-glow);--obsidian-dashboard-shell-accent-hover:color-mix(in srgb,var(--console-glow) 85%,white);--obsidian-dashboard-shell-ring:var(--console-glow)}
+.workspace-main{position:relative;isolation:isolate;min-height:100%}
+.console-ambient{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 75% 4%,color-mix(in srgb,var(--console-glow) 12%,transparent),transparent 55%)}
+.console-grid{color:var(--console-glow);stroke:color-mix(in srgb,var(--console-glow) 13%,transparent);fill:none;mask-image:linear-gradient(to bottom,#000 0%,#0009 50%,transparent 100%)}
+.metric-card{background:linear-gradient(145deg,#222732df,#17191f 70%)}
+@keyframes shine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.metric-card>div[style*="--border-width"]{animation:shine 16s linear infinite}
+.appearance-swatch{display:flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:8px;padding:10px 13px;background:var(--muted);font-size:13px}
+.appearance-swatch span{width:13px;height:13px;border-radius:4px}.appearance-swatch[aria-pressed=true]{border-color:var(--console-glow);box-shadow:0 0 0 1px var(--console-glow)}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid var(--border);border-radius:10px;padding:14px}
+html[data-console-compact=yes] .workspace-main{gap:9px;padding:12px}html[data-console-compact=yes] .workspace-main [data-slot=card]{padding-block:12px;gap:10px}
+html[data-console-motion=no] .developer-name,html[data-console-motion=no] .metric-card>div[style*="--border-width"]{animation:none}

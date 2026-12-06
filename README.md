@@ -130,3 +130,7 @@ npm run test:ui
 Browser tests use synthetic data in an isolated local server, not production credentials or sessions. The public atlas, authentication, and database remain unchanged.
 
 Third-party license notices: [component library](docs/licenses/obsidianui.txt) and [shadcn/ui](docs/licenses/shadcn.txt).
+
+## Appearance and code display
+
+The administration console uses locally bundled, MIT-licensed animated grid and shine border components; license notices are in [docs/licenses/magicui.txt](docs/licenses/magicui.txt). Personal appearance preferences remain in browser storage. The current classroom code can be revealed only by the owner through a separate authenticated, same-origin POST; the code is never included in the dashboard payload or browser storage. New codes retain their HMAC verification value and a generation-bound AES-GCM ciphertext with a domain-separated HKDF key. Existing hash-only codes cannot be recovered. Apply migration `0007_sealed_class_code.sql` before deploying this version. The encrypted display value is cleared after expiration during scheduled cleanup or on revocation. Administrator email codes remain hash-only.

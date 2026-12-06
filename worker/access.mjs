@@ -6,6 +6,8 @@ const headers = {
   'X-Content-Type-Options':'nosniff',
   'X-Frame-Options':'DENY',
   'Strict-Transport-Security':'max-age=31536000',
+  'X-Permitted-Cross-Domain-Policies':'none',
+  'Cross-Origin-Opener-Policy':'same-origin',
   'Referrer-Policy':'same-origin',
   'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
   'Cross-Origin-Resource-Policy':'same-origin',
@@ -121,11 +123,19 @@ async function rateLimit(env,request,scope,limit,now,global=false) {
     .bind(key,now+600,now,now,now,limit).first();
   return Boolean(row);
 }
-async function adminForm(request) {
-  if(!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded') || Number(request.headers.get('Content-Length'))>1024) return null;
-  const body=await request.text();
-  return body.length<=1024?new URLSearchParams(body):null;
+async function boundedForm(request,limit=1024) {
+  if(request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/x-www-form-urlencoded') return null;
+  const length=request.headers.get('Content-Length');
+  if(length!==null&&(!/^\d+$/.test(length)||Number(length)>limit))return null;
+  if(!request.body)return new URLSearchParams();
+  const reader=request.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});
+  let size=0,body='';
+  try{
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();return null;}body+=decoder.decode(value,{stream:true});}
+    body+=decoder.decode();return new URLSearchParams(body);
+  }catch{try{await reader.cancel();}catch{}return null;}finally{reader.releaseLock();}
 }
+async function adminForm(request) {return boundedForm(request,1024);}
 async function identifyAdmin(request,env,now) {
   const error=adminConfigurationError(env);
   if(error) return loginPage(request,error,503);
@@ -148,6 +158,7 @@ async function sendAdminCode(request,env,now) {
     if(existing.nonce===cookieToken(request,challengeCookie)) return loginPage(request,'Ein Code wurde bereits angefordert.',200,'verify');
     return loginPage(request,'Ein Code ist bereits aktiv. Bitte warte bis zum Ablauf.',429,'send',alias);
   }
+  if(!await rateLimit(env,null,'admin-mail-global',20,now,true)) return loginPage(request,'Zu viele Code-Anfragen. Bitte versuche es in zehn Minuten erneut.',429,'send',alias);
   const nonce=crypto.randomUUID(), code=sixDigitCode();
   const row=await env.DB.prepare('INSERT INTO atlas_admin_challenge_v2(alias,nonce,digest,expires) VALUES (?,?,?,?) ON CONFLICT(alias) DO UPDATE SET nonce=excluded.nonce,digest=excluded.digest,expires=excluded.expires,attempts=0 WHERE expires<=? RETURNING alias')
     .bind(alias,nonce,await adminDigest(env,nonce,code),now+600,now).first();
@@ -187,6 +198,7 @@ async function purgeSessions(db,now) {
   await db.batch([
     db.prepare('DELETE FROM atlas_logins WHERE signed_in<=?').bind(now-86400),
     db.prepare('DELETE FROM atlas_admin_sessions_v2 WHERE signed_in<=?').bind(now-86400),
+    db.prepare('UPDATE class_access SET sealed_code=NULL WHERE expires<=? AND sealed_code IS NOT NULL').bind(now),
     db.prepare('DELETE FROM atlas_admin_challenge_v2 WHERE expires<=?').bind(now),
     db.prepare('DELETE FROM atlas_admin_throttle WHERE expires<=?').bind(now),
     db.prepare('DELETE FROM atlas_admin_sessions WHERE expires<=?').bind(now),
@@ -226,7 +238,7 @@ async function admin(request,url,env,now) {
     const [settings,views,code,logins,history]=await env.DB.batch([
       env.DB.prepare('SELECT paused FROM atlas_settings WHERE id=1'),
       env.DB.prepare('SELECT page_views FROM atlas_visits WHERE day=?').bind(day),
-      env.DB.prepare("SELECT expires,sent FROM class_access WHERE id=1 AND expires>? AND code_hash LIKE 'v2:%'").bind(now),
+      env.DB.prepare("SELECT expires,sent,CASE WHEN sealed_code IS NOT NULL AND sent=1 AND attempts<100 THEN 1 ELSE 0 END AS revealable FROM class_access WHERE id=1 AND expires>? AND code_hash LIKE 'v2:%'").bind(now),
       env.DB.prepare('SELECT l.session_id,l.name,l.ip_address,l.device,l.location,l.network,l.geo_lat,l.geo_lon,l.signed_in,l.expires,l.revoked,CASE WHEN l.revoked=0 AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\') THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now),
       env.DB.prepare('SELECT day,page_views FROM atlas_visits WHERE day>=? AND day<=? ORDER BY day').bind(new Date((now-29*86400)*1000).toISOString().slice(0,10),day)
     ]);
@@ -236,6 +248,21 @@ async function admin(request,url,env,now) {
   }
   if(request.method!=='POST') return answer('Anfrage abgelehnt.',403);
   switch(url.pathname) {
+    case '/admin/reveal-code': {
+      if(!user.owner) return answer('Nur der Hauptadmin kann den Klassencode anzeigen.',403);
+      if((env.ATLAS_OTP_SECRET?.trim().length||0)<32) return answer('Sicherheitskonfiguration fehlt.',503);
+      if(!await rateLimit(env,request,'class-reveal',12,now))return answer('Zu viele Anzeigen. Bitte versuche es später erneut.',429);
+      const row=await env.DB.prepare("SELECT sealed_code,session_token,expires,code_hash FROM class_access WHERE id=1 AND expires>? AND sent=1 AND attempts<100 AND code_hash LIKE 'v2:%'").bind(now).first();
+      if(!row)return answer('Es ist kein gültiger Klassencode aktiv.',409);
+      if(!row.sealed_code)return answer('Dieser ältere Code kann nicht angezeigt werden. Verwende die E-Mail oder fordere nach Ablauf einen neuen Code an.',409);
+      try{
+        const code=await openClassCode(env,row);
+        if(!/^\d{6}$/.test(code)||await classDigest(env,code)!==row.code_hash)return answer('Der Code konnte nicht sicher gelesen werden.',409);
+        const stillCurrent=await env.DB.prepare('SELECT 1 FROM class_access WHERE id=1 AND session_token=? AND expires>? AND sent=1 AND attempts<100').bind(row.session_token,Math.floor(Date.now()/1000)).first();
+        if(!stillCurrent)return answer('Der Klassencode ist nicht mehr gültig.',409);
+        return Response.json({code,expires:row.expires},{headers});
+      }catch{return answer('Der Code konnte nicht sicher gelesen werden.',409);}
+    }
     case '/admin/pause':
     case '/admin/resume':
       await env.DB.prepare('INSERT INTO atlas_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET paused=excluded.paused').bind(url.pathname.endsWith('/pause')?1:0).run();
@@ -288,6 +315,23 @@ async function admin(request,url,env,now) {
 async function classDigest(env,code) {
   return 'v2:'+await adminDigest(env,'class-access-v2',code);
 }
+// Separate encryption key (HKDF context) from the HMAC verification key. Bind ciphertext to this generation and expiry.
+async function classEncryptionKey(env){
+  const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.ATLAS_OTP_SECRET),'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new TextEncoder().encode('klangatlas-class-code-v1'),info:new TextEncoder().encode('owner-display-aes-gcm')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function classCodeAad(token,expires){return new TextEncoder().encode('class-code:'+token+':'+expires);}
+async function sealClassCode(env,code,token,expires){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:classCodeAad(token,expires)},await classEncryptionKey(env),new TextEncoder().encode(code)));
+  return 'v1:'+btoa(String.fromCharCode(...iv,...ciphertext));
+}
+async function openClassCode(env,row){
+  if(typeof row.sealed_code!=='string'||!row.sealed_code.startsWith('v1:'))throw Error('Invalid encrypted code');
+  const bytes=Uint8Array.from(atob(row.sealed_code.slice(3)),c=>c.charCodeAt(0));
+  if(bytes.length!==34)throw Error('Invalid encrypted code');
+  return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:classCodeAad(row.session_token,row.expires)},await classEncryptionKey(env),bytes.slice(12)));
+}
 async function requestCode(name, env, now) {
   if (!validName(name)) return answer('Bitte gib einen gültigen Namen ein.', 400);
   if (!env.RESEND_API_KEY || !env.ATLAS_CLASS_EMAIL || !env.ATLAS_MAIL_FROM) return answer('Der Mailversand ist gerade nicht verfügbar.', 503);
@@ -296,8 +340,8 @@ async function requestCode(name, env, now) {
   const token = crypto.randomUUID();
   const expires = now + lifetime;
   const row = await env.DB.prepare(
-    'INSERT INTO class_access (id, code_hash, session_token, expires) VALUES (1, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET code_hash=excluded.code_hash, session_token=excluded.session_token, expires=excluded.expires, attempts=0, sent=0 WHERE class_access.expires <= ? OR class_access.code_hash NOT LIKE \'v2:%\' RETURNING id'
-  ).bind(await classDigest(env,code), token, expires, now).first();
+    'INSERT INTO class_access (id, code_hash, session_token, expires, sealed_code) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET code_hash=excluded.code_hash, session_token=excluded.session_token, expires=excluded.expires, sealed_code=excluded.sealed_code, attempts=0, sent=0 WHERE class_access.expires <= ? OR class_access.code_hash NOT LIKE \'v2:%\' RETURNING id'
+  ).bind(await classDigest(env,code), token, expires, await sealClassCode(env,code,token,expires), now).first();
   if (!row) return answer('Ein Klassencode wurde bereits angefordert. Frag bei der Verwaltung nach.');
   if (!await rateLimit(env,null,'class-mail-global',6,now,true)) {
     await env.DB.prepare('DELETE FROM class_access WHERE id=1 AND session_token=? AND sent=0').bind(token).run();
@@ -367,6 +411,7 @@ export default {
       if (['GET','HEAD'].includes(request.method) && url.pathname==='/favicon.svg') return file(request,assets['/favicon.svg']);
       if (['GET','HEAD'].includes(request.method) && ['/datenschutz','/impressum','/hinweise'].includes(url.pathname)) return serveLegal(url.pathname,request,env);
       if (url.pathname==='/admin' || url.pathname.startsWith('/admin/')) return await admin(request,url,env,now);
+      if (url.pathname==='/admin-ui'||url.pathname.startsWith('/admin-ui/')) return answer('Nicht gefunden.',404);
       if (await paused(env.DB)) {
         return request.method==='GET' && url.pathname==='/' ? html(maintenancePage,request,503) : answer('The atlas is temporarily paused.',503);
       }
@@ -376,11 +421,9 @@ export default {
       }
       if (request.method==='POST'  && ['/access/request','/access/verify'].includes(url.pathname)) {
         if (request.headers.get('Origin')!==url.origin) return answer('Anfrage abgelehnt.',403);
-        if (!request.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded')) return answer('Ungültiges Formular.',415);
-        if (Number(request.headers.get('Content-Length'))>2048) return answer('Ungültiges Formular.',400);
-        const body=await request.text();
-        if (!body || body.length>2048) return answer('Ungültiges Formular.',400);
-        const input = new URLSearchParams(body);
+        if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/x-www-form-urlencoded') return answer('Ungültiges Formular.',415);
+        const input=await boundedForm(request,2048);
+        if(!input||!input.has('name'))return answer('Ungültiges Formular.',400);
         if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
         const requesting=url.pathname==='/access/request';
         if (!await rateLimit(env,request,requesting?'class-request':'class-verify',requesting?40:100,now)) return answer('Zu viele Anfragen. Bitte versuche es in zehn Minuten erneut.',429);
