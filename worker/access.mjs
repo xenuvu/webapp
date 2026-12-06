@@ -218,6 +218,8 @@ async function admin(request,url,env,now) {
     return answer('Kein Zugriff.',403);
   }
   if(request.method==='GET' && url.pathname==='/admin') return html(ADMIN_PAGE,request);
+  if(['GET','HEAD'].includes(request.method) && url.pathname==='/admin/ui.js') return file(request,assets['/admin-ui/app.js']);
+  if(['GET','HEAD'].includes(request.method) && url.pathname==='/admin/ui.css') return file(request,assets['/admin-ui/ui.css']);
   const day=new Date(now*1000).toISOString().slice(0,10);
   if(request.method==='GET' && url.pathname==='/admin/data') {
     await purgeSessions(env.DB,now);
