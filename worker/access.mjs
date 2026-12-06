@@ -410,6 +410,9 @@ export default {
       const now = Math.floor(Date.now()/1000);
       if (['GET','HEAD'].includes(request.method) && url.pathname==='/favicon.svg') return file(request,assets['/favicon.svg']);
       if (['GET','HEAD'].includes(request.method) && ['/datenschutz','/impressum','/hinweise'].includes(url.pathname)) return serveLegal(url.pathname,request,env);
+      if (['GET','HEAD'].includes(request.method) && ['/entry.css','/pixel-field.js'].includes(url.pathname)) {
+        return file(request,assets[url.pathname]);
+      }
       if (url.pathname==='/admin' || url.pathname.startsWith('/admin/')) return await admin(request,url,env,now);
       if (url.pathname==='/admin-ui'||url.pathname.startsWith('/admin-ui/')) return answer('Nicht gefunden.',404);
       if (await paused(env.DB)) {

@@ -24,7 +24,49 @@ function draw(){
 }
 let modalCloseTimer=0,modalExit=null;
 function resetModalExit(){clearTimeout(modalCloseTimer);const previous=modalExit;modalExit=null;previous?.cancel();modal.classList.remove('motion-closing');}
-function preferences(){const root=document.documentElement;show('<div class="kicker">DARSTELLUNG / LOKAL</div><h2>Einstellungen</h2><p>Diese Auswahl gilt nur für deinen Browser.</p><div class="atlas-settings"><label>Farbschema<select id="prefTheme"><option value="dark">Dunkel</option><option value="light">Hell</option></select></label><label>Textgröße<select id="prefText"><option value="normal">Normal</option><option value="large">Groß</option></select></label><label>Animationen<select id="prefMotion"><option value="on">Systemeinstellung</option><option value="off">Reduzieren</option></select></label><button type="button" class="action" id="prefReset">Zurücksetzen</button></div>','settings');const t=$('prefTheme'),f=$('prefText'),m=$('prefMotion');t.value=root.dataset.theme;f.value=root.dataset.textSize||'normal';m.value=root.dataset.motion||'on';function save(){applyTheme(t.value);root.dataset.textSize=f.value;root.dataset.motion=m.value;try{localStorage.setItem('klangatlas-theme',t.value);localStorage.setItem('klangatlas-text-size',f.value);localStorage.setItem('klangatlas-motion',m.value)}catch{}document.dispatchEvent(new Event('atlas-motion-change'))}for(const el of [t,f,m])el.addEventListener('change',save);$('prefReset').onclick=()=>{t.value='dark';f.value='normal';m.value='on';save()}}
+function preferences() {
+  const root = document.documentElement;
+  show(`<h2>Einstellungen</h2>
+    <p>Diese Auswahl gilt nur für deinen Browser.</p>
+    <div class="atlas-settings">
+      <label>Farbschema<select id="prefTheme"><option value="dark">Dunkel</option><option value="light">Hell</option></select></label>
+      <label>Textgröße<select id="prefText"><option value="normal">Normal</option><option value="large">Groß</option></select></label>
+      <label>Hintergrund<select id="prefBackground"><option value="interactive">Interaktive Pixel</option><option value="static">Statische Pixel</option><option value="off">Ohne Pixel</option></select></label>
+      <label>Animationen<select id="prefMotion"><option value="on">Systemeinstellung</option><option value="off">Reduzieren</option></select></label>
+      <button type="button" class="action" id="prefReset">Zurücksetzen</button>
+    </div>`, 'settings');
+
+  const theme = $('prefTheme');
+  const text = $('prefText');
+  const background = $('prefBackground');
+  const motion = $('prefMotion');
+  theme.value = root.dataset.theme;
+  text.value = root.dataset.textSize || 'normal';
+  background.value = root.dataset.background || 'interactive';
+  motion.value = root.dataset.motion || 'on';
+  function save() {
+    applyTheme(theme.value);
+    root.dataset.textSize = text.value;
+    root.dataset.background = background.value;
+    root.dataset.motion = motion.value;
+    try {
+      localStorage.setItem('klangatlas-theme', theme.value);
+      localStorage.setItem('klangatlas-text-size', text.value);
+      localStorage.setItem('klangatlas-background', background.value);
+      localStorage.setItem('klangatlas-motion', motion.value);
+    } catch {}
+    document.dispatchEvent(new Event('atlas-motion-change'));
+  }
+
+  for (const control of [theme, text, background, motion]) control.addEventListener('change', save);
+  $('prefReset').onclick = () => {
+    theme.value = 'light';
+    text.value = 'normal';
+    background.value = 'interactive';
+    motion.value = 'on';
+    save();
+  };
+}
 function show(html,kind='detail'){resetModalExit();modal.dataset.kind=kind;$('body').innerHTML=html;if(!modal.open)modal.showModal();modal.scrollTop=0;}
 function closeModal(){
   if(!modal.open||modal.classList.contains('motion-closing'))return;
@@ -147,11 +189,6 @@ if (!(reduceMotion.matches||document.documentElement.dataset.motion==='off') && 
 /* Unified site motion. Enhancements do not intercept navigation or authentication. */
 (()=>{
   const root=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const background=document.createElement('div');background.className='motion-ambient';background.setAttribute('aria-hidden','true');document.body.prepend(background);
-  let frame=0;
-  function paint(){frame=0;const max=Math.max(1,root.scrollHeight-innerHeight),p=Math.max(0,Math.min(1,scrollY/max));background.style.setProperty('--motion-y',(reduced.matches||document.documentElement.dataset.motion==='off')?'0px':(p*180-45)+'px');background.style.setProperty('--motion-x',(reduced.matches||document.documentElement.dataset.motion==='off')?'0px':(p*115)+'px');background.style.setProperty('--motion-back',(reduced.matches||document.documentElement.dataset.motion==='off')?'0px':(-p*150)+'px');background.style.setProperty('--motion-angle',(reduced.matches||document.documentElement.dataset.motion==='off')?'0deg':(p*20)+'deg');}
-  function queue(){if(!frame)frame=requestAnimationFrame(paint)}
-  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});paint();
   const legal=document.body.classList.contains('motion-legal');
   if(legal)for(const link of document.querySelectorAll('main nav.tabs a'))if(link.getAttribute('href')===location.pathname)link.setAttribute('aria-current','page');
   const selectors=legal?'main > h1,main > h2,main > p,main > ul,main > ol,.xv-footer-head,.xv-wordmark':'.xv-footer-head,.xv-wordmark';
@@ -189,7 +226,7 @@ if (!(reduceMotion.matches||document.documentElement.dataset.motion==='off') && 
     });
     detail.addEventListener('toggle',()=>{if(!state.animation)state.target=detail.open;});
   }
-  function resetMotion(){if((reduced.matches||document.documentElement.dataset.motion==='off')){observer?.disconnect();for(const el of targets)reveal(el);for(const state of disclosureStates)state.settle(state.target);}queue();}
+  function resetMotion(){if((reduced.matches||document.documentElement.dataset.motion==='off')){observer?.disconnect();for(const el of targets)reveal(el);for(const state of disclosureStates)state.settle(state.target);}}
   document.addEventListener('atlas-motion-change',resetMotion);
   if(typeof reduced.addEventListener==='function')reduced.addEventListener('change',resetMotion);else reduced.addListener?.(resetMotion);
   document.addEventListener('click',event=>{

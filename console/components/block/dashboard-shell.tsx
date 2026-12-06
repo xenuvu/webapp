@@ -880,9 +880,6 @@ const SidebarContent = memo(function SidebarContent({
   onClose,
   closeButtonRef,
 }: SidebarContentProps) {
-  // Each sidebar instance (docked and drawer) needs its own pill, or the pill would jump between them.
-  const pillId = useId();
-
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b border-(--obsidian-dashboard-shell-border) bg-(--obsidian-dashboard-shell-panel) p-3">
@@ -912,7 +909,6 @@ const SidebarContent = memo(function SidebarContent({
               title={section.title}
               items={section.items}
               activeItemId={activeItemId}
-              pillId={pillId}
               onSelect={onSelect}
               className={index < navigation.length - 1 ? "border-b border-(--obsidian-dashboard-shell-border)" : undefined}
             />
@@ -922,7 +918,7 @@ const SidebarContent = memo(function SidebarContent({
 
       {secondaryNavigation && secondaryNavigation.length > 0 && (
         <HoverHighlightList className="shrink-0 border-t border-(--obsidian-dashboard-shell-border)">
-          <NavSection items={secondaryNavigation} activeItemId={activeItemId} pillId={pillId} onSelect={onSelect} isQuiet />
+          <NavSection items={secondaryNavigation} activeItemId={activeItemId} onSelect={onSelect} isQuiet />
         </HoverHighlightList>
       )}
 
@@ -937,13 +933,12 @@ type NavSectionProps = {
   title?: string;
   items: DashboardShellNavItem[];
   activeItemId?: string;
-  pillId: string;
   onSelect: (id: string) => void;
   isQuiet?: boolean;
   className?: string;
 };
 
-function NavSection({ title, items, activeItemId, pillId, onSelect, isQuiet = false, className }: NavSectionProps) {
+function NavSection({ title, items, activeItemId, onSelect, isQuiet = false, className }: NavSectionProps) {
   const titleId = useId();
 
   return (
@@ -955,7 +950,7 @@ function NavSection({ title, items, activeItemId, pillId, onSelect, isQuiet = fa
       )}
       <ul aria-labelledby={title ? titleId : undefined} className="flex flex-col gap-px">
         {items.map((item) => (
-          <NavItem key={item.id} item={item} isActive={item.id === activeItemId} isQuiet={isQuiet} pillId={pillId} onSelect={onSelect} />
+          <NavItem key={item.id} item={item} isActive={item.id === activeItemId} isQuiet={isQuiet} onSelect={onSelect} />
         ))}
       </ul>
     </div>
@@ -966,14 +961,12 @@ type NavItemProps = {
   item: DashboardShellNavItem;
   isActive: boolean;
   isQuiet: boolean;
-  pillId: string;
   onSelect: (id: string) => void;
 };
 
-function NavItem({ item, isActive, isQuiet, pillId, onSelect }: NavItemProps) {
+function NavItem({ item, isActive, isQuiet, onSelect }: NavItemProps) {
   const highlight = useContext(HoverHighlightContext);
   const linkComponent = useContext(ShellLinkContext);
-  const reduceMotion = useReducedMotion();
   const Icon = item.icon;
 
   const shared = {
@@ -985,21 +978,13 @@ function NavItem({ item, isActive, isQuiet, pillId, onSelect }: NavItemProps) {
     },
     className: cn(
       "group relative flex h-8 w-full cursor-pointer select-none items-center gap-2 rounded-lg px-2 text-sm font-medium leading-none outline-none",
-      "transition-[color,scale] duration-150 hover:text-(--obsidian-dashboard-shell-foreground) active:scale-[0.98] active:duration-75 focus-visible:ring-2 focus-visible:ring-(--obsidian-dashboard-shell-ring) data-[active=true]:text-(--obsidian-dashboard-shell-foreground)",
+      "transition-[color,scale] duration-150 hover:text-(--obsidian-dashboard-shell-foreground) active:scale-[0.98] active:duration-75 focus-visible:ring-2 focus-visible:ring-(--obsidian-dashboard-shell-ring) data-[active=true]:text-(--obsidian-dashboard-shell-foreground) data-[active=true]:bg-(--obsidian-dashboard-shell-muted)",
       isQuiet ? "text-(--obsidian-dashboard-shell-text-subtle)" : "text-(--obsidian-dashboard-shell-text-muted)",
     ),
   };
 
   const content = (
     <>
-      {isActive && (
-        <motion.span
-          layoutId={pillId}
-          aria-hidden
-          className="absolute inset-0 rounded-lg bg-(--obsidian-dashboard-shell-muted) shadow-(--obsidian-dashboard-shell-control-shadow)"
-          transition={reduceMotion ? { duration: 0 } : PILL_SPRING}
-        />
-      )}
       {Icon ? (
         <Icon aria-hidden className="relative size-4 shrink-0 text-(--obsidian-dashboard-shell-icon)" />
       ) : item.color ? (
