@@ -1,7 +1,7 @@
-name: Administration build
+name: Administration verification
 on:
   push:
-    branches: [dashboard-components]
+    branches: [console-rebuild]
   pull_request:
     branches: [main]
 permissions:
@@ -17,3 +17,5 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - run: node --check dist/server/index.js
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:ui
