@@ -273,6 +273,13 @@ main.xv-entry{background:#161616!important;border:1px solid #333!important;borde
 .xv-entry-form form button:hover:not(:disabled),.xv-entry-form form button.primary:hover:not(:disabled){background:#d6e8d7!important}
 .xv-entry-form .secondary{border-radius:10px!important;background:#222!important;border:1px solid #383838!important;color:#ddd!important}
 .xv-auth-art{border-color:#333}
+
+/* Raised controls and Obsidian-inspired focus treatment, native form semantics preserved. */
+.xv-entry-form input:not([type=hidden]){transition:border-color .22s,box-shadow .22s;background:#1a1a1a!important}
+.xv-entry-form input:not([type=hidden]):focus{border-color:#a1bea6!important;box-shadow:0 0 0 3px #a1bea61c!important}
+.xv-entry-form form button,.xv-entry-form form button.primary{box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 8px #31583a25,0 2px 4px #0005!important}
+.qr-disclosure summary{box-shadow:inset 0 1px 0 #ffffff0f,0 1px 2px #0004}
+@media(prefers-reduced-motion:no-preference){.xv-entry-form form button{transition:filter .2s,transform .2s}.xv-entry-form form button:active{transform:translateY(1px)}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body id="top">
