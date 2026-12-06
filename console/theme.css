@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "../dist/pixels.css";
 @import "../dist/admin-ui/app.css";
 @source "./";
 @custom-variant dark (&:is(.dark *));
@@ -7,7 +8,7 @@
  --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card); --color-card-foreground: var(--card-foreground); --color-popover:var(--popover); --color-popover-foreground:var(--popover-foreground);
  --color-primary:var(--primary); --color-primary-foreground:var(--primary-foreground); --color-secondary:var(--secondary); --color-secondary-foreground:var(--secondary-foreground); --color-muted:var(--muted); --color-muted-foreground:var(--muted-foreground); --color-accent:var(--accent); --color-accent-foreground:var(--accent-foreground); --color-destructive:var(--destructive); --color-border:var(--border); --color-input:var(--input); --color-ring:var(--ring); --radius-sm:calc(var(--radius) - 4px); --radius-md:calc(var(--radius) - 2px); --radius-lg:var(--radius); --radius-xl:calc(var(--radius) + 4px);
 }
-:root,.dark{color-scheme:dark;--background:#111216;--foreground:#ebedf1;--card:#181a20;--card-foreground:#ebedf1;--popover:#20232b;--popover-foreground:#ebedf1;--primary:#5789ed;--primary-foreground:#071327;--secondary:#272b34;--secondary-foreground:#e8eaf0;--muted:#242831;--muted-foreground:#a1a7b3;--accent:#2a303d;--accent-foreground:#eff2fa;--destructive:#f87171;--border:#2e3440;--input:#343b49;--ring:#80a5ff;--radius:.625rem;}
+:root,.dark{color-scheme:dark;--background:#101820;--foreground:#ebedf1;--card:#1a2530;--card-foreground:#ebedf1;--popover:#20232b;--popover-foreground:#ebedf1;--primary:#5789ed;--primary-foreground:#071327;--secondary:#272b34;--secondary-foreground:#e8eaf0;--muted:#242831;--muted-foreground:#a1a7b3;--accent:#2a303d;--accent-foreground:#eff2fa;--destructive:#f87171;--border:#344556;--input:#343b49;--ring:#80a5ff;--radius:.625rem;}
 @layer base{
  *{@apply border-border;}
  html,body,#root{height:100%;margin:0;}
@@ -18,7 +19,7 @@
 }
 .dark.obsidian-dashboard-shell,.dark.obsidian-dashboard-shell-layer,.dark .obsidian-dashboard-shell,.dark .obsidian-dashboard-shell-layer {
  --obsidian-dashboard-shell-background:var(--background);
- --obsidian-dashboard-shell-sidebar:#15171c;
+ --obsidian-dashboard-shell-sidebar:#141e27;
  --obsidian-dashboard-shell-panel:var(--card);
  --obsidian-dashboard-shell-control:#242831;
  --obsidian-dashboard-shell-muted:#292e39;
@@ -46,16 +47,26 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 /* Console appearance and locally bundled UI components. */
-html[data-console-accent=teal]{--console-glow:#39bfa7}
-html[data-console-accent=violet]{--console-glow:#b19afa}
-html[data-console-accent=gold]{--console-glow:#e6ba73}
-html[data-console-accent=blue],html:not([data-console-accent]){--console-glow:#6093f5}
+html[data-console-accent=teal]{--console-glow:#73d9b8}
+html[data-console-accent=violet]{--console-glow:#c5a6ff}
+html[data-console-accent=gold]{--console-glow:#eac284}
+html[data-console-accent=blue],html:not([data-console-accent]){--console-glow:#82aaff}
 html[data-console-accent],html[data-console-accent] .dark{--primary:var(--console-glow);--ring:var(--console-glow)}
 .dark.obsidian-dashboard-shell,.dark.obsidian-dashboard-shell-layer,.dark .obsidian-dashboard-shell,.dark .obsidian-dashboard-shell-layer{--obsidian-dashboard-shell-accent:var(--console-glow);--obsidian-dashboard-shell-accent-hover:color-mix(in srgb,var(--console-glow) 85%,white);--obsidian-dashboard-shell-ring:var(--console-glow)}
-.workspace-main{position:relative;isolation:isolate;min-height:100%}
-.console-ambient{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 75% 4%,color-mix(in srgb,var(--console-glow) 12%,transparent),transparent 55%)}
-.console-grid{color:var(--console-glow);stroke:color-mix(in srgb,var(--console-glow) 13%,transparent);fill:none;mask-image:linear-gradient(to bottom,#000 0%,#0009 50%,transparent 100%)}
-.metric-card{background:linear-gradient(145deg,#222732df,#17191f 70%)}
+.workspace-main{position:relative;isolation:isolate;min-height:100%;align-content:start}
+.console-ambient {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(660px, 85dvh);
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 80% 6%, color-mix(in srgb,var(--console-glow) 16%, transparent), transparent 68%),
+    radial-gradient(ellipse at 15% 34%, #53b69a19, transparent 62%);
+  mask-image: linear-gradient(#000 14%, #000b 55%, transparent);
+}
+.console-grid{opacity:.63}
+.metric-card{background:linear-gradient(145deg,#263546,#192530 72%)}
 @keyframes shine{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
 .metric-card>div[style*="--border-width"]{animation:shine 16s linear infinite}
 .appearance-swatch{display:flex;align-items:center;gap:7px;border:1px solid var(--border);border-radius:8px;padding:10px 13px;background:var(--muted);font-size:13px}
@@ -63,3 +74,41 @@ html[data-console-accent],html[data-console-accent] .dark{--primary:var(--consol
 .setting-row{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid var(--border);border-radius:10px;padding:14px}
 html[data-console-compact=yes] .workspace-main{gap:9px;padding:12px}html[data-console-compact=yes] .workspace-main [data-slot=card]{padding-block:12px;gap:10px}
 html[data-console-motion=no] .developer-name,html[data-console-motion=no] .metric-card>div[style*="--border-width"]{animation:none}
+
+.workspace-title {
+  color: var(--foreground);
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -.042em;
+  overflow-wrap: anywhere;
+}
+.setting-row > button { flex-shrink: 0; }
+.setting-row select {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.setting-row select:disabled { opacity: .55; }
+.obsidian-dashboard-shell {
+  --obsidian-dashboard-shell-accent-foreground: #102032;
+}
+.obsidian-dashboard-shell .button-mint,
+.obsidian-dashboard-shell .button-violet {
+  border: 1px solid color-mix(in srgb, var(--action-color) 45%, transparent);
+  background: color-mix(in srgb, var(--action-color) 16%, var(--background));
+  color: var(--action-color);
+}
+.button-mint { --action-color: #9ce0c7; }
+.button-violet { --action-color: #d3baff; }
+.obsidian-dashboard-shell :is(.button-mint,.button-violet):hover {
+  background: color-mix(in srgb, var(--action-color) 26%, var(--background));
+}
+@media (max-width: 420px) {
+  .setting-row { flex-wrap: wrap; padding: 12px; }
+  .setting-row > select { width: 100%; }
+}

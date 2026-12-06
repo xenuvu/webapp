@@ -452,3 +452,45 @@ body{isolation:isolate}
 [data-text-size=large] #card .inside p,[data-text-size=large] #modal p,[data-text-size=large] #modal label,[data-text-size=large] .hero-aside p{font-size:clamp(17px,2vw,20px)!important;line-height:1.75}
 html[data-motion=off]{scroll-behavior:auto!important}html[data-motion=off] *,html[data-motion=off] *::before,html[data-motion=off] *::after{animation:none!important;transition:none!important}html[data-motion=off] .motion-wait,html[data-motion=off] .is-awaiting{opacity:1!important;transform:none!important;translate:none!important}
 @media(max-width:650px){.bar nav{gap:clamp(8px,3vw,20px);flex-wrap:wrap}.bar nav button,.bar nav a{font-size:12px}}
+
+/* The atlas artwork stays inside the hero and never overlays interactive maps. */
+.editorial-hero {
+  isolation: isolate;
+  position: relative;
+}
+.atlas-hero-pixels {
+  z-index: -1;
+  border-radius: 20px;
+  opacity: .72;
+  background: radial-gradient(ellipse at 84% 39%, #7bb98d24, transparent 68%),
+    radial-gradient(ellipse at 56% 0%, #d7af5f23, transparent 58%);
+  mask-image: linear-gradient(99deg, transparent, #000 45%, #000 85%, transparent);
+}
+html[data-atlas-pixels=off] .atlas-hero-pixels { display: none; }
+[data-theme=dark] .explore,
+[data-theme=dark] .action {
+  background: #add8a8;
+  border-color: #c3e3b6;
+  color: #172f24;
+}
+[data-theme=dark] .explore:hover,
+[data-theme=dark] .action:hover { background: #c4e6ba; }
+.bar nav button[data-action="task"] {
+  padding-inline: 12px;
+  border: 1px solid color-mix(in srgb, var(--atlas-gold) 55%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--atlas-gold) 20%, var(--panel));
+  color: var(--ink);
+}
+.bar nav button[data-action="task"]:hover {
+  background: color-mix(in srgb, var(--atlas-gold) 35%, var(--panel));
+}
+.atlas-settings {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+}
+.atlas-settings #prefReset { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 650px) {
+  .atlas-hero-pixels {
+    mask-image: linear-gradient(170deg, transparent, #000 45%, transparent);
+  }
+}

@@ -35,3 +35,26 @@ test("delegated admins cannot reveal classroom code",async({page})=>{
  await expect(page.getByRole("button",{name:"Code anzeigen"})).toHaveCount(0);
  expect(posts).not.toContain("reveal-code");expect(errors).toEqual([]);
 });
+
+test("pixel settings and startup preferences survive reload", async ({page}) => {
+  await page.setViewportSize({width: 320, height: 760});
+  const {errors} = await setup(page);
+  await page.getByRole("button", {name: "Open navigation"}).click();
+  await navigate(page, "Darstellung");
+  await page.getByLabel("Pixelmuster").selectOption("grid");
+  await page.getByRole("switch", {name: "Mausreaktion"}).click();
+  await page.getByLabel("Startansicht").selectOption("analytics");
+  await page.getByLabel("Aktualisierungsintervall").selectOption("60");
+  await expect(page.locator("atlas-pixels")).toHaveAttribute("pattern", "grid");
+  await expect(page.locator("atlas-pixels")).toHaveAttribute("reactive", "off");
+  expect(await page.evaluate(() => {
+    const scroller = document.querySelector(".workspace-main").parentElement;
+    return scroller.scrollWidth <= scroller.clientWidth + 1;
+  })).toBe(true);
+  await page.reload();
+  await expect(page.getByRole("heading", {name: "Analytics", exact: true}).last()).toBeVisible();
+  await expect(page.getByText("Live (60 s)")).toBeVisible();
+  await expect(page.locator("atlas-pixels")).toHaveAttribute("pattern", "grid");
+  await expect(page.locator("atlas-pixels")).toHaveAttribute("reactive", "off");
+  expect(errors).toEqual([]);
+});

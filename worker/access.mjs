@@ -1,6 +1,7 @@
 const lifetime = 30 * 60;
 const cookieName = '__Host-atlas';
 const lockedPage = LOCKED_PAGE;
+const publicArtwork = new Set(['/favicon.svg', '/pixels.js', '/pixels.css', '/admin-login.css']);
 const headers = {
   'Cache-Control':'private, no-store',
   'X-Content-Type-Options':'nosniff',
@@ -408,7 +409,7 @@ export default {
     try {
       const url = new URL(request.url);
       const now = Math.floor(Date.now()/1000);
-      if (['GET','HEAD'].includes(request.method) && url.pathname==='/favicon.svg') return file(request,assets['/favicon.svg']);
+      if (['GET','HEAD'].includes(request.method) && publicArtwork.has(url.pathname)) return file(request,assets[url.pathname]);
       if (['GET','HEAD'].includes(request.method) && ['/datenschutz','/impressum','/hinweise'].includes(url.pathname)) return serveLegal(url.pathname,request,env);
       if (url.pathname==='/admin' || url.pathname.startsWith('/admin/')) return await admin(request,url,env,now);
       if (url.pathname==='/admin-ui'||url.pathname.startsWith('/admin-ui/')) return answer('Nicht gefunden.',404);

@@ -257,10 +257,27 @@ main.xv-entry{max-width:1040px!important;margin:clamp(22px,6vh,70px) auto!import
  .xv-auth-art h2{font-size:19px;margin:6px 0}
  .xv-entry-form .step p,.xv-auth-art p{font-size:14px;line-height:1.55}
 }
+/* Keep the pixel artwork behind the access form. */
+main.xv-entry {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(130deg, #162e2a, #101b20 66%) !important;
+  border-color: #3a554b !important;
+}
+body { background: radial-gradient(ellipse at 75% 4%, #223d32, #0d171a 65%) !important; }
+.access-pixels {
+  z-index: -1;
+  opacity: .62;
+  mask-image: linear-gradient(100deg, transparent 12%, #0009 65%, #000);
+}
+@media (max-width: 650px) {
+  .access-pixels { mask-image: linear-gradient(transparent 25%, #0009); }
+}
 </style>
-<link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/pixels.css"><script defer src="/pixels.js"></script></head>
 <body id="top">
-<main class="xv-entry"><div class="xv-entry-form">
+<main class="xv-entry"><atlas-pixels class="access-pixels" aria-hidden="true"></atlas-pixels><div class="xv-entry-form">
  <div class="mark" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3q7 5 15 1l-1 3-3 13q-2 2-4 0L4 3z M9 7l4 10m-1-10 2 7m1-7 .5 4"/></svg></div>
  <p class="entry-label">IRISH FOLK / INTERAKTIVER ATLAS</p><h1>Klangatlas.</h1>
  <div class="steps" aria-hidden="true"><span class="active"></span><span></span></div>
@@ -349,12 +366,7 @@ main.xv-entry{max-width:1040px!important;margin:clamp(22px,6vh,70px) auto!import
 <script>
 /* Unified site motion. Enhancements do not intercept navigation or authentication. */
 (()=>{
-  const root=document.documentElement, reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  const background=document.createElement('div');background.className='motion-ambient';background.setAttribute('aria-hidden','true');document.body.prepend(background);
-  let frame=0;
-  function paint(){frame=0;const max=Math.max(1,root.scrollHeight-innerHeight),p=Math.max(0,Math.min(1,scrollY/max));background.style.setProperty('--motion-y',reduced.matches?'0px':(p*180-45)+'px');background.style.setProperty('--motion-x',reduced.matches?'0px':(p*115)+'px');background.style.setProperty('--motion-back',reduced.matches?'0px':(-p*150)+'px');background.style.setProperty('--motion-angle',reduced.matches?'0deg':(p*20)+'deg');}
-  function queue(){if(!frame)frame=requestAnimationFrame(paint)}
-  addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue,{passive:true});paint();
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const legal=document.body.classList.contains('motion-legal');
   if(legal)for(const link of document.querySelectorAll('main nav.tabs a'))if(link.getAttribute('href')===location.pathname)link.setAttribute('aria-current','page');
   const selectors=legal?'main > h1,main > h2,main > p,main > ul,main > ol,.xv-footer-head,.xv-wordmark':'.xv-footer-head,.xv-wordmark';
@@ -392,7 +404,7 @@ main.xv-entry{max-width:1040px!important;margin:clamp(22px,6vh,70px) auto!import
     });
     detail.addEventListener('toggle',()=>{if(!state.animation)state.target=detail.open;});
   }
-  function resetMotion(){if(reduced.matches){observer?.disconnect();for(const el of targets)reveal(el);for(const state of disclosureStates)state.settle(state.target);}queue();}
+  function resetMotion(){if(reduced.matches){observer?.disconnect();for(const el of targets)reveal(el);for(const state of disclosureStates)state.settle(state.target);}}
   if(typeof reduced.addEventListener==='function')reduced.addEventListener('change',resetMotion);else reduced.addListener?.(resetMotion);
   document.addEventListener('click',event=>{
     if(reduced.matches)return;
