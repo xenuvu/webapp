@@ -113,3 +113,7 @@ Report bugs or potential security issues privately to the project maintainer. Do
 ⣿⣿⣿⡿⣟⢮   xenuvu
 ⠘⠿⡻⣝⠮⠃   Developed by
 ```
+
+## UI component credits
+
+Selected CSS and interaction patterns from [ObsidianUI](https://www.obsidianui.dev/) (MIT) are adapted to the native HTML/CSS/JavaScript interface: Discover Button, Dashboard Shell, Active Sessions and Analytics Dashboard. The project does not import the React runtime or demo data. See [license notice](docs/licenses/obsidianui.txt).
