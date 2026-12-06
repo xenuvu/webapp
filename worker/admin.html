@@ -310,12 +310,305 @@ button.primary,form button{background:linear-gradient(150deg,#d5e9d4,#8ebf9e)!im
  .admin-live-tools{gap:8px}
  .admin-hero-actions{gap:8px}
 }
+
+/* Consistent Obsidian-inspired surface, control and motion tokens. */
+:root{--ou-ease:cubic-bezier(.22,1,.36,1);--ou-control:#202020;--ou-border:#343434;--ou-accent:#c2d9c4;--ou-radius:12px}
+:where(button,a,summary,input,select):focus-visible{outline-offset:3px}
+.qr-disclosure summary{border-radius:var(--ou-radius);transition:box-shadow .25s var(--ou-ease),background .25s var(--ou-ease),border-color .25s}
+.qr-disclosure summary:hover{background:#242424;color:#fff}
+.xv-footer.legal-footer{border-top-color:#292929!important}
+@media(prefers-reduced-motion:no-preference){.xv-wordmark{transition:opacity .25s var(--ou-ease)}}
+/* ObsidianUI, Copyright (c) 2026 ObsidianUI, MIT. See docs/licenses/obsidianui.txt. Adapted for Klangatlas. */
+/* Menus and popovers render in a portal, so the layer class repeats the palette for them. */
+.obsidian-dashboard-shell,
+.obsidian-dashboard-shell-layer {
+  --obsidian-dashboard-shell-background: #ffffff;
+  --obsidian-dashboard-shell-sidebar: var(--obsidian-dashboard-shell-background);
+  --obsidian-dashboard-shell-panel: var(--obsidian-dashboard-shell-background);
+  --obsidian-dashboard-shell-control: #ffffff;
+  --obsidian-dashboard-shell-muted: #efefef;
+  --obsidian-dashboard-shell-muted-hover: #e6e6e6;
+  --obsidian-dashboard-shell-border: #e7e7e7;
+  --obsidian-dashboard-shell-border-strong: #d6d6d6;
+  --obsidian-dashboard-shell-foreground: #161616;
+  --obsidian-dashboard-shell-text-muted: #5c5c5c;
+  --obsidian-dashboard-shell-text-subtle: #737373;
+  /* Duotone icons draw their second layer at 30% of this color, so one dark value gives black and grey. */
+  --obsidian-dashboard-shell-icon: #161616;
+  --obsidian-dashboard-shell-hover: rgb(0 0 0 / 0.045);
+  --obsidian-dashboard-shell-accent: #2563eb;
+  --obsidian-dashboard-shell-accent-hover: #3b82f6;
+  --obsidian-dashboard-shell-accent-foreground: #f9fbff;
+  --obsidian-dashboard-shell-success: #16a34a;
+  --obsidian-dashboard-shell-warning: #d97706;
+  --obsidian-dashboard-shell-danger: #e5484d;
+  /* Filled red buttons keep white text readable in both themes. */
+  --obsidian-dashboard-shell-danger-solid: #dc2626;
+  --obsidian-dashboard-shell-danger-solid-hover: #c81e1e;
+  --obsidian-dashboard-shell-ring: #8b8b8b;
+  --obsidian-dashboard-shell-control-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.06);
+  --obsidian-dashboard-shell-accent-shadow: 0 2px 4px rgb(37 99 235 / 0.24), 0 0 0 1px #1d4ed8, inset 0 4px 6px rgb(255 255 255 / 0.2),
+    inset 0 0 0 1px rgb(255 255 255 / 0.15), inset 0 -8px 14px rgb(0 0 0 / 0.15);
+  /* Translucent so the backdrop blur shows through. */
+  --obsidian-dashboard-shell-menu: rgb(255 255 255 / 0.82);
+  --obsidian-dashboard-shell-menu-highlight: rgb(0 0 0 / 0.06);
+  --obsidian-dashboard-shell-menu-shadow: 0 0 0 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.04), 0 12px 32px -6px rgb(0 0 0 / 0.16);
+}
+
+.dark .obsidian-dashboard-shell,
+.dark .obsidian-dashboard-shell-layer,
+.obsidian-dashboard-shell.dark,
+.obsidian-dashboard-shell-layer.dark {
+  --obsidian-dashboard-shell-background: #161616;
+  --obsidian-dashboard-shell-sidebar: var(--obsidian-dashboard-shell-background);
+  --obsidian-dashboard-shell-panel: var(--obsidian-dashboard-shell-background);
+  --obsidian-dashboard-shell-control: #1e1e1e;
+  --obsidian-dashboard-shell-muted: #2a2a2a;
+  --obsidian-dashboard-shell-muted-hover: #333333;
+  --obsidian-dashboard-shell-border: #232323;
+  --obsidian-dashboard-shell-border-strong: #393939;
+  --obsidian-dashboard-shell-foreground: #f9fbff;
+  --obsidian-dashboard-shell-text-muted: #9a9a9a;
+  --obsidian-dashboard-shell-text-subtle: #808080;
+  --obsidian-dashboard-shell-icon: #f9fbff;
+  --obsidian-dashboard-shell-hover: rgb(255 255 255 / 0.045);
+  --obsidian-dashboard-shell-success: #22c55e;
+  --obsidian-dashboard-shell-warning: #fbbf24;
+  --obsidian-dashboard-shell-danger: #f97373;
+  --obsidian-dashboard-shell-ring: #676767;
+  --obsidian-dashboard-shell-control-shadow: 0 0 0 1px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  --obsidian-dashboard-shell-accent-shadow: 0 4px 4px rgb(42 42 42 / 0.32), 0 0 0 1px #0e0e0e, inset 0 4px 6px rgb(255 255 255 / 0.2),
+    inset 0 0 0 1px rgb(255 255 255 / 0.15), inset 0 -8px 14px rgb(0 0 0 / 0.15);
+  --obsidian-dashboard-shell-menu: rgb(30 30 30 / 0.78);
+  --obsidian-dashboard-shell-menu-highlight: rgb(255 255 255 / 0.07);
+  --obsidian-dashboard-shell-menu-shadow: 0 0 0 1px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    0 16px 36px -8px rgb(0 0 0 / 0.6);
+}
+
+/* A thin thumb that only appears while the pointer or focus is in the scroll area, with no track or arrow buttons. */
+@supports not selector(::-webkit-scrollbar) {
+  .obsidian-dashboard-shell-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+
+  .obsidian-dashboard-shell-scroll:is(:hover, :focus-within) {
+    scrollbar-color: var(--obsidian-dashboard-shell-border-strong) transparent;
+  }
+}
+
+/* Chromium ignores the scrollbar pseudo-elements once scrollbar-width or scrollbar-color is set, so they stay unset here. */
+@supports selector(::-webkit-scrollbar) {
+  .obsidian-dashboard-shell-scroll::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+
+  .obsidian-dashboard-shell-scroll::-webkit-scrollbar-track,
+  .obsidian-dashboard-shell-scroll::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .obsidian-dashboard-shell-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: transparent;
+  }
+
+  .obsidian-dashboard-shell-scroll:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+    background: var(--obsidian-dashboard-shell-border-strong);
+  }
+
+  .obsidian-dashboard-shell-scroll::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+.obsidian-dashboard-shell[data-resizing] {
+  cursor: col-resize;
+  user-select: none;
+}
+/* ObsidianUI, Copyright (c) 2026 ObsidianUI, MIT. See docs/licenses/obsidianui.txt. Adapted for Klangatlas. */
+.obsidian-active-sessions {
+  --obsidian-active-sessions-success: oklch(0.52 0.13 152);
+  --obsidian-active-sessions-warning: oklch(0.52 0.12 65);
+  --obsidian-active-sessions-danger: oklch(0.55 0.2 27);
+  --obsidian-active-sessions-danger-solid: oklch(0.577 0.215 27);
+}
+
+.dark .obsidian-active-sessions {
+  --obsidian-active-sessions-success: oklch(0.76 0.15 152);
+  --obsidian-active-sessions-warning: oklch(0.82 0.13 80);
+  --obsidian-active-sessions-danger: oklch(0.72 0.17 25);
+  --obsidian-active-sessions-danger-solid: oklch(0.6 0.21 27);
+}
+
+.obsidian-active-sessions__ping {
+  animation: obsidian-active-sessions-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.obsidian-active-sessions__pulse {
+  animation: obsidian-active-sessions-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes obsidian-active-sessions-ping {
+  0% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes obsidian-active-sessions-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-active-sessions__ping,
+  .obsidian-active-sessions__pulse {
+    animation: none;
+  }
+}
+/* ObsidianUI, Copyright (c) 2026 ObsidianUI, MIT. See docs/licenses/obsidianui.txt. Adapted for Klangatlas. */
+/* Design tokens: motion, surfaces, data colors and layout sizes. */
+.obsidian-analytics-dashboard {
+  /* Motion (transitions-dev scale + emil-design-eng curves) */
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-slow: 400ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-ui: cubic-bezier(0.2, 0, 0, 1);
+  --digit-ease: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+  /* Light palette. Text, borders and fills are --ad-ink at different strengths. */
+  --ad-ink: 24 24 27;
+  --ad-shadow: 0.28;
+  --ad-stage: #f6f6f7;
+  --ad-window: #eeeef0;
+  --ad-main: #ffffff;
+  --ad-surface: #ffffff;
+  --ad-rail-float: rgb(238 238 240 / 0.97);
+  --ad-composer: rgb(24 24 27 / 0.045);
+  --ad-composer-focus: rgb(24 24 27 / 0.065);
+  --ad-overlay: rgb(255 255 255 / 0.94);
+  --ad-save-bar: rgb(255 255 255 / 0.9);
+
+  --text: rgb(var(--ad-ink) / 0.92);
+  --text-2: rgb(var(--ad-ink) / 0.62);
+  --text-3: rgb(var(--ad-ink) / 0.42);
+  --fill-1: rgb(var(--ad-ink) / 0.055);
+  --fill-2: rgb(var(--ad-ink) / 0.08);
+  --ring: 0 0 0 1px rgb(var(--ad-ink) / 0.075);
+  --ring-strong: 0 0 0 1px rgb(var(--ad-ink) / 0.12);
+
+  /* Overridden at runtime from Settings → Appearance */
+  --accent: #4c9bff;
+
+  /* Data colors, darkened enough to read on white */
+  --orange: #ea6a1c;
+  --purple: #7c5cf0;
+  --green: #16a34a;
+  --add-fg: #16a34a;
+  --add-bg: rgba(22, 163, 74, 0.1);
+  --del-fg: #dc2626;
+  --del-bg: rgba(220, 38, 38, 0.1);
+  --merged: #16a34a;
+  --review: #d97706;
+  --open: #2563eb;
+  --bad: #dc2626;
+  --star: #d99a06;
+
+  /* Layout */
+  --rail-step: 40px;
+  --rail-w-compact: 54px;
+  --rail-w-open: 180px;
+  --details-w: 360px;
+
+  /* Page entrance stagger; shortened once the window has landed */
+  --enter-base: 180ms;
+  --enter-step: 90ms;
+}
+
+/* Dark palette: follows a `dark` class on any ancestor, like the rest of the site. */
+.dark .obsidian-analytics-dashboard,
+.obsidian-analytics-dashboard.dark {
+  color-scheme: dark;
+  --ad-ink: 255 255 255;
+  --ad-shadow: 1;
+  --ad-stage: #0b0b0c;
+  --ad-window: #121213;
+  --ad-main: linear-gradient(100deg, #1b1a17 0%, #181816 48%, #16181b 100%);
+  --ad-surface: #1a1a18;
+  --ad-rail-float: rgba(22, 22, 24, 0.97);
+  --ad-composer: rgba(52, 52, 52, 0.62);
+  --ad-composer-focus: rgba(58, 58, 58, 0.7);
+  --ad-overlay: rgba(14, 20, 32, 0.9);
+  --ad-save-bar: rgba(32, 32, 30, 0.86);
+
+  --orange: #f08a3c;
+  --purple: #9d8df5;
+  --green: #2fd06f;
+  --add-fg: #3ddc7a;
+  --add-bg: rgba(46, 204, 113, 0.12);
+  --del-fg: #f04b4b;
+  --del-bg: rgba(240, 75, 75, 0.12);
+  --merged: #34d27b;
+  --review: #f2b54a;
+  --open: #5aa9ff;
+  --bad: #f07a6a;
+  --star: #f5c451;
+}
+
+
+/* Dashboard Shell, Active Sessions and Analytics Dashboard — native HTML adaptation. */
+body.xv-control-plane.obsidian-analytics-dashboard{display:block;width:auto;height:auto;min-height:100vh;padding:0;overflow:visible;background:#0b0b0c;color:#f1f1f1;font-family:system-ui,-apple-system,sans-serif}
+body.xv-control-plane.obsidian-dashboard-shell{--obsidian-dashboard-shell-background:#101010;--obsidian-dashboard-shell-sidebar:#131313;--obsidian-dashboard-shell-panel:#161616;--obsidian-dashboard-shell-border:#303030;--obsidian-dashboard-shell-accent:#c2d9c4}
+.ou-shell{display:grid;grid-template-columns:205px minmax(0,1fr);align-items:start;gap:16px;min-width:0}
+.ou-workspace{min-width:0}
+.admin-tabs{position:sticky;top:16px;display:grid;justify-items:stretch;gap:4px;padding:12px 8px;border:1px solid #303030;border-radius:14px;background:#131313f7;backdrop-filter:blur(16px);overflow:visible}
+.ou-nav-label{padding:9px 10px 12px;color:#999;font-size:10px;font-weight:600;letter-spacing:.11em}
+.admin-tabs button{display:flex;align-items:center;text-align:left;gap:10px;min-height:42px;width:100%;border-radius:8px!important;padding:10px!important;box-shadow:none!important;font-size:13px;font-weight:500!important}
+.admin-tabs button[aria-pressed=true]{background:#292c29!important;color:#d6e9d8!important;border-color:#414941!important}
+.ou-nav-icon{flex:none}
+body.xv-control-plane .panel{background:#161616eF!important;border-color:#303030!important;border-radius:14px!important;box-shadow:0 1px 0 #ffffff08!important}
+body.xv-control-plane .panel:hover{border-color:#444!important;box-shadow:none!important}
+.stats .panel{padding:17px}
+.admin-live-tools{background:#131313;border-color:#303030}
+body.xv-control-plane button:not(.login-map-pin):not(.pixel-city){border-radius:9px!important}
+body.xv-control-plane .admin-tabs button{border-radius:8px!important}
+body.xv-control-plane .header-actions button,body.xv-control-plane button.primary,body.xv-control-plane form button{box-shadow:var(--obsidian-dashboard-shell-control-shadow)!important}
+.ou-status-pill{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid #454545;border-radius:7px;padding:4px 8px;font-size:11px;background:#242424;color:#bcbcbc}
+.ou-status-pill.active{color:#86dca0;background:#163421;border-color:#29583a}
+.ou-status-pill.revoked{color:#f3a5a5;background:#351c1c;border-color:#663939}
+.ou-status-dot{position:relative;display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.ou-status-dot .obsidian-active-sessions__ping{position:absolute;inset:0;border-radius:50%;background:currentColor}
+.analytics-chart{background:#111;border-color:#303030}
+.chart-bar{background:linear-gradient(180deg,#73aa90,#3b6b55)}.chart-bar.today{background:#c2d9c4}
+.chart-column:hover .chart-bar{filter:brightness(1.25)}
+.analytics-range{border-radius:9px}
+.analytics-numbers strong{font-weight:550;letter-spacing:-.05em}
+@media(max-width:850px){.ou-shell{grid-template-columns:minmax(0,1fr);gap:8px}.admin-tabs{top:0;display:flex;overflow-x:auto;gap:4px;padding:7px;background:#131313f7;z-index:12}.ou-nav-label{display:none}.admin-tabs button{flex:none;width:auto;gap:6px;min-height:40px;padding:8px 10px!important}.ou-nav-icon{width:15px;height:15px}}
+@media(max-width:440px){.stats .panel{padding:10px}.stats strong{font-size:18px}.admin-tabs button{font-size:12px}}
 </style>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
-<body id="top" class="xv-control-plane">
+<body id="top" class="xv-control-plane obsidian-dashboard-shell obsidian-analytics-dashboard obsidian-active-sessions dark">
 <div id="welcomeOverlay" role="status" aria-live="polite"><div class="welcome-content"><span class="welcome-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><span class="welcome-kicker">Klangatlas · Admin Console</span><div id="welcomeTitle" class="welcome-title">Anmeldung erfolgreich</div><div class="welcome-track"></div></div></div>
 <main>
-<header><div class="brandline"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><div><div class="eyebrow">Klangatlas</div><div class="brandname">Verwaltung</div><p id="identity" class="role"></p></div></div><div class="header-actions"><a href="/">Zum Atlas</a><form method="post" action="/admin/logout"><button>Abmelden</button></form></div></header><div class="hero xv-admin-hero"><div class="xv-admin-copy"><p class="eyebrow">KLANGATLAS / VERWALTUNG</p><h1 id="greeting">Verwaltung</h1></div><div class="admin-hero-actions"><button type="button" id="refresh">Aktualisieren</button><details class="qr-disclosure"><summary>QR-Code anzeigen</summary><div class="qr-frame"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM28 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM28 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM27 15h1v1h-1zM28 15h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM28 16h1v1h-1zM4 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM24 17h1v1h-1zM27 17h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM4 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM4 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM28 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM13 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM12 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM21 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM26 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM16 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM25 28h1v1h-1zM28 28h1v1h-1z"/></svg></div><a class="qr-address" href="https://atlas.srjakob.com/">atlas.srjakob.com</a></details></div></div><nav class="admin-tabs" aria-label="Verwaltungsbereiche"><button type="button" data-admin-view="overview" aria-pressed="true" aria-controls="view-overview">Übersicht</button><button type="button" data-admin-view="map" aria-pressed="false" aria-controls="view-map">Login-Karte</button><button type="button" data-admin-view="visitors" aria-pressed="false" aria-controls="view-visitors">Besucher</button><button type="button" data-admin-view="admins" aria-pressed="false" aria-controls="view-admins">Admin-Sitzungen</button><button type="button" id="accountsTab" data-admin-view="accounts" aria-pressed="false" aria-controls="view-accounts" hidden>Admin-Konten</button></nav><div class="admin-live-tools"><label><input id="liveRefresh" type="checkbox"> Automatisch aktualisieren (30 s)</label><small id="lastRefresh" role="status">Noch nicht aktualisiert</small></div><p id="status" role="status"></p><section id="view-overview" class="admin-view" aria-label="Übersicht"><section class="stats" aria-label="Übersicht">
+<header><div class="brandline"><span class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg></span><div><div class="eyebrow">Klangatlas</div><div class="brandname">Verwaltung</div><p id="identity" class="role"></p></div></div><div class="header-actions"><a href="/">Zum Atlas</a><form method="post" action="/admin/logout"><button>Abmelden</button></form></div></header><div class="hero xv-admin-hero"><div class="xv-admin-copy"><p class="eyebrow">KLANGATLAS / VERWALTUNG</p><h1 id="greeting">Verwaltung</h1></div><div class="admin-hero-actions"><button type="button" id="refresh">Aktualisieren</button><details class="qr-disclosure"><summary>QR-Code anzeigen</summary><div class="qr-frame"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="M4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM17 5h1v1h-1zM18 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM7 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM22 7h1v1h-1zM24 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM28 7h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM14 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM20 9h1v1h-1zM22 9h1v1h-1zM28 9h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM27 10h1v1h-1zM28 10h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM10 12h1v1h-1zM13 12h1v1h-1zM14 12h1v1h-1zM15 12h1v1h-1zM18 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM28 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM17 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM21 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM26 13h1v1h-1zM27 13h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM10 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM20 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM28 14h1v1h-1zM4 15h1v1h-1zM6 15h1v1h-1zM8 15h1v1h-1zM9 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM27 15h1v1h-1zM28 15h1v1h-1zM4 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM13 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM23 16h1v1h-1zM28 16h1v1h-1zM4 17h1v1h-1zM7 17h1v1h-1zM8 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM17 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM24 17h1v1h-1zM27 17h1v1h-1zM4 18h1v1h-1zM5 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM15 18h1v1h-1zM16 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM4 19h1v1h-1zM6 19h1v1h-1zM7 19h1v1h-1zM8 19h1v1h-1zM11 19h1v1h-1zM13 19h1v1h-1zM15 19h1v1h-1zM18 19h1v1h-1zM19 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM25 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM4 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM13 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM16 21h1v1h-1zM17 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM26 21h1v1h-1zM27 21h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM10 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM28 22h1v1h-1zM4 23h1v1h-1zM10 23h1v1h-1zM13 23h1v1h-1zM17 23h1v1h-1zM18 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h1v1h-1zM28 23h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM8 24h1v1h-1zM10 24h1v1h-1zM12 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM16 24h1v1h-1zM18 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1zM8 25h1v1h-1zM10 25h1v1h-1zM12 25h1v1h-1zM14 25h1v1h-1zM15 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM27 25h1v1h-1zM28 25h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM10 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM19 26h1v1h-1zM21 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h1v1h-1zM14 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM26 27h1v1h-1zM27 27h1v1h-1zM28 27h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM16 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM25 28h1v1h-1zM28 28h1v1h-1z"/></svg></div><a class="qr-address" href="https://atlas.srjakob.com/">atlas.srjakob.com</a></details></div></div><div class="ou-shell"><nav class="admin-tabs obsidian-dashboard-shell-scroll" aria-label="Verwaltungsbereiche"><span class="ou-nav-label">VERWALTUNG</span><button type="button" data-admin-view="overview" aria-pressed="true" aria-controls="view-overview"><svg class="ou-nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg><span>Übersicht</span></button><button type="button" data-admin-view="map" aria-pressed="false" aria-controls="view-map"><svg class="ou-nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15"/></svg><span>Login-Karte</span></button><button type="button" data-admin-view="visitors" aria-pressed="false" aria-controls="view-visitors"><svg class="ou-nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Besucher</span></button><button type="button" data-admin-view="admins" aria-pressed="false" aria-controls="view-admins"><svg class="ou-nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z M9 12l2 2 4-4"/></svg><span>Admin-Sitzungen</span></button><button type="button" id="accountsTab" data-admin-view="accounts" aria-pressed="false" aria-controls="view-accounts" hidden><svg class="ou-nav-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6 M5 22v-3a7 7 0 0 1 14 0v3 M12 14v5 M9.5 16.5h5"/></svg><span>Admin-Konten</span></button></nav><div class="ou-workspace"><div class="admin-live-tools"><label><input id="liveRefresh" type="checkbox"> Automatisch aktualisieren (30 s)</label><small id="lastRefresh" role="status">Noch nicht aktualisiert</small></div><p id="status" role="status"></p><section id="view-overview" class="admin-view" aria-label="Übersicht"><section class="stats" aria-label="Übersicht">
  <div class="panel"><p>Website</p><strong id="siteState">…</strong></div>
  <div class="panel"><p>Aufrufe heute (UTC)</p><strong id="views">…</strong></div>
  <div class="panel"><p>Gültige Anmeldungen</p><strong id="active">…</strong></div>
@@ -329,7 +622,7 @@ button.primary,form button{background:linear-gradient(150deg,#d5e9d4,#8ebf9e)!im
 <section id="view-visitors" class="admin-view" aria-label="Besucher" hidden><section class="panel"><h2>Besucher-Anmeldungen</h2><p>Letzte 24 Stunden · Angaben zum Gerät beruhen auf dem Browser. IP-Standorte sind ungefähre Netzstandorte, keine GPS-Positionen.</p><div class="admin-filter"><label for="visitorFilter">Anmeldungen suchen</label><input id="visitorFilter" type="search" placeholder="Name, Gerät, IP oder Status"></div><div class="session-tools"><label>Status<select id="visitorState"><option value="all">Alle</option><option value="active">Gültig</option><option value="ended">Beendet</option><option value="revoked">Gesperrt</option></select></label><span id="visitorCount" class="session-count"></span><button type="button" class="danger" id="revokeAllVisitors" hidden disabled>Alle Besucher abmelden</button></div><div class="list"><table class="session-table"><thead><tr><th>Name</th><th>Gerät / Browser</th><th>IP / Standort / Netz</th><th>Anmeldung / Ablauf</th><th>Zugang</th><th>Aktion</th></tr></thead><tbody id="logins"></tbody></table></div><p id="empty" hidden>Keine Besucher-Anmeldungen.</p></section></section>
 <section id="view-admins" class="admin-view" aria-label="Admin-Sitzungen" hidden><section class="panel"><h2>Admin-Sitzungen</h2><p>Aktive und beendete Sitzungen der letzten 24 Stunden.</p><div class="admin-filter"><label for="adminFilter">Sitzungen suchen</label><input id="adminFilter" type="search" placeholder="Kürzel, Gerät, IP oder Status"></div><div class="session-tools"><label>Status<select id="adminState"><option value="all">Alle</option><option value="active">Gültig</option><option value="ended">Beendet</option><option value="revoked">Gesperrt</option></select></label><span id="adminCount" class="session-count"></span></div><div class="list"><table class="session-table"><thead><tr><th>Kürzel</th><th>Gerät / Browser</th><th>IP / Standort / Netz</th><th>Anmeldung / Ablauf</th><th>Zugang</th><th>Aktion</th></tr></thead><tbody id="adminSessions"></tbody></table></div><p id="adminEmpty" hidden>Keine Admin-Sitzungen.</p></section></section>
 <section id="view-accounts" class="admin-view" aria-label="Admin-Konten" hidden><section class="panel" id="usersPanel" hidden><h2>Admin-Zugänge</h2><p>Nur der Hauptadmin kann Zugänge erteilen oder entziehen. Andere Admins können den Atlas und Besucher-Sitzungen verwalten, aber keine weiteren Admins anlegen.</p><form id="addUser" class="user-form"><label>Persönliches Kürzel<input name="alias" placeholder="z. B. lehrkraft" pattern="[A-Za-z0-9][A-Za-z0-9_-]{1,23}" maxlength="24" required></label><label>E-Mail-Adresse<input type="email" name="email" placeholder="name@beispiel.de" maxlength="254" required></label><button class="primary">Zugang erteilen</button></form><div class="list"><table><thead><tr><th>Kürzel</th><th>E-Mail-Adresse</th><th>Rolle</th><th>Aktion</th></tr></thead><tbody id="users"></tbody></table></div></section></section>
-</main>
+</div></div></main>
 <script>
 const $=id=>document.getElementById(id);
 let data;
@@ -361,7 +654,7 @@ function sessionRow(row,isAdmin){
   cell(tr,row.device||'Nicht erfasst');
   cell(tr,row.ip_address,[row.location,row.network]);
   cell(tr,date(row.signed_in),['Bis '+date(row.expires)]);
-  const td=cell(tr,row.revoked?'Gesperrt':row.active?'Gültig':'Beendet');td.className=row.active?'tag':'tag muted';
+  const td=cell(tr,row.revoked?'Gesperrt':row.active?'Gültig':'Beendet');td.className='ou-session-status';const badge=document.createElement('span');badge.className='ou-status-pill '+tr.dataset.sessionState;const dot=document.createElement('i');dot.className='ou-status-dot';dot.setAttribute('aria-hidden','true');if(row.active&&!row.revoked){const ping=document.createElement('i');ping.className='obsidian-active-sessions__ping';dot.append(ping);}const label=document.createTextNode(td.textContent);td.replaceChildren(badge);badge.append(dot,label);
   const actionCell=tr.insertCell();
   if(row.active&&row.session_id) actionCell.appendChild(control('Beenden',b=>{if(confirm('Diese einzelne Anmeldung wirklich beenden?'))action(isAdmin?'revoke-admin-session':'revoke-session',b,{id:row.session_id},self);}));
   return tr;
