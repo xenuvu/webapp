@@ -1,4 +1,4 @@
-await import('../admin-ui/build.mjs');
+await import('../console/build.mjs');
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 const assets = {};
 const types = {html:'text/html; charset=utf-8', css:'text/css', js:'text/javascript', svg:'image/svg+xml', jpg:'image/jpeg', mp3:'audio/mpeg'};
