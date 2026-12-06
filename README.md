@@ -24,7 +24,7 @@ Klangatlas has its own visual identity: an Irish harp symbol, forest-green and w
 
 ## Architecture
 
-The public atlas is built with HTML, CSS and vanilla JavaScript. The administration workspace uses React components compiled into self-hosted JavaScript and CSS. Cloudflare Workers serves both the frontend and the access-control API. Cloudflare D1 stores access codes, session records, administrator accounts and daily page-view totals. Resend handles transactional email.
+The public atlas is built with HTML, CSS and vanilla JavaScript. The administration console is a separate React application under `console/`, built with reusable open-source components, Tailwind CSS and local geographic data. Cloudflare Workers serves both the frontend and the access-control API. Cloudflare D1 stores access codes, session records, administrator accounts and daily page-view totals. Resend handles transactional email.
 
 There is no separate application server. The Node.js build bundles the administration UI locally and packages static assets and HTML templates into a deployable Worker.
 
@@ -35,7 +35,8 @@ There is no separate application server. The Node.js build bundles the administr
 | `worker/access.mjs` | HTTP routing, authentication, sessions and administration |
 | `worker/access.html` | Classroom sign-in |
 | `worker/admin-login.html` | Administrator sign-in |
-| `worker/admin.html` | Administration console |
+| `worker/admin.html` | Administration entry point |
+| `console/` | Administration interface, data access, charts, maps and browser tests |
 | `worker/legal*.html`, `worker/legal-content.mjs` | Public legal information |
 | `worker/build.mjs` | Worker build script |
 | `drizzle/` | D1 schema migrations |
@@ -65,7 +66,7 @@ For a deliberately selected remote environment, apply the migrations before depl
 
 ```sh
 npx wrangler d1 migrations apply klangatlas --remote
-node worker/build.mjs
+npm run build
 npx wrangler deploy
 ```
 
@@ -115,6 +116,17 @@ Report bugs or potential security issues privately to the project maintainer. Do
 ⠘⠿⡻⣝⠮⠃   Developed by
 ```
 
-## UI component credits
+## Administration console
 
-The administration workspace vendors the original MIT-licensed Dashboard Shell, Active Sessions and Number Animation component source. The React runtime and styles are built locally and served by the Worker; no external runtime requests or demo data are used. The public atlas and sign-in pages retain their design. See [MIT license notice](docs/licenses/obsidianui.txt).
+The new console uses the original MIT-licensed Dashboard Shell, Number Animation and command primitives alongside shadcn/ui card, chart, table, form and feedback components. The project-specific application uses the existing authenticated Worker API; it does not depend on the previous administration markup or demo data. The local map uses Natural Earth country boundaries distributed through world-atlas, with approximate login-region markers. Chart values and session tables come from the Worker.
+
+```sh
+npm install
+npm run build
+npx playwright install chromium
+npm run test:ui
+```
+
+Browser tests use synthetic data in an isolated local server, not production credentials or sessions. The public atlas, authentication, and database remain unchanged.
+
+Third-party license notices: [component library](docs/licenses/obsidianui.txt) and [shadcn/ui](docs/licenses/shadcn.txt).
