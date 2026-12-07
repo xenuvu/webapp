@@ -1,28 +1,19 @@
 <!doctype html>
-<html lang="de" data-theme="dark" data-admin data-auth="admin">
+<html lang="de" data-theme="light" data-admin data-auth="admin">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#111219"><title>Admin-Anmeldung · Klangatlas</title>
+  <meta name="theme-color" content="#f6f5f0"><title>Admin-Anmeldung · Klangatlas</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/foundation.css"><link rel="stylesheet" href="/auth.css">
-  <script type="module" src="/code-entry.js"></script><script type="module" src="/scene.js"></script>
+  <link rel="stylesheet" href="/foundation.css"><link rel="stylesheet" href="/ui/utilities.css"><link rel="stylesheet" href="/auth.css">
+  <script type="module" src="/ui/auth.js"></script>
 </head>
 <body class="auth-page">
   <header class="topbar"><div class="shell">
     <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Klangatlas</a><nav class="entry-nav"><a href="/">Zum Atlas</a></nav>
   </div></header>
   <main class="auth-shell shell">
-    <aside class="auth-art" data-scene="auth">
-      <canvas class="scene-pixels" aria-hidden="true"></canvas>
-      <div class="auth-orbit" aria-hidden="true"></div>
-      <div class="auth-art-copy">
-        <p>Zugänge und Sitzungen verwalten</p>
-        <h2>Klangatlas</h2>
-      </div>
-    </aside>
     <div class="auth-panel">
-      <p class="auth-stage">Verwaltung</p>
       <h1>Admin-Anmeldung</h1>
       <p role="status" LOGIN_ERROR>STATUS_MESSAGE</p>
       <section ALIAS_STAGE>
@@ -40,9 +31,9 @@
         <form method="get" action="/admin"><button class="button ghost auth-secondary" type="submit">Kürzel ändern</button></form>
       </section>
       <section VERIFY_STAGE>
-        <p>Gib den sechsstelligen E-Mail-Code ein. Er gilt zehn Minuten.</p>
+        <p id="admin-help">Gib den sechsstelligen E-Mail-Code ein. Er gilt zehn Minuten.</p>
         <form class="auth-form" method="post" action="/admin/verify">
-          <label for="code">E-Mail-Code</label><div data-code-entry><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="32" CODE_ERROR required></div>
+          <label for="code">E-Mail-Code</label><div data-code-entry><input id="code" name="code" aria-describedby="admin-help" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="32" CODE_ERROR required></div>
           <button class="button primary" type="submit">Anmelden<span class="auth-button-arrow" aria-hidden="true">→</span></button>
         </form>
       </section>

@@ -1,74 +1,44 @@
 <!doctype html>
-<html lang="de" data-theme="dark">
+<html lang="de" data-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0d0b"><title>Rechtliche Informationen · Klangatlas</title>
+  <meta name="theme-color" content="#f6f5f0"><title>Rechtliche Informationen · Klangatlas</title>
   <link rel="stylesheet" href="/foundation.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <style>
-    .legal-page {
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      background: radial-gradient(ellipse at 82% 17%, #2c233f80, transparent 48%), #131219;
+    :root[data-theme="light"] {
+      --bg: #f6f5f0;
+      --surface: #fff;
+      --text: #232822;
+      --muted: #565e54;
+      --line: #c9cdc3;
+      --accent: #284534;
+      --focus: #49624b;
     }
+    .legal-page { display: grid; grid-template-rows: auto 1fr auto; }
+    .legal-page .topbar { background: var(--bg); backdrop-filter: none; }
+    .legal-page .topbar a, .legal-page .site-footer a { font-size: .85rem; }
     .legal-shell {
       display: grid;
-      grid-template-columns: minmax(0, 710px) minmax(240px, 1fr);
-      gap: clamp(20px, 6vw, 95px);
+      grid-template-columns: minmax(0, 690px) minmax(0, 1fr);
+      gap: clamp(24px, 7vw, 105px);
       align-items: start;
-      padding-block: clamp(25px, 6vw, 82px);
-    }
-    main {
-      min-width: 0;
-      padding: clamp(21px, 4vw, 48px);
-      container-type: inline-size;
-      border: 1px solid #dcd4fa29;
-      border-radius: 24px;
-      background: #1a1922;
-    }
-    .legal-art {
-      display: grid;
-      position: sticky;
-      top: 24px;
       isolation: isolate;
-      place-items: center;
-      min-height: min(480px, 73svh);
-      overflow: hidden;
-      border: 1px solid #dcd4fa29;
-      border-radius: 24px;
-      background: radial-gradient(ellipse at 55% 40%, #4b3b6b, #1d1929 55%, #15131d 90%);
+      max-width: 1160px;
+      padding-block: clamp(36px, 7vw, 100px);
     }
-    .legal-art::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      opacity: .46;
-      background: radial-gradient(circle, #c0adeb 0 1px, transparent 1.4px) center / 15px 15px;
-      mask-image: radial-gradient(ellipse at center, #000, transparent 72%);
+    main { min-width: 0; container-type: inline-size; }
+    .legal-art { position: sticky; top: 24px; justify-self: end; align-self: start; pointer-events: none; }
+    .legal-art img { display: block; width: min(100%, 300px); height: auto; filter: invert(1); opacity: .14; }
+    @media (max-width: 830px) {
+      .legal-shell { grid-template-columns: minmax(0, 1fr); position: relative; }
+      .legal-art { position: absolute; top: 6px; right: 0; z-index: -1; }
+      .legal-art img { width: 120px; opacity: .08; }
     }
-    .legal-art::after {
-      content: "";
-      position: absolute;
-      z-index: -1;
-      width: 66%;
-      aspect-ratio: 1;
-      border: 1px solid #cbb8fb39;
-      border-radius: 50%;
-      outline: 1px dashed #cbb8fb2c;
-      outline-offset: 20px;
-    }
-    .legal-art img { width: min(100%, 430px); opacity: .86; animation: rise-in .8s var(--ease) both; }
-    @media (max-width: 810px) {
-      .legal-shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-      .legal-art { position: relative; top: auto; min-height: 145px; grid-row: 1; }
-      .legal-art img { width: 175px; }
-      .legal-art::after { width: 122px; }
-    }
-    main h1 { font-size: clamp(25px, 9.3cqi, 64px); overflow-wrap: anywhere; hyphens: auto; line-height: 1; letter-spacing: -.07em; margin-bottom: 25px; }
+    main h1 { font: 400 clamp(29px, 9.1cqi, 65px)/1.06 Georgia, serif; overflow-wrap: anywhere; hyphens: auto; letter-spacing: -.055em; margin-bottom: 25px; }
     main h2 { font-size: 1.35rem; letter-spacing: -.035em; margin-top: 28px; }
     main p, main ul { line-height: 1.7; margin-block: 12px; color: var(--muted); overflow-wrap: anywhere; }
     main .contact { white-space: pre-line; }
-    main a { color: #dacbff; }
+    main a { color: var(--accent); }
     main .notice { border-left: 2px solid #d6aa82; padding-left: 12px; }
   </style>
 </head>

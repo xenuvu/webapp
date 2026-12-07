@@ -1,3 +1,4 @@
+await import("./ui/build.mjs");
 await import('../console/build.mjs');
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 const assets = {};

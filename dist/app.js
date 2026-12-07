@@ -32,6 +32,7 @@ function draw() {
   const [place, audio] = [places[selected], media[selected]];
   const image = byId("map-image");
   image.src = "/" + map + (root.dataset.theme === "dark" ? "-dark" : "") + ".svg";
+  byId("crossing-image").src = root.dataset.theme === "dark" ? "/atlantik-dark.svg" : "/atlantik.svg";
   byId("legend").textContent = legend;
   byId("pins").innerHTML = stops.map(index => {
     const [lon, lat] = places[index].pos;
