@@ -2,7 +2,6 @@
 dist/server/
 dist/manrope.woff2
 dist/admin-ui/
-dist/ui/
 node_modules/
 .wrangler/
 

@@ -1,7 +1,7 @@
 const lifetime = 30 * 60;
 const cookieName = '__Host-atlas';
 const lockedPage = LOCKED_PAGE;
-const publicArtwork = new Set(['/favicon.svg', '/foundation.css', '/materials.css', '/access.css', '/auth.css', '/access-flow.js', '/ui/auth.js', '/ui/utilities.css', '/developer-mark.svg', '/scene.js', '/photos/cobh.jpg', '/manrope.woff2']);
+const publicArtwork = new Set(['/favicon.svg', '/foundation.css', '/materials.css', '/access.css', '/auth.css', '/access-flow.js', '/code-entry.js', '/developer-mark.svg', '/scene.js', '/photos/cobh.jpg', '/manrope.woff2']);
 const headers = {
   'Cache-Control':'private, no-store',
   'X-Content-Type-Options':'nosniff',

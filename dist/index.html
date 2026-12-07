@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de" data-theme="dark" data-material="solid" data-atlas>
+<html lang="de" data-theme="dark" data-material="glass">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,36 +24,35 @@
     <div class="scroll-line" aria-hidden="true"><i></i></div>
   </header>
   <main id="inhalt">
-    <section class="atlas-hero shell">
-      <div class="hero-title">
-        <p class="eyebrow">Irland und Nordamerika</p>
-        <h1>Irland <span>klingt nach.</span></h1>
-        <p class="hero-lead">Vier Orte erzählen, wie Menschen und ihre Musik den Atlantik überquerten.</p>
-        <div class="hero-actions">
-          <a class="button primary" href="#reise">Route entdecken <span aria-hidden="true">↓</span></a>
-          <button type="button" class="button ghost" data-action="share">Atlas teilen</button>
+    <section class="atlas-hero stage-dark" data-scene>
+      <div class="hero-visual" aria-hidden="true">
+        <img src="/photos/cobh.jpg" alt="" fetchpriority="high">
+      </div>
+      <canvas class="scene-pixels" aria-hidden="true"></canvas>
+      <div class="shell hero-content">
+        <div class="hero-title">
+          <p class="eyebrow hero-rise">Ein interaktiver Musik- und Geschichtsatlas</p>
+          <h1 aria-label="Irland klingt nach."><span class="hero-rise">Irland</span><em class="hero-rise">klingt nach.</em></h1>
+          <p class="hero-lead hero-rise">Von Irish Folk bis New York. Vier Orte erzählen, wie Menschen und ihre Musik den Atlantik überquerten.</p>
+          <div class="hero-actions hero-rise">
+            <a class="button primary cta" href="#reise">Route entdecken <span aria-hidden="true">↓</span></a>
+            <button type="button" class="button ghost" data-action="share">Atlas teilen</button>
+          </div>
+        </div>
+        <div class="hero-bottom">
+          <a href="#ueberfahrt" class="scroll-cue"><i aria-hidden="true"></i> Weiter zur Route</a>
+          <span>Irland → Nordamerika</span>
         </div>
       </div>
-      <figure class="hero-figure">
-        <div class="hero-visual" data-scene>
-          <img src="/photos/cobh.jpg" alt="Das ehemalige Bahnhofsgebäude in Cobh, County Cork" fetchpriority="high">
-          <canvas class="scene-pixels" aria-hidden="true"></canvas>
-        </div>
-        <figcaption>Cobh Heritage Centre · <a href="https://commons.wikimedia.org/wiki/File:The_Cobh_Heritage_Centre_(former_Railway_Station)_-_geograph.org.uk_-_5819326.jpg">David Dixon</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a></figcaption>
-      </figure>
     </section>
-    <section class="crossing shell" id="ueberfahrt" aria-labelledby="crossing-title">
-      <div class="crossing-caption">
-        <h2 id="crossing-title">Cobh nach New York</h2>
-        <p>1891–92 überquerte Annie Moore den Atlantik. Sie wurde am 1. Januar 1892 auf Ellis Island registriert.</p>
-        <a href="#karte">Zur interaktiven Karte <span aria-hidden="true">↗</span></a>
-      </div>
-      <div class="crossing-map">
-        <img id="crossing-image" src="/atlantik-dark.svg" alt="" width="1000" height="510" loading="lazy" decoding="async">
-        <svg viewBox="0 0 1000 510" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M870.1 179.5 L701.1 245.2 425.3 343.3 114.5 398.2" pathLength="1"></path>
-          <circle cx="870.1" cy="179.5" r="11"></circle>
-        </svg>
+    <section class="crossing" id="ueberfahrt" aria-labelledby="crossing-title">
+      <div class="crossing-stage">
+        <img class="crossing-photo" src="/photos/ellis.jpg" alt="" loading="lazy" decoding="async">
+        <div class="crossing-caption">
+          <h2 id="crossing-title">Über den Atlantik.</h2>
+          <a class="button ghost" href="#reise">Zu den Stationen <span aria-hidden="true">↓</span></a>
+        </div>
+        <p class="crossing-credit">Ellis Island · <a href="https://commons.wikimedia.org/wiki/File:Main_Building,_Ellis_Island.jpg">David Brossard</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a></p>
       </div>
     </section>
     <div class="shell atlas-content">
@@ -65,7 +64,7 @@
         <div class="route-grid">
           <div class="route-deck" id="route-deck" data-reveal role="region" aria-label="Stations-Slideshow" aria-roledescription="Karussell">
             <div class="deck-window" id="deck-window" role="group" tabindex="0" aria-label="Stationsbild, mit Pfeiltasten wechseln">
-              <div class="embla__viewport"><div class="embla__container" id="deck-images"></div></div>
+              <div id="deck-images"></div>
               <div class="deck-caption"><span id="deck-location"></span><strong id="deck-title"></strong></div>
               <div class="deck-controls">
                 <button type="button" class="button deck-arrow" data-slide="previous" aria-label="Vorherige Station">←</button>

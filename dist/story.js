@@ -1,5 +1,3 @@
-import EmblaCarousel from "./ui/embla.js";
-
 export function createStory(places, media, openStation) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const wide = matchMedia("(min-width: 861px) and (min-height: 640px)");
@@ -9,13 +7,12 @@ export function createStory(places, media, openStation) {
   const progress = document.querySelector(".scroll-line i");
   const hero = document.querySelector(".atlas-hero");
   const crossing = document.querySelector(".crossing");
-  const crossingPath = crossing.querySelector("path");
-  const marker = crossing.querySelector("circle");
-  const crossingLength = crossingPath.getTotalLength();
+  const crossingStage = crossing.querySelector(".crossing-stage");
+  crossing.dataset.flightReady = "";
   const format = number => String(number).padStart(2, "0");
 
   document.querySelector("#deck-images").innerHTML = media.map((item, index) =>
-    `<div class="embla__slide"><img class="deck-frame" src="/${item.img}" alt="" ${index ? 'loading="lazy"' : ''} decoding="async" width="1000" height="750"></div>`
+    `<img class="deck-frame" src="/${item.img}" alt="" ${index ? 'loading="lazy"' : ''} decoding="async" width="1000" height="750">`
   ).join("");
   document.querySelector("#deck-nav").innerHTML = places.map((place, index) =>
     `<button type="button" data-step="${index}">${place.town}</button>`
@@ -29,9 +26,6 @@ export function createStory(places, media, openStation) {
     </article>`
   ).join("");
 
-  const carousel = EmblaCarousel(deck.querySelector(".embla__viewport"), {
-    loop: true, align: "start", duration: motion() ? 25 : 0
-  });
   const steps = [...document.querySelectorAll(".route-step")];
   const frames = [...document.querySelectorAll(".deck-frame")];
   const nav = [...document.querySelectorAll("[data-step]")];
@@ -43,12 +37,12 @@ export function createStory(places, media, openStation) {
   let selected = -1;
   let frame = 0;
   let directed = null;
+  let pointer = null;
   let settleTimer;
 
   function select(index, announce = false) {
     if (selected === index) return;
     selected = index;
-    if (carousel.selectedScrollSnap() !== index) carousel.scrollTo(index, wide.matches || !motion());
     frames.forEach((element, i) => {element.dataset.active = String(i === index);});
     steps.forEach((element, i) => {element.dataset.active = String(i === index);});
     nav.forEach((element, i) => i === index ? element.setAttribute("aria-current", "step") : element.removeAttribute("aria-current"));
@@ -57,7 +51,7 @@ export function createStory(places, media, openStation) {
     count.textContent = format(index+1) + " / " + format(places.length);
     deck.dataset.station = String(index);
     if (announce) status.textContent = places[index].town + ", Station " + (index+1) + " von " + places.length;
-
+    if (motion()) title.animate([{opacity:.25,transform:"translateY(12px)"},{opacity:1,transform:"none"}],{duration:420,easing:"cubic-bezier(.16,1,.3,1)"});
   }
 
   function go(index) {
@@ -78,20 +72,29 @@ export function createStory(places, media, openStation) {
       const rect = hero.getBoundingClientRect();
       if (rect.bottom > 0) {
         const offset = Math.max(0, Math.min(1, -rect.top / rect.height));
-        hero.style.setProperty("--hero-zoom", String(1 + offset * .07));
-      }
-      const area = crossing.getBoundingClientRect();
-      if (area.top < window.innerHeight && area.bottom > 0) {
-        const travel = Math.max(0, Math.min(1, (window.innerHeight * .8 - area.top) / (area.height + window.innerHeight * .42)));
-        const point = crossingPath.getPointAtLength(crossingLength * travel);
-        crossing.style.setProperty("--travel", String(travel));
-        marker.setAttribute("cx", String(point.x));
-        marker.setAttribute("cy", String(point.y));
+        hero.style.setProperty("--scroll-shift", offset * 68 + "px");
+        hero.style.setProperty("--hero-zoom", String(1.04 + offset * .16));
+        hero.style.setProperty("--scroll-fade", String(1 - offset * .65));
       }
     } else {
+      hero.style.removeProperty("--scroll-shift");
       hero.style.removeProperty("--hero-zoom");
+      hero.style.removeProperty("--scroll-fade");
     }
-    if (!wide.matches || !motion()) return;
+    if (motion()) {
+      const area = crossing.getBoundingClientRect();
+      if (area.top < window.innerHeight && area.bottom > 0) {
+        const stage = crossingStage.getBoundingClientRect();
+        const travel = (stage.top - area.top) / Math.max(1, area.height - stage.height);
+        crossing.style.setProperty("--travel", String(Math.max(0, Math.min(1, travel))));
+      }
+    } else {
+      crossing.style.removeProperty("--travel");
+    }
+    if (!wide.matches || !motion()) {
+      deck.style.removeProperty("--deck-zoom");
+      return;
+    }
     if (directed !== null) return;
     const target = window.innerHeight * .52;
     const nearest = steps.reduce((best, step, index) => {
@@ -100,6 +103,8 @@ export function createStory(places, media, openStation) {
       return distance < best.distance ? {index, distance} : best;
     }, {index:0,distance:Infinity});
     select(nearest.index);
+    const travel = Math.min(1, nearest.distance / (window.innerHeight * .28));
+    deck.style.setProperty("--deck-zoom", String(1 + (1 - travel) * .075));
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(update);
@@ -107,12 +112,8 @@ export function createStory(places, media, openStation) {
   window.addEventListener("scroll", schedule, {passive:true});
   window.addEventListener("resize", schedule, {passive:true});
   window.addEventListener("wheel", () => {directed = null;}, {passive:true});
-  function updateMotion() {
-    carousel.reInit({duration: motion() ? 25 : 0});
-    schedule();
-  }
-  reduced.addEventListener("change", updateMotion);
-  new MutationObserver(updateMotion).observe(root,{attributes:true,attributeFilter:["data-motion"]});
+  reduced.addEventListener("change", schedule);
+  new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:["data-motion"]});
   nav.forEach((element, index) => element.addEventListener("click", () => go(index)));
   document.querySelectorAll("[data-slide]").forEach(button => button.addEventListener("click", () =>
     go(selected + (button.dataset.slide === "next" ? 1 : -1))));
@@ -121,9 +122,16 @@ export function createStory(places, media, openStation) {
     event.preventDefault();
     go(selected + (event.key === "ArrowRight" ? 1 : -1));
   });
-  carousel.on("select", api => {
-    const index = api.selectedScrollSnap();
-    if (index !== selected) go(index);
+  deck.addEventListener("pointerdown", event => {
+    if (event.pointerType === "touch" && !event.target.closest("button")) pointer = {id:event.pointerId,x:event.clientX,y:event.clientY};
+  });
+  deck.addEventListener("pointercancel", () => {pointer = null;});
+  deck.addEventListener("pointerup", event => {
+    if (!pointer || pointer.id !== event.pointerId) return;
+    const dx = event.clientX - pointer.x;
+    const dy = event.clientY - pointer.y;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) go(selected + (dx < 0 ? 1 : -1));
+    pointer = null;
   });
   document.querySelectorAll("[data-open-station]").forEach(button => button.addEventListener("click", () =>
     openStation(Number(button.dataset.openStation))));

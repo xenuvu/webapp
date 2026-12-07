@@ -5,6 +5,7 @@ const root = document.documentElement;
 for (const scene of document.querySelectorAll("[data-scene]")) {
   const canvas = scene.querySelector("canvas");
   const ctx = canvas?.getContext("2d");
+  const auth = scene.dataset.scene === "auth";
   let frame = 0;
   let visible = true;
   let pointer = null;
@@ -34,7 +35,7 @@ for (const scene of document.querySelectorAll("[data-scene]")) {
       x += (pointer.x - x) * .28;
       y += (pointer.y - y) * .28;
     }
-    const step = 20;
+    const step = auth ? 14 : 20;
     for (let row = 0; row * step < height; row++) {
       for (let col = 0; col * step < width; col++) {
         const px = col * step + step / 2;
@@ -46,7 +47,7 @@ for (const scene of document.querySelectorAll("[data-scene]")) {
         const push = Math.max(0, 1 - Math.hypot(dx, dy) / 160) ** 2 * force;
         const size = .7 + band * 1.3 + push * 4;
         ctx.globalAlpha = Math.min(.95, band * .3 + (active ? push * .75 : 0));
-        ctx.fillStyle = (col + row * 3) % 8 ? "#c5d6af" : "#f6f1ff";
+        ctx.fillStyle = (col + row * 3) % 8 ? (auth ? "#d7c6ff" : "#c9fc87") : "#f6f1ff";
         ctx.fillRect(px + dx * push * .5, py + dy * push * .5, size, size);
       }
     }
