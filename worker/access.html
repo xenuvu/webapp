@@ -1,26 +1,26 @@
 <!doctype html>
-<html lang="de" data-theme="dark">
+<html lang="de" data-theme="dark" data-material="glass">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080a0f"><title>Klassenzugang · Klangatlas</title>
+  <meta name="theme-color" content="#0b0d0b"><title>Klassenzugang · Klangatlas</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/foundation.css"><link rel="stylesheet" href="/access.css">
   <script type="module" src="/scene.js"></script><script defer src="/access-flow.js"></script>
 </head>
 <body class="entry-body">
   <header class="topbar"><div class="shell">
-    <a class="brand" href="/"><img src="/favicon.svg" width="32" height="32" alt="">Klangatlas</a><nav class="entry-nav"><a href="/admin">Verwaltung</a></nav>
+    <a class="brand" href="/"><span class="disc-mark" aria-hidden="true"></span>Klangatlas</a><nav class="entry-nav"><a href="/admin">Verwaltung</a></nav>
   </div></header>
   <main class="entry-main">
     <aside class="entry-art cinema" data-scene>
       <canvas class="scene-pixels" aria-hidden="true"></canvas>
       <div class="scene-copy">
         <p class="eyebrow hero-rise">Irish Folk · Geschichte · Geografie</p>
-        <h2 class="hero-rise">Von Irland<br>über den Atlantik.</h2>
+        <h2 class="hero-rise">Irland<br><em>klingt nach.</em></h2>
         <p class="hero-rise">Vier Orte erzählen, wie Menschen und ihre Musik den Atlantik überquerten.</p>
       </div>
     </aside>
-    <div class="entry-card">
+    <div class="entry-card hero-rise">
       <p class="eyebrow" id="class-stage">Schritt 1 von 2</p><h1>Klassenzugang</h1>
       <section id="class-start">
         <p>Gib deinen Namen ein. Der Klassencode gilt ab Anforderung 30 Minuten.</p>
@@ -43,6 +43,14 @@
       <noscript>Für die Klassenanmeldung wird JavaScript benötigt.</noscript>
     </div>
   </main>
+  <section class="shell access-intro" aria-labelledby="access-intro-title" data-reveal>
+    <div><p class="eyebrow">Im Atlas</p><h2 id="access-intro-title">Vom Takt zur Route.</h2></div>
+    <div class="intro-grid">
+      <article><span aria-hidden="true">01</span><h3>Stationen erkunden</h3><p>Vier Orte machen die Geschichte der Überfahrt greifbar.</p></article>
+      <article><span aria-hidden="true">02</span><h3>Routen verfolgen</h3><p>Zwei Karten verbinden Irland mit Nordamerika.</p></article>
+      <article><span aria-hidden="true">03</span><h3>Irish Folk hören</h3><p>Hörbeispiele zeigen den Rhythmus von Jig und Reel.</p></article>
+    </div>
+  </section>
   <footer class="site-footer"><div class="shell"><span>Klangatlas</span><nav aria-label="Weitere Informationen"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></nav></div></footer>
 </body>
 </html>

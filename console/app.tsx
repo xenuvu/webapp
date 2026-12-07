@@ -1,10 +1,12 @@
 import {useEffect, useRef, useState} from "react";
 import {createRoot} from "react-dom/client";
 import * as Dialog from "@radix-ui/react-dialog";
+import {Command as CommandMenu} from "cmdk";
 import {AnimatePresence, MotionConfig, motion, useReducedMotion} from "motion/react";
-import {ArrowUpRight, BarChart3, Command, Globe2, LayoutGrid, LogOut, MapPinned, Menu, QrCode, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, UserRoundCog, Users, X} from "lucide-react";
+import {ArrowUpRight, BarChart3, Command, Globe2, LayoutGrid, LogOut, MapPinned, Menu, PanelLeftClose, PanelLeftOpen, QrCode, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, UserRoundCog, Users, X} from "lucide-react";
 import {QRCodeSVG} from "qrcode.react";
 import {type Action, useConsole} from "./data";
+import {StatusCallout} from "./glaze-components";
 import {RegionMap} from "./region-map";
 import {AccessControls, Accounts, Overview, Pill, Preferences, Sessions, SettingSwitch, Traffic} from "./panels";
 import {readPreferences, storePreferences} from "./preferences";
@@ -46,7 +48,6 @@ function App() {
   const {data, loading, updated, error, busy, notice, setNotice, refresh, act} = model;
   const [page,setPage] = useState(prefs.startPage);
   const [overlay,setOverlay] = useState<"search"|"qr"|"invite"|"navigation"|null>(null);
-  const [query,setQuery] = useState("");
   const [confirmation,setConfirmation] = useState<Action | null>(null);
   const systemReduced = useReducedMotion();
   const animate = prefs.motion && !systemReduced;
@@ -56,6 +57,7 @@ function App() {
 
   useEffect(()=>{
     document.documentElement.dataset.consoleAccent=prefs.accent;
+    document.documentElement.dataset.material=prefs.material;
     document.documentElement.dataset.consoleMotion=animate ? "on" : "off";
     storePreferences(prefs);
   },[prefs,animate]);
@@ -73,14 +75,13 @@ function App() {
   function go(id:string) {
     setPage(id);
     setOverlay(null);
-    setQuery("");
     window.scrollTo({top:0,behavior:"instant"});
     requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
   }
   function navigation() {
     return <nav className="nav-list" aria-label="Verwaltung">
       {sections.map(([group,items])=><div key={group}><p>{group}</p>
-        {items.filter(item=>!("owner" in item)||data?.me.owner).map(item=><button type="button" key={item.id} aria-current={current.id===item.id ? "page" : undefined} onClick={()=>go(item.id)}>
+        {items.filter(item=>!("owner" in item)||data?.me.owner).map(item=><button type="button" key={item.id} aria-current={current.id===item.id ? "page" : undefined} aria-label={item.title} title={item.title} onClick={()=>go(item.id)}>
           <item.icon/><span>{item.title}</span></button>)}</div>)}
     </nav>;
   }
@@ -91,25 +92,31 @@ function App() {
     event.currentTarget.style.setProperty("--point-y", event.clientY-rect.top+"px");
   };
   return <MotionConfig reducedMotion={animate ? "user" : "always"}>
-    <div className="console-layout" data-compact={prefs.compact}>
+    <div className="console-layout" data-compact={prefs.compact} data-rail={prefs.rail}>
       <aside className="sidebar">
-        <a className="brand" href="/admin"><img src="/favicon.svg" width="36" height="36" alt=""/><span>Klangatlas<small>Verwaltung</small></span></a>
+        <div className="sidebar-head">
+          <a className="brand" href="/admin" aria-label="Klangatlas Verwaltung"><span className="disc-mark" aria-hidden="true"/><span className="brand-text">Klangatlas{" "}<small>Verwaltung</small></span></a>
+          <button type="button" className="button icon rail-toggle" aria-label={prefs.rail ? "Seitenleiste erweitern" : "Seitenleiste einklappen"}
+            title={prefs.rail ? "Seitenleiste erweitern" : "Seitenleiste einklappen"} onClick={()=>setPrefs({...prefs,rail:!prefs.rail})}>
+            {prefs.rail ? <PanelLeftOpen/> : <PanelLeftClose/>}
+          </button>
+        </div>
         {navigation()}
-        <footer><a className="button ghost" href="/">Zum Atlas <ArrowUpRight/></a><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></footer>
+        <footer><a className="button ghost" href="/" aria-label="Zum Atlas" title="Zum Atlas"><span>Zum Atlas</span><ArrowUpRight/></a><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></footer>
       </aside>
       <div className="workbench">
         <header className="console-header"><div className="console-header-inner">
           <div className="actions"><button type="button" className="button icon mobile-nav" aria-label="Navigation öffnen" onClick={()=>setOverlay("navigation")}><Menu/></button>
             <span className="location">{current.title}</span>
             {data && <Pill active={!data.paused}>{data.paused ? "Pausiert" : "Online"}</Pill>}</div>
-          <div className="actions"><button className="button search-button" aria-label="Befehlssuche öffnen" onClick={()=>{setQuery("");setOverlay("search");}}><Search/><span>Suchen</span><kbd><Command size={12}/>K</kbd></button>
+          <div className="actions"><div className="search-slot"><button className="button search-button" aria-label="Suchen" aria-keyshortcuts="Control+K Meta+K" onClick={()=>setOverlay("search")}><Search/><span>Suchen</span></button><kbd aria-hidden="true"><Command size={12}/>K</kbd></div>
             <form method="post" action="/admin/logout"><button className="button icon" type="submit" aria-label="Abmelden"><LogOut/></button></form></div>
         </div></header>
         <main className="workspace-main">
           <section className="work-hero" data-background={prefs.background} data-pattern={prefs.pattern} data-pointer={prefs.pointer && animate}
             onPointerMove={positionSpotlight} onPointerLeave={event=>{event.currentTarget.style.removeProperty("--point-x");event.currentTarget.style.removeProperty("--point-y");}}>
             <div className="work-hero-content">
-              {current.id==="home" && <p className="eyebrow">Verwaltung</p>}
+              {current.id==="home" && <p className="eyebrow work-live"><i/> Klangatlas Verwaltung</p>}
               <h1 ref={heading} tabIndex={-1}>{current.id==="home"&&data ? "Willkommen, "+data.me.alias : current.title}</h1>
               {data && <p className="work-user">{data.me.owner ? "Hauptadmin" : "Admin"}{updated>0 && " · Aktualisiert "+new Date(updated).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</p>}
             </div>
@@ -120,11 +127,11 @@ function App() {
             </div>
           </section>
           {error && <div role="alert" className="feedback error">{error}<button className="button" onClick={()=>void refresh()}>Erneut versuchen</button></div>}
-          {notice && <div role={notice.error ? "alert" : "status"} className={`feedback ${notice.error ? "error":""}`}>{notice.text}<button className="button icon" aria-label="Meldung schließen" onClick={()=>setNotice(null)}><X/></button></div>}
+          {notice && <StatusCallout error={notice.error} title={notice.text} onDismiss={()=>setNotice(null)}/>}
           {data ? <AnimatePresence mode="wait" initial={false}><motion.div key={current.id} className="workspace-panels"
               initial={animate ? {opacity:0,y:14}:false} animate={{opacity:1,y:0}} exit={{opacity:0,y:animate ? -6 : 0}} transition={{duration:animate ? .23:0}}>
-            {current.id==="home" && <Overview data={data} go={go} animate={animate}/>}
-            {current.id==="analytics" && <Traffic data={data} detailed animate={animate}/>}
+            {current.id==="home" && <Overview data={data} go={go} animate={animate} prefs={prefs}/>}
+            {current.id==="analytics" && <Traffic data={data} detailed animate={animate} initialDays={prefs.chartDays} initialStyle={prefs.chartStyle}/>}
             {current.id==="map" && <RegionMap visitors={data.logins} admins={data.adminSessions}/>}
             {current.id==="visitors" && <Sessions data={data} admin={false} ask={setConfirmation} busy={busy}/>}
             {current.id==="admins" && <Sessions data={data} admin ask={setConfirmation} busy={busy}/>}
@@ -139,11 +146,21 @@ function App() {
 
     {overlay==="navigation" && <Modal title="Verwaltung" close={()=>setOverlay(null)}>{navigation()}</Modal>}
     {overlay==="search" && <Modal title="Befehlssuche" close={()=>setOverlay(null)}>
-      <input type="search" aria-label="Bereich oder Aktion suchen" placeholder="Bereich oder Aktion suchen…" value={query} onChange={event=>setQuery(event.target.value)} />
-      <div className="command-list">{available.filter(item=>item.title.toLowerCase().includes(query.trim().toLowerCase())).map(item=>
-        <button key={item.id} className="button ghost" type="button" onClick={()=>go(item.id)}><item.icon/>{item.title}</button>)}
-        {(!query || "atlas website öffnen".includes(query.trim().toLowerCase())) && <a className="button ghost" href="/"><Globe2/> Atlas öffnen</a>}
-      </div>
+      <CommandMenu label="Bereich oder Aktion suchen" className="command-menu" loop>
+        <CommandMenu.Input autoFocus placeholder="Bereich oder Aktion suchen…"/>
+        <CommandMenu.List>
+          <CommandMenu.Empty>Keine passenden Befehle.</CommandMenu.Empty>
+          <CommandMenu.Group heading="Bereiche">{available.map(item=>
+            <CommandMenu.Item key={item.id} value={item.title} onSelect={()=>go(item.id)}><item.icon/>{item.title}<ArrowUpRight/></CommandMenu.Item>)}</CommandMenu.Group>
+          <CommandMenu.Group heading="Aktionen">
+            <CommandMenu.Item value="Daten aktualisieren" disabled={busy || loading} onSelect={()=>{setOverlay(null);void refresh();}}><RefreshCw/> Daten aktualisieren</CommandMenu.Item>
+            <CommandMenu.Item value="QR-Code Atlas teilen" onSelect={()=>setOverlay("qr")}><QrCode/> QR-Code öffnen</CommandMenu.Item>
+            <CommandMenu.Item value="Live Aktualisierung" onSelect={()=>{setPrefs({...prefs,live:!prefs.live});setOverlay(null);}}><SlidersHorizontal/> Live-Aktualisierung {prefs.live ? "ausschalten":"einschalten"}</CommandMenu.Item>
+            <CommandMenu.Item value="Atlas Website öffnen" onSelect={()=>location.assign("/")}><Globe2/> Atlas öffnen</CommandMenu.Item>
+          </CommandMenu.Group>
+        </CommandMenu.List>
+        <div className="command-hint"><span>↑ ↓ auswählen</span><span>↵ öffnen</span><span>Esc schließen</span></div>
+      </CommandMenu>
     </Modal>}
     {overlay==="qr" && <Modal title="Atlas teilen" description="Scanne den QR-Code oder öffne den Atlas direkt." close={()=>setOverlay(null)}>
       <div className="qr-box" style={{background:prefs.qrInverted ? "black":"white"}}><QRCodeSVG value={publicURL} size={208} level="M" marginSize={4} bgColor={prefs.qrInverted ? "#000":"#fff"} fgColor={prefs.qrInverted ? "#fff":"#000"} title="QR-Code für atlas.srjakob.com"/></div>

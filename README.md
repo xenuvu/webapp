@@ -119,7 +119,7 @@ Report bugs or potential security issues privately to the project maintainer. Do
 
 ## Interface and verification
 
-The atlas uses a cinematic, locally hosted coastal illustration and a pointer-reactive canvas. Its station photographs, maps and music retain their individual credits and licences. The admin interface uses original layouts with [Radix Dialog](https://www.radix-ui.com/primitives/docs/components/dialog), [Lucide](https://lucide.dev/), [Motion](https://motion.dev/docs/react), Recharts and local Natural Earth data. No UI assets or fonts are loaded from third-party networks.
+The atlas uses a locally hosted vinyl illustration and a pointer-reactive canvas. The route uses a scroll-synchronized slideshow with manual controls and reduced-motion support. Its station photographs, maps and music retain their individual credits and licences. The admin interface uses original layouts with [Radix Dialog](https://www.radix-ui.com/primitives/docs/components/dialog), [Lucide](https://lucide.dev/), [Motion](https://motion.dev/docs/react), Recharts, cmdk and local Natural Earth data. Glaze UI material styles, OptionCard and StatusCallout were adapted for the dashboard from commit `23db840`; see [license](docs/licenses/glazeui-LICENSE.txt), [notices](docs/licenses/glazeui-NOTICE.md), and the [Manrope licence](docs/licenses/manrope-OFL.txt). No UI assets or fonts are loaded from third-party networks.
 
 Run the production build and browser suite from the repository root:
 

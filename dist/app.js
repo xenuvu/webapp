@@ -1,5 +1,6 @@
 import {places, media} from "./stations.js";
 import "./scene.js";
+import {createStory} from "./story.js";
 
 const byId = id => document.getElementById(id);
 const root = document.documentElement;
@@ -26,10 +27,6 @@ const regions = {
 };
 const link = (url, label) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
-byId("stations").innerHTML = places.map((place, i) => `<button class="station-card" type="button" data-action="station" data-index="${i}" aria-pressed="false">
-  <span class="shot"><img src="/${media[i].img}" loading="lazy" decoding="async" alt=""></span>
-  <span class="label"><small>${place.area}</small><strong>${place.town}</strong></span></button>`).join("");
-
 function draw() {
   const {map, bounds: [left, bottom, right, top], stops, legend} = regions[region];
   const [place, audio] = [places[selected], media[selected]];
@@ -38,24 +35,22 @@ function draw() {
   byId("legend").textContent = legend;
   byId("pins").innerHTML = stops.map(index => {
     const [lon, lat] = places[index].pos;
-    return `<button class="map-marker" type="button" data-action="marker" data-index="${index}" aria-pressed="${index === selected}" aria-label="${places[index].town}" style="left:${(lon-left)/(right-left)*100}%;top:${(top-lat)/(top-bottom)*100}%">${index+1}</button>`;
+    return `<button class="map-marker" type="button" data-action="marker" data-index="${index}" aria-pressed="${index === selected}" aria-label="${index+1}. ${places[index].town}" style="left:${(lon-left)/(right-left)*100}%;top:${(top-lat)/(top-bottom)*100}%">${index+1}</button>`;
   }).join("");
   byId("station-detail").innerHTML = `<div class="photo"><img src="/${audio.img}" alt="${place.name}"></div><div class="station-info">
     <span class="eyebrow">${place.area}</span><h3>${place.town}</h3><p>${place.short}</p>
     <button class="button primary" type="button" data-action="detail">Station und Hörbeispiel</button></div>`;
-  document.querySelectorAll(".station-card").forEach(button => button.setAttribute("aria-pressed", Number(button.dataset.index) === selected));
   document.querySelectorAll(".segmented button").forEach(button => button.setAttribute("aria-pressed", button.dataset.action === region));
   byId("progress").value = visited.size;
   byId("progress-label").textContent = visited.size + " von 4 besucht";
 }
-function pick(index, scroll) {
+function pick(index) {
   if (!places[index]) return;
   selected = index;
   visited.add(index);
   if (!regions[region].stops.includes(index)) region = region === "ireland" ? "atlantic" : "ireland";
   draw();
-  if (scroll) byId("karte").scrollIntoView();
-  else document.querySelector(`.map-marker[data-index="${index}"]`)?.focus({preventScroll:true});
+  document.querySelector(`.map-marker[data-index="${index}"]`)?.focus({preventScroll:true});
 }
 function show(markup) {
   content.innerHTML = markup;
@@ -93,7 +88,7 @@ function sources() {
     const item = media[index];
     return `<h3>${place.town}</h3><p>${link(place.source,"Gebäude und Geschichte")} · ${link(item.photoSource,item.credit)} · ${link(item.license,"Bildlizenz")}<br>${link(item.musicSource,item.archiveTrack)}</p>`;
   }).join("") + `<h3>Kartografie &amp; Hintergrund</h3><p>${link("https://www.naturalearthdata.com/","Natural Earth (Public Domain)")}. Die eingezeichneten Routen sind vereinfacht.<br>
-    ${link("https://www.met.ie/index.php/climate/climate-of-ireland","Met Éireann")} · ${link("https://www.itma.ie/blog/using-ai-technology-on-michael-colemans-recordings/","ITMA: Michael Coleman")}</p><p>Das Küstenmotiv auf der Startseite ist eine Illustration.</p>`);
+    ${link("https://www.met.ie/index.php/climate/climate-of-ireland","Met Éireann")} · ${link("https://www.itma.ie/blog/using-ai-technology-on-michael-colemans-recordings/","ITMA: Michael Coleman")}</p><p>Das Schallplattenmotiv auf der Startseite ist eine Illustration.</p>`);
 }
 function share() {
   show(`<h2>Atlas teilen</h2><p>Scanne den QR-Code mit der Kamera deines Geräts.</p><img class="qr" src="/klasse.svg" alt="QR-Code für atlas.srjakob.com">
@@ -128,9 +123,16 @@ function preferences() {
 }
 const actions = {detail, task, share, sources, preferences,
   ireland: () => {region = "ireland"; draw();}, atlantic: () => {region = "atlantic"; draw();},
-  station: index => pick(index, true), marker: index => pick(index, false)};
+  marker: pick};
 document.addEventListener("click", event => {
   const button = event.target.closest("button[data-action]");
   if (button) actions[button.dataset.action]?.(Number(button.dataset.index));
 });
 draw();
+
+createStory(places, media, index => {
+  selected = index;
+  if (!regions[region].stops.includes(index)) region = region === "ireland" ? "atlantic" : "ireland";
+  draw();
+  detail();
+});

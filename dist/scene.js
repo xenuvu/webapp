@@ -34,7 +34,7 @@ for (const scene of document.querySelectorAll("[data-scene]")) {
       x += (pointer.x - x) * .28;
       y += (pointer.y - y) * .28;
     }
-    const step = 18;
+    const step = 20;
     for (let row = 0; row * step < height; row++) {
       for (let col = 0; col * step < width; col++) {
         const px = col * step + step / 2;
@@ -46,7 +46,7 @@ for (const scene of document.querySelectorAll("[data-scene]")) {
         const push = Math.max(0, 1 - Math.hypot(dx, dy) / 160) ** 2 * force;
         const size = .7 + band * 1.3 + push * 4;
         ctx.globalAlpha = Math.min(.95, band * .3 + (active ? push * .75 : 0));
-        ctx.fillStyle = (col + row * 3) % 8 ? "#a5d6ff" : "#b1f8d7";
+        ctx.fillStyle = (col + row * 3) % 8 ? "#c9fc87" : "#e4e6d9";
         ctx.fillRect(px + dx * push * .5, py + dy * push * .5, size, size);
       }
     }
@@ -84,7 +84,7 @@ if (!prefersStill.matches && "IntersectionObserver" in window) {
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      if (root.dataset.motion !== "off") entry.target.animate(
+      if (root.dataset.motion !== "off" && !prefersStill.matches) entry.target.animate(
         [{opacity: .45, transform: "translateY(25px)"}, {opacity: 1, transform: "translateY(0)"}],
         {duration: 720, easing: "cubic-bezier(.16, 1, .3, 1)"});
       observer.unobserve(entry.target);

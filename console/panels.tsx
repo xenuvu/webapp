@@ -2,7 +2,8 @@ import {useEffect, useRef, useState} from "react";
 import {Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis} from "recharts";
 import {Activity, ArrowUpRight, ChartNoAxesColumn, Eye, Globe2, KeyRound, MapPinned, ShieldCheck, Users} from "lucide-react";
 import {post, type Action, type Dashboard, type Session} from "./data";
-import {defaults, intervals, type Prefs} from "./preferences";
+import {OptionCard} from "./glaze-components";
+import {defaults, intervals, type Material, type Prefs} from "./preferences";
 
 export const numbers = new Intl.NumberFormat("de-DE");
 const date = new Intl.DateTimeFormat("de-DE", {dateStyle:"short", timeStyle:"short", timeZone:"Europe/Berlin"});
@@ -30,9 +31,9 @@ function exportCSV(rows: ReturnType<typeof series>) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-export function Traffic({data, detailed = false, animate}: {data:Dashboard; detailed?:boolean; animate:boolean}) {
-  const [days, setDays] = useState(detailed ? 30 : 7);
-  const [bars, setBars] = useState(false);
+export function Traffic({data, detailed = false, animate, initialDays = 7, initialStyle = "area"}: {data:Dashboard; detailed?:boolean; animate:boolean; initialDays?:number; initialStyle?:string}) {
+  const [days, setDays] = useState(initialDays);
+  const [bars, setBars] = useState(initialStyle === "bars");
   const rows = series(data, days);
   const Chart = bars ? BarChart : AreaChart;
   return <section className="panel traffic">
@@ -43,7 +44,7 @@ export function Traffic({data, detailed = false, animate}: {data:Dashboard; deta
         <button className="button" disabled={!rows.length} onClick={() => exportCSV(rows)}>CSV exportieren</button></>}
       </div>
     </div>
-    <div className="chart" aria-label="Diagramm: Seitenaufrufe">
+    <div className="chart" role="region" aria-label="Diagramm: Seitenaufrufe">
       {rows.length ? <ResponsiveContainer width="100%" height="100%"><Chart data={rows} margin={{top:12,right:16,left:0,bottom:3}}>
         <defs><linearGradient id="chart-tone" x1="0" x2="0" y1="0" y2="1"><stop offset="2%" stopColor="var(--signal)" stopOpacity=".48"/><stop offset="100%" stopColor="var(--signal)" stopOpacity=".03"/></linearGradient></defs>
         <CartesianGrid stroke="var(--line)" strokeDasharray="3 5" vertical={false}/>
@@ -57,7 +58,7 @@ export function Traffic({data, detailed = false, animate}: {data:Dashboard; deta
     {detailed && rows.length > 0 && <details className="chart-values"><summary>Tageswerte anzeigen</summary><ul>{rows.map(row=><li key={row.day}>{row.day}<strong>{row.views}</strong></li>)}</ul></details>}
   </section>;
 }
-export function Overview({data, go, animate}: {data:Dashboard; go:(page:string)=>void; animate:boolean}) {
+export function Overview({data, go, animate, prefs}: {data:Dashboard; go:(page:string)=>void; animate:boolean; prefs:Prefs}) {
   const metrics = [
     {label:"Aufrufe heute", value:numbers.format(data.views), icon:Eye, tone:"sky"},
     {label:"Aktive Besucher", value:numbers.format(data.logins.filter(row=>row.active).length), icon:Users, tone:"mint"},
@@ -66,20 +67,20 @@ export function Overview({data, go, animate}: {data:Dashboard; go:(page:string)=
   ];
   const recent = [...data.logins,...data.adminSessions].sort((a,b)=>b.signed_in-a.signed_in).slice(0,5);
   return <>
-    <div className="metrics">{metrics.map(({label,value,icon:Icon,tone})=><article className="metric panel" key={label} data-tone={tone}><Icon/><p>{label}</p><strong>{value}</strong></article>)}</div>
-    <div className="overview-grid">
-      <Traffic data={data} animate={animate}/>
-      <section className="panel">
+    {prefs.metrics && <div className="metrics">{metrics.map(({label,value,icon:Icon,tone})=><article className="metric panel" key={label} data-tone={tone}><Icon/><p>{label}</p><strong>{value}</strong></article>)}</div>}
+    <div className="overview-grid" data-recent={prefs.recent}>
+      <Traffic data={data} animate={animate} initialDays={prefs.chartDays} initialStyle={prefs.chartStyle}/>
+      {prefs.recent && <section className="panel activity-panel">
         <div className="panel-head"><div><h2>Letzte Anmeldungen</h2><p>Neueste sichtbare Sitzungen</p></div><Activity className="panel-icon"/></div>
         <ul className="recent">{recent.map(row=><li key={row.session_id}><div><strong>{sessionName(row)}</strong><small>{row.device || "Unbekanntes Gerät"}</small></div><Pill active={!!row.active}>{status(row)}</Pill></li>)}</ul>
         {!recent.length && <p className="empty">Keine Anmeldungen vorhanden.</p>}
-      </section>
+      </section>}
     </div>
-    <div className="quick-grid">
+    {prefs.shortcuts && <div className="quick-grid">
       <button className="panel quick" type="button" onClick={()=>go("settings")}><KeyRound/><span><strong>Website &amp; Zugang</strong><small>Klassencode und Verfügbarkeit</small></span><ArrowUpRight/></button>
       <button className="panel quick" type="button" onClick={()=>go("map")}><MapPinned/><span><strong>Login-Karte</strong><small>Ungefähre Regionen anzeigen</small></span><ArrowUpRight/></button>
       <button className="panel quick" type="button" onClick={()=>go("analytics")}><ChartNoAxesColumn/><span><strong>Analytics</strong><small>Zeitraum und CSV-Export</small></span><ArrowUpRight/></button>
-    </div>
+    </div>}
   </>;
 }
 export function Pill({active,children}) { return <span className="pill" data-active={!!active}>{children}</span>; }
@@ -179,11 +180,22 @@ export function Preferences({value, set}: {value:Prefs; set:(value:Prefs)=>void}
     ["background","Animierter Hintergrund"],["pointer","Mausreaktion"],["motion","Animationen"],
     ["compact","Kompakte Ansicht"],["live","Live-Aktualisierung"],["qrInverted","QR-Code standardmäßig invertieren"]
   ] as const;
-  const colors = [["blue","Blau","#addcff"],["teal","Türkis","#9af4c8"],["violet","Violett","#d9bbff"],["gold","Gold","#ffd28f"]];
+  const colors = [["lime","Limette","#c9fc87"],["blue","Blau","#addcff"],["teal","Türkis","#9af4c8"],["violet","Violett","#d9bbff"],["gold","Gold","#ffd28f"]];
+  const finishes: Array<{id:Material; title:string; description:string}> = [
+    {id:"solid",title:"Matt",description:"Ruhige, deckende Flächen"},
+    {id:"glass",title:"Glas",description:"Getönte Flächen mit Lichtkante"},
+    {id:"frost",title:"Frost",description:"Hellerer, matter Glasschliff"},
+    {id:"aurora",title:"Aurora",description:"Sanft wanderndes Licht"}
+  ];
   return <div className="quick-grid controls-grid">
     <section className="panel"><div className="panel-head"><div><h2>Erscheinungsbild</h2><p>Deine Auswahl gilt in diesem Browser.</p></div></div>
       <div className="panel-body settings">
         <div className="actions" role="group" aria-label="Akzentfarbe">{colors.map(([name,label,color])=><button key={name} className="button" aria-pressed={value.accent===name} onClick={()=>field("accent",name)}><i className="swatch" style={{background:color}}/>{label}</button>)}</div>
+        <fieldset className="material-options">
+          <legend>Oberfläche</legend>
+          {finishes.map(item=><OptionCard key={item.id} name="material" value={item.id} title={item.title} description={item.description}
+            checked={value.material===item.id} onValueChange={next=>field("material",next)}/>)}
+        </fieldset>
         {toggles.slice(0,4).map(([key,label])=><SettingSwitch key={key} label={label} checked={value[key]} disabled={key==="pointer" && (!value.motion || !value.background)} onChange={()=>field(key,!value[key])}/>)}
         <label className="setting"><span>Pixelmuster</span><select value={value.pattern} disabled={!value.background} onChange={event=>field("pattern",event.target.value)}><option value="wave">Welle</option><option value="grid">Raster</option></select></label>
       </div>
@@ -191,8 +203,18 @@ export function Preferences({value, set}: {value:Prefs; set:(value:Prefs)=>void}
     <section className="panel"><div className="panel-head"><div><h2>Arbeitsbereich</h2><p>Lege Startansicht und Aktualisierung fest.</p></div></div>
       <div className="panel-body settings">
         {toggles.slice(4).map(([key,label])=><SettingSwitch key={key} label={label} checked={value[key]} onChange={()=>field(key,!value[key])}/>)}
-        <label className="setting"><span>Startansicht</span><select value={value.startPage} onChange={event=>field("startPage",event.target.value)}><option value="home">Dashboard</option><option value="analytics">Analytics</option><option value="map">Login-Karte</option><option value="settings">Website &amp; Zugang</option></select></label>
+        <label className="setting"><span>Startansicht</span><select value={value.startPage} onChange={event=>field("startPage",event.target.value)}><option value="home">Dashboard</option><option value="analytics">Analytics</option><option value="map">Login-Karte</option><option value="settings">Website &amp; Zugang</option><option value="visitors">Besucher</option><option value="admins">Admin-Sitzungen</option><option value="appearance">Darstellung</option></select></label>
         <label className="setting"><span>Aktualisierungsintervall</span><select value={value.refreshSeconds} onChange={event=>field("refreshSeconds",Number(event.target.value))}>{intervals.map(seconds=><option key={seconds} value={seconds}>{seconds} Sekunden</option>)}</select></label>
+        <SettingSwitch label="Kompakte Seitenleiste" checked={value.rail} onChange={()=>field("rail",!value.rail)}/>
+      </div>
+    </section>
+    <section className="panel dashboard-preferences"><div className="panel-head"><div><h2>Dashboard-Module</h2><p>Bestimme, welche Module beim Öffnen sichtbar sind.</p></div></div>
+      <div className="panel-body settings">
+        <SettingSwitch label="Kennzahlen anzeigen" checked={value.metrics} onChange={()=>field("metrics",!value.metrics)}/>
+        <SettingSwitch label="Letzte Anmeldungen anzeigen" checked={value.recent} onChange={()=>field("recent",!value.recent)}/>
+        <SettingSwitch label="Schnellzugriffe anzeigen" checked={value.shortcuts} onChange={()=>field("shortcuts",!value.shortcuts)}/>
+        <label className="setting"><span>Standardzeitraum</span><select value={value.chartDays} onChange={event=>field("chartDays",Number(event.target.value))}><option value={7}>7 Tage</option><option value={30}>30 Tage</option></select></label>
+        <label className="setting"><span>Standarddiagramm</span><select value={value.chartStyle} onChange={event=>field("chartStyle",event.target.value)}><option value="area">Fläche</option><option value="bars">Balken</option></select></label>
         <button className="button ghost" onClick={()=>set(defaults)}>Darstellung zurücksetzen</button>
       </div>
     </section>
