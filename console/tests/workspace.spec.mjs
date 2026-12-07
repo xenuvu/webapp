@@ -19,7 +19,18 @@ test("owner code display, inverted QR and appearance controls",async({page})=>{
  await expect(page.getByRole("switch",{name:"Invertierter QR-Code"})).toBeChecked();
  await page.getByRole("switch",{name:"Invertierter QR-Code"}).click();
  await expect(page.getByRole("switch",{name:"Invertierter QR-Code"})).not.toBeChecked();
- await page.keyboard.press("Escape");
+ const exitMotion = await page.getByRole("dialog").evaluate(dialog=>new Promise(resolve=>{
+   const timeout = setTimeout(()=>resolve(false),1500);
+   dialog.addEventListener("animationstart",event=>{
+     if (event.target!==dialog || event.animationName!=="panel-out") return;
+     clearTimeout(timeout);
+     resolve(true);
+   });
+   dialog.querySelector('button[aria-label="Schließen"]').click();
+ }));
+ expect(exitMotion).toBe(true);
+ await expect(page.getByRole("dialog")).toBeHidden();
+ await expect(page.getByRole("button",{name:"QR-Code",exact:true})).toBeFocused();
  await navigate(page,"Darstellung");
  await page.getByRole("button",{name:"Türkis",exact:true}).click();
  await expect(page.locator("html")).toHaveAttribute("data-console-accent","teal");

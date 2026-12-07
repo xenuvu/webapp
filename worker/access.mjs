@@ -1,7 +1,7 @@
 const lifetime = 30 * 60;
 const cookieName = '__Host-atlas';
 const lockedPage = LOCKED_PAGE;
-const publicArtwork = new Set(['/favicon.svg', '/foundation.css', '/materials.css', '/access.css', '/access-flow.js', '/scene.js', '/photos/cobh.jpg', '/manrope.woff2']);
+const publicArtwork = new Set(['/favicon.svg', '/foundation.css', '/materials.css', '/access.css', '/auth.css', '/access-flow.js', '/code-entry.js', '/developer-mark.svg', '/scene.js', '/photos/cobh.jpg', '/manrope.woff2']);
 const headers = {
   'Cache-Control':'private, no-store',
   'X-Content-Type-Options':'nosniff',
@@ -79,6 +79,8 @@ function setCookie(name, token, age) {
 }
 function loginPage(request, message = '', status = 200, stage = 'alias', alias = '', nonce = '') {
   const page = ADMIN_LOGIN.replace('STATUS_MESSAGE',()=>escapeLegal(message))
+    .replace('LOGIN_ERROR',status>=400?'data-error':'')
+    .replace('CODE_ERROR',stage==='verify'&&status===403?'aria-invalid="true"':'')
     .replace('ALIAS_STAGE',stage==='alias'?'':'hidden')
     .replace('SEND_STAGE',stage==='send'?'':'hidden')
     .replace('VERIFY_STAGE',stage==='verify'?'':'hidden')

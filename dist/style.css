@@ -35,6 +35,84 @@ html { scroll-behavior: smooth; scroll-padding-top: 85px; }
 .scroll-cue i { display:block; width:11px; height:17px; border:1px solid #9fa994; border-radius:8px; position:relative; }
 .scroll-cue i::before { content:""; background:#c9fc87; width:2px; height:5px; border-radius:4px; position:absolute; top:3px; left:3.5px; animation:cue 1.65s ease infinite; }
 @keyframes cue { 45% { opacity:1 } 80%,100% { opacity:0; transform:translateY(5px) } }
+.crossing {
+  --crossing-size: clamp(340px, 71svh, 650px);
+  position: relative;
+  color: #f2f6ef;
+  background: #101914;
+}
+.crossing[data-flight-ready] { min-height: calc(var(--crossing-size) + 77svh); }
+.crossing-stage {
+  position: sticky;
+  top: 62px;
+  min-height: var(--crossing-size);
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  overflow: hidden;
+  contain: paint;
+  background:
+    radial-gradient(ellipse at 50% 49%, #789d856e 0%, #3454474d 24%, transparent 57%),
+    linear-gradient(160deg, #0d1616, #182820 50%, #0c1513);
+}
+.crossing-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background: radial-gradient(circle, #c8edbf 0 1px, transparent 1.5px) center / 21px 21px;
+  opacity: .42;
+  mask-image: radial-gradient(ellipse at center, #000, transparent 75%);
+  transform: scale(calc(1 + .6 * var(--travel, .16)));
+}
+.crossing-depth {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  perspective: 630px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.crossing-depth i {
+  --z: calc(var(--depth) + 1480 * var(--travel, .16));
+  position: absolute;
+  width: min(65%, 800px);
+  height: 66%;
+  border: clamp(2px, .34vw, 5px) dotted #d5f8bf;
+  border-radius: 22% / 34%;
+  box-shadow: inset 0 0 42px #aceba21b, 0 0 28px #bde8a52a;
+  transform: translateZ(calc(var(--z) * 1px));
+  opacity: min(.63, calc((520 - var(--z)) * .004), calc((var(--z) + 1400) * .001));
+}
+.crossing-depth i:nth-child(1) { --depth: 80; }
+.crossing-depth i:nth-child(2) { --depth: -250; }
+.crossing-depth i:nth-child(3) { --depth: -580; }
+.crossing-depth i:nth-child(4) { --depth: -910; }
+.crossing-depth i:nth-child(5) { --depth: -1240; }
+.crossing-caption { display: grid; justify-items: center; gap: 20px; position: relative; margin-inline: 16px; text-align: center; }
+.crossing-caption h2 {
+  font-size: clamp(44px, 9.5vw, 144px);
+  line-height: .87;
+  letter-spacing: -.083em;
+  text-shadow: 0 8px 36px #07110ae0;
+  translate: 0 calc(-28px * var(--travel, 0));
+  opacity: clamp(.52, calc(1.5 - var(--travel, 0)), 1);
+}
+.crossing-caption .button { border-color: #e6f4dd6b; background: #14251fe0; color: #f5f8ef; }
+.crossing-caption .button:hover { background: #2e4639; }
+@media (max-width: 720px) {
+  .crossing { --crossing-size: clamp(310px, 62svh, 450px); }
+  .crossing[data-flight-ready] { min-height: calc(var(--crossing-size) + 55svh); }
+  .crossing-stage { top: 86px; }
+  .crossing-depth i { width: 75%; }
+}
+:root[data-motion="off"] .crossing[data-flight-ready] { min-height: 0; }
+:root[data-motion="off"] .crossing-stage { position: relative; }
+@media (prefers-reduced-motion: reduce) {
+  .crossing[data-flight-ready] { min-height: 0; }
+  .crossing-stage { position: relative; }
+}
 .atlas-content { display:grid; gap:clamp(77px,11vw,155px); padding-block:clamp(56px,8vw,112px); }
 [data-reveal][data-revealed] > :not(.visually-hidden) {
   animation: chapter-in .65s var(--ease) backwards;
@@ -103,6 +181,15 @@ progress::-moz-progress-bar { background:var(--mint); }
 dialog { width: min(680px, calc(100vw - 28px)); max-height: 88dvh; padding: 0; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); }
 dialog::backdrop { background: #030811b7; backdrop-filter: blur(7px); }
 dialog[open] { animation: rise-in .43s var(--ease) both; }
+dialog[open]::backdrop { animation: atlas-veil-in .25s ease both; }
+dialog[data-closing] { animation: atlas-dialog-out .19s ease-in both; pointer-events: none; }
+dialog[data-closing]::backdrop { animation: atlas-veil-in .19s ease-in reverse both; }
+@keyframes atlas-veil-in { from { opacity: 0; } }
+@keyframes atlas-dialog-out { to { opacity: 0; transform: translateY(11px) scale(.98); } }
+.segmented button, .deck-nav button { transition: color .18s, background-color .18s, border-color .22s, scale .2s var(--ease); }
+.segmented button:hover, .deck-nav button:hover { color: var(--text); background: color-mix(in srgb, var(--raised) 70%, transparent); }
+.segmented button:active, .deck-nav button:active { scale: .96; }
+
 .dialog-close { display: flex; justify-content: end; padding: 12px 14px 0; }
 .dialog-close button { font-size: 1.4rem; width: 44px; padding: 5px; }
 #dialog-content { display: grid; align-content: start; gap: 14px; padding: 0 clamp(18px, 4vw, 35px) 28px; }

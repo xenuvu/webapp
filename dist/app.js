@@ -57,7 +57,34 @@ function show(markup) {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
 }
-dialog.addEventListener("close", () => content.replaceChildren());
+async function closeDialog() {
+  if (!dialog.open || dialog.hasAttribute("data-closing")) return;
+  if (root.dataset.motion !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    dialog.dataset.closing = "";
+    content.querySelector("audio")?.pause();
+    const exit = dialog.getAnimations().find(animation => animation.animationName === "atlas-dialog-out");
+    if (exit) await exit.finished.catch(() => {});
+  }
+  dialog.close();
+  dialog.removeAttribute("data-closing");
+}
+dialog.querySelector(".dialog-close button").addEventListener("click", closeDialog);
+dialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  void closeDialog();
+});
+let pressedBackdrop = false;
+function onBackdrop(event) {
+  const box = dialog.getBoundingClientRect();
+  return event.target === dialog && (event.clientX < box.left || event.clientX > box.right ||
+    event.clientY < box.top || event.clientY > box.bottom);
+}
+dialog.addEventListener("pointerdown", event => { pressedBackdrop = onBackdrop(event); });
+dialog.addEventListener("click", event => {
+  if (pressedBackdrop && onBackdrop(event)) void closeDialog();
+  pressedBackdrop = false;
+});
+dialog.addEventListener("close", () => { if (!dialog.open) content.replaceChildren(); });
 
 function detail() {
   const place = places[selected], audio = media[selected];

@@ -1,3 +1,6 @@
+import "./scene.js";
+import {normalizeCode} from "./code-entry.js";
+
 const start = document.querySelector("#class-start");
 const verify = document.querySelector("#class-verify");
 const status = document.querySelector("#access-status");
@@ -18,6 +21,7 @@ function changeStage(hasCode, message = "") {
   }
   (hasCode ? code : startName).focus();
   status.textContent = message;
+  status.removeAttribute("data-error");
 }
 document.querySelector("#already-code").addEventListener("click", () => {
   if (!working && startName.reportValidity()) changeStage(true);
@@ -25,7 +29,11 @@ document.querySelector("#already-code").addEventListener("click", () => {
 document.querySelector("#change-name").addEventListener("click", () => {
   if (!working) changeStage(false);
 });
-code.addEventListener("input", () => code.removeAttribute("aria-invalid"));
+code.addEventListener("input", () => {
+  if (!status.hasAttribute("data-error")) return;
+  status.textContent = "";
+  status.removeAttribute("data-error");
+});
 
 for (const form of forms) {
   form.addEventListener("submit", async event => {
@@ -34,9 +42,10 @@ for (const form of forms) {
     const body = new URLSearchParams(new FormData(form));
     const checking = form === forms[1];
     if (checking) {
-      const pin = code.value.normalize("NFKC").replace(/[\s\u200B-\u200D\uFEFF-]/g, "");
+      const pin = normalizeCode(code.value);
       if (!/^\d{6}$/.test(pin)) {
         code.setAttribute("aria-invalid", "true");
+        status.dataset.error = "";
         status.textContent = "Bitte gib den sechsstelligen Klassencode ein.";
         code.focus();
         return;
@@ -46,6 +55,8 @@ for (const form of forms) {
     working = true;
     const submit = form.querySelector("[type=submit]");
     submit.disabled = true;
+    form.setAttribute("aria-busy", "true");
+    status.removeAttribute("data-error");
     status.textContent = checking ? "Code wird geprüft …" : "Anfrage wird gesendet …";
     try {
       const result = await fetch(form.action, {method:"POST", body, credentials:"same-origin", cache:"no-store"});
@@ -53,12 +64,15 @@ for (const form of forms) {
       if (result.ok && checking && payload.open) location.replace("/");
       else if (result.ok && !checking) changeStage(true, payload.message);
       else {
+        status.dataset.error = "";
         status.textContent = payload.message || "Die Anfrage konnte nicht abgeschlossen werden.";
         if (checking && result.status === 403) code.setAttribute("aria-invalid", "true");
       }
     } catch {
+      status.dataset.error = "";
       status.textContent = "Die Verbindung ist fehlgeschlagen. Bitte versuche es erneut.";
     } finally {
+      form.removeAttribute("aria-busy");
       submit.disabled = false;
       working = false;
     }

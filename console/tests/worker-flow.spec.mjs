@@ -81,10 +81,17 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await page.getByRole("button",{name:"Code anfordern"}).click();
     await expect(page.getByLabel("Klassencode",{exact:true})).toBeVisible();
     expect(fixture.sent[0].to).toEqual(["classes@example.invalid"]);
-    await page.getByLabel("Klassencode",{exact:true}).fill(fixture.sent[0].text.match(/\b\d{6}\b/)[0]);
+    const classCode = fixture.sent[0].text.match(/\b\d{6}\b/)[0];
+    const classInput = page.getByLabel("Klassencode",{exact:true});
+    await classInput.fill(classCode.slice(0, 3) + " - " + classCode.slice(3));
+    await expect(classInput).toHaveValue(classCode);
+    await expect(page.locator(".code-slot[data-filled]")).toHaveCount(6);
     await page.getByRole("button",{name:"Atlas öffnen"}).click();
     await expect(page.getByRole("heading",{name:"Irland klingt nach."})).toBeVisible();
     await page.emulateMedia({reducedMotion:"no-preference"});
+    const crossing = page.locator("#ueberfahrt");
+    await crossing.evaluate(element=>window.scrollTo({top:element.offsetTop+240,behavior:"instant"}));
+    await expect.poll(()=>crossing.evaluate(element=>Number(element.style.getPropertyValue("--travel")))).toBeGreaterThan(.2);
     await page.locator("#station-3").evaluate(element=>element.scrollIntoView({block:"center",behavior:"instant"}));
     await expect(page.locator("#deck-window")).toHaveAttribute("data-station","2");
     await expect.poll(()=>page.locator(".deck-frame[data-active=true]").evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
@@ -93,7 +100,12 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await expect(page.locator("#deck-window")).toHaveAttribute("data-station","3");
     await page.locator("#station-4").getByRole("button",{name:"Station öffnen"}).click();
     await expect(page.locator("audio")).toHaveAttribute("src","/audio/reel.mp3");
-    await page.getByRole("button",{name:"Schließen",exact:true}).click();
+    const closeButton = page.getByRole("button",{name:"Schließen",exact:true});
+    expect(await closeButton.evaluate(element=>{
+      element.click();
+      return element.closest("dialog").hasAttribute("data-closing");
+    })).toBe(true);
+    await expect(page.getByRole("dialog")).toBeHidden();
     await page.getByRole("button",{name:"Suchaufgabe",exact:true}).click();
     await page.getByLabel("Abfahrt").selectOption("Cobh");
     await page.getByLabel("Ankunft").selectOption("Ellis Island");
@@ -131,7 +143,12 @@ test("production Worker layout, admin email OTP and session invalidation", async
     await page.getByRole("button",{name:"Code anfordern"}).click();
     await expect(page.getByLabel("E-Mail-Code")).toBeVisible();
     expect(fixture.sent[0].to).toEqual(["owner@example.invalid"]);
-    await page.getByLabel("E-Mail-Code").fill(fixture.sent[0].text.match(/\b\d{6}\b/)[0]);
+    const adminCode = fixture.sent[0].text.match(/\b\d{6}\b/)[0];
+    const adminInput = page.getByLabel("E-Mail-Code");
+    await adminInput.pressSequentially(adminCode.slice(0, 3));
+    await expect(page.locator(".code-slot[data-filled]")).toHaveCount(3);
+    await expect(page.locator(".code-slot").nth(3)).toHaveAttribute("data-current", "");
+    await adminInput.pressSequentially(adminCode.slice(3));
     await page.getByRole("button",{name:"Anmelden",exact:true}).click();
     await expect(page.getByRole("heading",{name:"Willkommen, admin"})).toBeVisible();
     await page.getByRole("button",{name:"Navigation öffnen"}).click();
@@ -147,5 +164,9 @@ test("production Worker layout, admin email OTP and session invalidation", async
     await page.getByRole("button",{name:"Abmelden",exact:true}).click();
     await expect(page.getByRole("heading",{name:"Admin-Anmeldung"})).toBeVisible();
     expect((await page.request.get(fixture.url+"/admin/data")).status()).toBe(403);
+    await page.goto(fixture.url+"/datenschutz");
+    await expect(page.getByRole("link",{name:"Xenuvu auf GitHub"})).toHaveAttribute("href","https://github.com/xenuvu");
+    await expect.poll(()=>page.locator(".legal-art img").evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
   } finally { await fixture.stop(); }
 });

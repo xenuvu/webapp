@@ -6,6 +6,9 @@ export function createStory(places, media, openStation) {
   const deck = document.querySelector("#deck-window");
   const progress = document.querySelector(".scroll-line i");
   const hero = document.querySelector(".atlas-hero");
+  const crossing = document.querySelector(".crossing");
+  const crossingStage = crossing.querySelector(".crossing-stage");
+  crossing.dataset.flightReady = "";
   const format = number => String(number).padStart(2, "0");
 
   document.querySelector("#deck-images").innerHTML = media.map((item, index) =>
@@ -77,6 +80,16 @@ export function createStory(places, media, openStation) {
       hero.style.removeProperty("--scroll-shift");
       hero.style.removeProperty("--hero-zoom");
       hero.style.removeProperty("--scroll-fade");
+    }
+    if (motion()) {
+      const area = crossing.getBoundingClientRect();
+      if (area.top < window.innerHeight && area.bottom > 0) {
+        const stage = crossingStage.getBoundingClientRect();
+        const travel = (stage.top - area.top) / Math.max(1, area.height - stage.height);
+        crossing.style.setProperty("--travel", String(Math.max(0, Math.min(1, travel))));
+      }
+    } else {
+      crossing.style.removeProperty("--travel");
     }
     if (!wide.matches || !motion()) {
       deck.style.removeProperty("--deck-zoom");
