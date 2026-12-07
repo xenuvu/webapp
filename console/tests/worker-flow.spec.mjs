@@ -83,9 +83,13 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     expect(fixture.sent[0].to).toEqual(["classes@example.invalid"]);
     const classCode = fixture.sent[0].text.match(/\b\d{6}\b/)[0];
     const classInput = page.getByLabel("Klassencode",{exact:true});
-    await classInput.fill(classCode.slice(0, 3) + " - " + classCode.slice(3));
+    await classInput.evaluate((input, value)=>{
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", value);
+      input.dispatchEvent(new ClipboardEvent("paste", {clipboardData,bubbles:true,cancelable:true}));
+    },classCode.slice(0, 3) + " - " + classCode.slice(3));
     await expect(classInput).toHaveValue(classCode);
-    await expect(page.locator(".code-slot[data-filled]")).toHaveCount(6);
+    await expect(page.locator('[data-slot="input-otp-slot"]')).toHaveText([...classCode]);
     await page.getByRole("button",{name:"Atlas öffnen"}).click();
     await expect(page.getByRole("heading",{name:"Irland klingt nach."})).toBeVisible();
     await page.emulateMedia({reducedMotion:"no-preference"});
@@ -146,8 +150,8 @@ test("production Worker layout, admin email OTP and session invalidation", async
     const adminCode = fixture.sent[0].text.match(/\b\d{6}\b/)[0];
     const adminInput = page.getByLabel("E-Mail-Code");
     await adminInput.pressSequentially(adminCode.slice(0, 3));
-    await expect(page.locator(".code-slot[data-filled]")).toHaveCount(3);
-    await expect(page.locator(".code-slot").nth(3)).toHaveAttribute("data-current", "");
+    await expect(page.locator('[data-slot="input-otp-slot"]')).toHaveText([...adminCode.slice(0, 3), "", "", ""]);
+    await expect(page.locator('[data-slot="input-otp-slot"]').nth(3)).toHaveAttribute("data-active", "true");
     await adminInput.pressSequentially(adminCode.slice(3));
     await page.getByRole("button",{name:"Anmelden",exact:true}).click();
     await expect(page.getByRole("heading",{name:"Willkommen, admin"})).toBeVisible();

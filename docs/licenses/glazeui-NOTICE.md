@@ -77,3 +77,13 @@ packages include their license texts. The Button's finish was informed by Cloudf
 published button patterns; it does not include the Kumo runtime package.
 
 The palette data is generated from Tailwind CSS color tokens (MIT), converted from OKLCH to rounded/clipped sRGB hex. Tailwind CSS copyright (c) Tailwind Labs, Inc. The installed tailwindcss package contains its MIT license.
+
+## Klangatlas integration
+
+The source under `ui/glaze/` comes from [Glaze UI at commit 23db840](https://github.com/sumitttt4/Glazeui/tree/23db840b3358fab8b54168436fc859560c19d7f1).
+Klangatlas adapted imports for its file layout, translated the callout dismissal label, and namespaces
+overlapping theme variables in the CSS build. Page layouts, component placement, and account data
+are specific to Klangatlas. See [Glaze UI license](glazeui-LICENSE.txt).
+
+Additional bundled dependencies are [Base UI](base-ui.txt), [class-variance-authority](class-variance-authority.txt),
+[cn](cn.txt), [input-otp](input-otp.txt), and [Tailwind CSS](tailwindcss.txt).

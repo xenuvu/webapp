@@ -1,11 +1,11 @@
 import "./scene.js";
-import {normalizeCode} from "./code-entry.js";
+import {normalizeCode, resetCode} from "./glaze-auth.js";
 
 const start = document.querySelector("#class-start");
 const verify = document.querySelector("#class-verify");
 const status = document.querySelector("#access-status");
 const startName = start.querySelector("[name=name]");
-const code = verify.querySelector("[name=code]");
+const codeInput = () => verify.querySelector("[name=code]");
 const step = document.querySelector("#class-stage");
 const forms = [start.querySelector("form"), verify.querySelector("form")];
 let working = false;
@@ -16,10 +16,9 @@ function changeStage(hasCode, message = "") {
   step.textContent = hasCode ? "Schritt 2 von 2" : "Schritt 1 von 2";
   if (hasCode) {
     verify.querySelector("[name=name]").value = startName.value.trim();
-    code.value = "";
-    code.removeAttribute("aria-invalid");
+    resetCode();
   }
-  (hasCode ? code : startName).focus();
+  (hasCode ? codeInput() : startName).focus();
   status.textContent = message;
   status.removeAttribute("data-error");
 }
@@ -29,7 +28,7 @@ document.querySelector("#already-code").addEventListener("click", () => {
 document.querySelector("#change-name").addEventListener("click", () => {
   if (!working) changeStage(false);
 });
-code.addEventListener("input", () => {
+verify.addEventListener("input", () => {
   if (!status.hasAttribute("data-error")) return;
   status.textContent = "";
   status.removeAttribute("data-error");
@@ -41,6 +40,7 @@ for (const form of forms) {
     if (working) return;
     const body = new URLSearchParams(new FormData(form));
     const checking = form === forms[1];
+    const code = codeInput();
     if (checking) {
       const pin = normalizeCode(code.value);
       if (!/^\d{6}$/.test(pin)) {

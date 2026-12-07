@@ -75,11 +75,18 @@ test("pixel settings and startup preferences survive reload", async ({page}) => 
 
 test("command menu runs keyboard actions and dashboard modules persist", async ({page}) => {
   const {errors} = await setup(page);
+  await expect(page.locator('[data-slot="avatar-fallback"]')).toHaveText("TE");
+  const materials = page.getByRole("radiogroup",{name:"Oberfläche der Verwaltung"});
+  await materials.getByRole("radio",{name:"Normal",exact:true}).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(materials.getByRole("radio",{name:"Glass",exact:true})).toBeChecked();
+  await expect(page.locator("html")).toHaveAttribute("data-material","glass");
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox",{name:"Bereich oder Aktion suchen"}).fill("darstellung");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading",{name:"Dashboard-Module"})).toBeVisible();
-  await page.getByRole("radio",{name:/Aurora/}).check();
+  await page.getByRole("group",{name:"Oberfläche",exact:true}).getByRole("radio",{name:/Aurora/}).check();
   await expect(page.locator("html")).toHaveAttribute("data-material","aurora");
   await page.getByRole("switch",{name:"Kennzahlen anzeigen"}).click();
   await page.getByRole("switch",{name:"Letzte Anmeldungen anzeigen"}).click();

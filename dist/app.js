@@ -28,6 +28,7 @@ const regions = {
 const link = (url, label) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
 
 function draw() {
+  root.classList.toggle("dark", root.dataset.theme === "dark");
   const {map, bounds: [left, bottom, right, top], stops, legend} = regions[region];
   const [place, audio] = [places[selected], media[selected]];
   const image = byId("map-image");

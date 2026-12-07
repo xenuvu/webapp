@@ -6,7 +6,12 @@ import {AnimatePresence, MotionConfig, motion, useReducedMotion} from "motion/re
 import {ArrowUpRight, BarChart3, Command, Globe2, LayoutGrid, LogOut, MapPinned, Menu, PanelLeftClose, PanelLeftOpen, QrCode, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, UserRoundCog, Users, X} from "lucide-react";
 import {QRCodeSVG} from "qrcode.react";
 import {type Action, useConsole} from "./data";
-import {StatusCallout} from "./glaze-components";
+import {Avatar, AvatarFallback} from "../ui/glaze/avatar";
+import {Button} from "../ui/glaze/button";
+import {Input} from "../ui/glaze/input";
+import {Kbd} from "../ui/glaze/kbd";
+import {MaterialPicker} from "../ui/glaze/material-picker";
+import {StatusCallout} from "../ui/glaze/status-callout";
 import {RegionMap} from "./region-map";
 import {AccessControls, Accounts, Overview, Pill, Preferences, Sessions, SettingSwitch, Traffic} from "./panels";
 import {readPreferences, storePreferences} from "./preferences";
@@ -54,7 +59,7 @@ function Modal({open, title, description, close, afterClose, navigation, childre
         if (document.querySelector('.dialog-body[data-state="open"]') || afterClose?.()) return;
         if (priorFocus.current instanceof HTMLElement && document.contains(priorFocus.current)) priorFocus.current.focus();
       }}>
-      <div className="modal-head"><Dialog.Title>{title}</Dialog.Title><Dialog.Close asChild><button type="button" className="button icon" aria-label="Schließen"><X/></button></Dialog.Close></div>
+      <div className="modal-head"><Dialog.Title>{title}</Dialog.Title><Dialog.Close asChild><Button variant="ghost" size="icon" aria-label="Schließen"><X/></Button></Dialog.Close></div>
       <Dialog.Description className={description ? "modal-description" : "sr-only"}>{description || title}</Dialog.Description>
       {children}
     </Dialog.Content>
@@ -138,25 +143,32 @@ function App() {
           <div className="actions"><button type="button" className="button icon mobile-nav" aria-label="Navigation öffnen" aria-haspopup="dialog" aria-expanded={overlay==="navigation"} onClick={()=>setOverlay("navigation")}><Menu/></button>
             <span className="location">{current.title}</span>
             {data && <Pill active={!data.paused}>{data.paused ? "Pausiert" : "Online"}</Pill>}</div>
-          <div className="actions"><div className="search-slot"><button className="button search-button" aria-label="Suchen" aria-keyshortcuts="Control+K Meta+K" onClick={()=>setOverlay("search")}><Search/><span>Suchen</span></button><kbd aria-hidden="true"><Command size={12}/>K</kbd></div>
-            <form method="post" action="/admin/logout"><button className="button icon" type="submit" aria-label="Abmelden"><LogOut/></button></form></div>
+          <div className="actions header-tools">
+            <MaterialPicker className="header-finish" aria-label="Oberfläche der Verwaltung" value={prefs.material}
+              onValueChange={material=>setPrefs({...prefs,material})}/>
+            <div className="search-slot"><Button variant="outline" className="search-button" aria-label="Suchen" aria-keyshortcuts="Control+K Meta+K" onClick={()=>setOverlay("search")}><Search/><span>Suchen</span></Button><Kbd aria-hidden="true"><Command size={12}/>K</Kbd></div>
+            {data && <div className="console-account" aria-label={data.me.owner ? "Hauptadmin" : "Admin"} title={data.me.alias}>
+              <Avatar aria-hidden="true"><AvatarFallback>{data.me.alias.slice(0,2).toLocaleUpperCase("de-DE")}</AvatarFallback></Avatar>
+              <span>{data.me.alias}</span>
+            </div>}
+            <form method="post" action="/admin/logout"><Button variant="ghost" size="icon" type="submit" aria-label="Abmelden"><LogOut/></Button></form>
+          </div>
         </div></header>
         <main className="workspace-main">
           <section className="work-hero" data-background={prefs.background} data-pattern={prefs.pattern} data-pointer={prefs.pointer && animate}
             onPointerMove={positionSpotlight} onPointerLeave={event=>{event.currentTarget.style.removeProperty("--point-x");event.currentTarget.style.removeProperty("--point-y");}}>
             <div className="work-hero-content">
-              {current.id==="home" && <p className="eyebrow work-live"><i/> Klangatlas Verwaltung</p>}
               <h1 ref={heading} tabIndex={-1}>{current.id==="home"&&data ? "Willkommen, "+data.me.alias : current.title}</h1>
               {data && <p className="work-user">{data.me.owner ? "Hauptadmin" : "Admin"}{updated>0 && " · Aktualisiert "+new Date(updated).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</p>}
             </div>
             <div className="work-hero-actions">
               <SettingSwitch label={`Live (${prefs.refreshSeconds} s)`} checked={prefs.live} onChange={()=>setPrefs({...prefs,live:!prefs.live})}/>
-              <div className="actions"><button type="button" className="button" onClick={()=>setOverlay("qr")}><QrCode/> QR-Code</button>
-                <button className="button primary" disabled={loading||busy} onClick={()=>void refresh()}><RefreshCw className={loading ? "spinning" : ""}/> Aktualisieren</button></div>
+              <div className="actions"><Button variant="outline" onClick={()=>setOverlay("qr")}><QrCode/> QR-Code</Button>
+                <Button disabled={loading||busy} onClick={()=>void refresh()}><RefreshCw className={loading ? "spinning" : ""}/> Aktualisieren</Button></div>
             </div>
           </section>
           {error && <div role="alert" className="feedback error">{error}<button className="button" onClick={()=>void refresh()}>Erneut versuchen</button></div>}
-          {notice && <StatusCallout error={notice.error} title={notice.text} onDismiss={()=>setNotice(null)}/>}
+          {notice && <StatusCallout status={notice.error ? "error" : "success"} title={notice.text} onDismiss={()=>setNotice(null)}/>}
           {data ? <AnimatePresence mode="wait" initial={false}><motion.div key={current.id} className="workspace-panels"
               initial={animate ? {opacity:0,y:14}:false} animate={{opacity:1,y:0}} exit={{opacity:0,y:animate ? -6 : 0}} transition={{duration:animate ? .23:0}}>
             {current.id==="home" && <Overview data={data} go={go} animate={animate} prefs={prefs}/>}
@@ -202,19 +214,19 @@ function App() {
         const fields=Object.fromEntries(new FormData(event.currentTarget)) as Record<string,string>;
         if (await act({title:"Konto hinzufügen",description:"",path:"add-user",fields})) setOverlay(null);
       }}>
-        <label>Kürzel<input name="alias" autoComplete="off" maxLength={24} required/></label>
-        <label>E-Mail-Adresse<input name="email" type="email" autoComplete="off" maxLength={254} required/></label>
+        <label>Kürzel<Input name="alias" autoComplete="off" maxLength={24} required/></label>
+        <label>E-Mail-Adresse<Input name="email" type="email" autoComplete="off" maxLength={254} required/></label>
         {notice?.error && <p role="alert">{notice.text}</p>}
-        <button type="submit" className="button primary" disabled={busy}>Konto speichern</button>
+        <Button type="submit" disabled={busy}>Konto speichern</Button>
       </form>
     </Modal>}
     {confirmation && <Modal open={confirmation.open} title={confirmation.action.title} description={confirmation.action.description} close={closeConfirmation}>
       <div className="actions modal-actions">
-        <button className="button" onClick={closeConfirmation}>Abbrechen</button>
-        <button className={`button ${confirmation.action.danger ? "danger":"primary"}`} disabled={busy || !confirmation.open} onClick={()=>{
+        <Button variant="outline" onClick={closeConfirmation}>Abbrechen</Button>
+        <Button variant={confirmation.action.danger ? "destructive":"default"} disabled={busy || !confirmation.open} onClick={()=>{
           closeConfirmation();
           void act(confirmation.action);
-        }}>Bestätigen</button>
+        }}>Bestätigen</Button>
       </div>
     </Modal>}
   </MotionConfig>;
