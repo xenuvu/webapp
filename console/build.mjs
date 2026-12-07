@@ -1,10 +1,17 @@
-import { build } from 'esbuild';
-import { resolve } from 'node:path';
-import { execFileSync } from 'node:child_process';
-import { mkdir, rm } from 'node:fs/promises';
-const output='dist/admin-ui';
-await rm(output,{recursive:true,force:true});
-await mkdir(output,{recursive:true});
-await build({entryPoints:['console/app.tsx'],bundle:true,minify:true,format:'iife',platform:'browser',target:'es2022',jsx:'automatic',outdir:output,alias:{'@':resolve('console'),'cn':resolve('console/lib/utils.ts')},define:{'process.env.NODE_ENV':'"production"'}});
-execFileSync(process.platform==='win32'?'npx.cmd':'npx',['--no-install','tailwindcss','-i','console/theme.css','-o',output+'/ui.css','--minify'],{stdio:'inherit'});
-await rm(output+'/app.css');
+import {build} from "esbuild";
+import {mkdir, rm, copyFile} from "node:fs/promises";
+
+await rm("dist/admin-ui", {recursive:true,force:true});
+await mkdir("dist/admin-ui", {recursive:true});
+await build({
+  entryPoints: ["console/app.tsx"],
+  outfile: "dist/admin-ui/app.js",
+  bundle: true,
+  minify: true,
+  format: "iife",
+  platform: "browser",
+  target: "es2022",
+  jsx: "automatic",
+  define: {"process.env.NODE_ENV": JSON.stringify("production")}
+});
+await copyFile("console/theme.css","dist/admin-ui/ui.css");

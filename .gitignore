@@ -1,5 +1,6 @@
 # Generated Worker and local dependencies
 dist/server/
+dist/admin-ui/
 node_modules/
 .wrangler/
 

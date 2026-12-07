@@ -1,82 +1,177 @@
-import { useState,useEffect,useMemo,useRef } from "react"
-import { createRoot } from "react-dom/client"
-import { AnimatePresence,motion,useReducedMotion,MotionConfig } from "motion/react"
-import { Activity,ArrowUpRight,ChartNoAxesColumn,CheckCircle2,Clock,Command as CommandIcon,Download,Globe2,KeyRound,LayoutDashboard,LogOut,MapPinned,Monitor,Plus,QrCode,RefreshCw,Search,Settings2,ShieldCheck,Users,UserRoundCog,X,AlertCircle } from "lucide-react"
-import { Area,AreaChart,Bar,BarChart,CartesianGrid,XAxis,YAxis } from "recharts"
-import { QRCodeSVG } from "qrcode.react"
-import { DashboardShell,DashboardButton,DashboardFilterMenu,DashboardPopover,DashboardPopoverTrigger,DashboardPopoverContent,DashboardConfirmDialog } from "./components/block/dashboard-shell"
-import { NumberAnimation } from "./components/analytics-dashboard/number-animation"
-import { Card,CardHeader,CardTitle,CardDescription,CardContent,CardAction } from "./components/ui/card"
-import { Badge } from "./components/ui/badge"
-import { ChartContainer,ChartTooltip,ChartTooltipContent } from "./components/ui/chart"
-import { Table,TableHeader,TableBody,TableHead,TableRow,TableCell } from "./components/ui/table"
-import { Switch } from "./components/ui/switch"
-import { Input } from "./components/ui/input"
-import { Skeleton } from "./components/ui/skeleton"
-import { Empty,EmptyHeader,EmptyTitle,EmptyDescription,EmptyMedia } from "./components/ui/empty"
-import { Alert,AlertDescription,AlertTitle } from "./components/ui/alert"
-import { Command,CommandInput,CommandList,CommandEmpty,CommandGroup,CommandItem,CommandShortcut } from "./components/ui/command"
-import { Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription } from "./components/ui/dialog"
-import { LoginMap } from "./map"
-import { useDashboard,mutate } from "./api"
-import "../dist/pixels.js"
-import { Appearance, defaultAppearance, loadAppearance, saveAppearance } from "./appearance"
-import { ShineBorder } from "./components/magicui/shine-border"
-const number=new Intl.NumberFormat("de-DE")
-const timestamp=t=>t?new Intl.DateTimeFormat("de-DE",{dateStyle:"short",timeStyle:"short",timeZone:"Europe/Berlin"}).format(new Date(t*1000)):"–"
-const groupName=r=>r.alias||r.name||"Unbekannt"
-const phase=r=>r.revoked?"revoked":r.active?"active":"ended"
-const phaseLabel={active:"Gültig",ended:"Beendet",revoked:"Gesperrt"}
-const groups=[{id:"workspace",title:"ÜBERSICHT",items:[{id:"home",label:"Dashboard",icon:LayoutDashboard},{id:"analytics",label:"Analytics",icon:ChartNoAxesColumn},{id:"map",label:"Login-Karte",icon:MapPinned}]},{id:"security",title:"ZUGRIFF",items:[{id:"visitors",label:"Besucher",icon:Users},{id:"admins",label:"Admin-Sitzungen",icon:ShieldCheck},{id:"accounts",label:"Admin-Konten",icon:UserRoundCog,owner:true},{id:"settings",label:"Website & Zugang",icon:Settings2},{id:"appearance",label:"Darstellung",icon:Settings2}]}]
-const routes=groups.flatMap(g=>g.items)
-const filters=[{value:"all",label:"Alle"},{value:"active",label:"Gültig"},{value:"ended",label:"Beendet"},{value:"revoked",label:"Gesperrt"}]
-const ranges=[{value:"7",label:"7 Tage"},{value:"30",label:"30 Tage"}]
-function EmptyState({title,description}){return <Empty className="min-h-32"><EmptyHeader><EmptyMedia variant="icon"><Activity/></EmptyMedia><EmptyTitle>{title}</EmptyTitle><EmptyDescription>{description}</EmptyDescription></EmptyHeader></Empty>}
-function Stat({title,value,icon:Icon,detail}){return <Card className="metric-card relative overflow-hidden gap-3 py-4"><ShineBorder shineColor={["#6093f544","#39bfa755","#b19afa33"]} duration={16}/><CardHeader className="px-4"><CardDescription className="flex items-center gap-2"><Icon className="size-4"/>{title}</CardDescription></CardHeader><CardContent className="px-4"><div className="text-[30px] leading-none font-semibold tracking-tight tabular-nums">{typeof value==="number"?<NumberAnimation value={value} format={n=>number.format(n)}/>:value??"–"}</div><p className="mt-2 text-xs text-muted-foreground">{detail}</p></CardContent></Card>}
-function Heading({title,description,action}){return <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="workspace-title">{title}</h2>{description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}</div>{action}</div>}
-function StateBadge({row}){const p=phase(row);return <Badge variant="outline" className={p==="active"?"border-emerald-500/25 text-emerald-400":p==="revoked"?"border-red-500/25 text-red-400":"text-muted-foreground"}><i className="size-1.5 rounded-full bg-current"/>{phaseLabel[p]}</Badge>}
-function history(data,range){const values=new Map((data.analytics?.days||[]).map(r=>[r.day,Math.max(0,Number(r.page_views)||0)]));const first=[...values.keys()].sort()[0];const end=Date.parse(data.analytics?.today+"T00:00:00Z");if(!Number.isFinite(end))return[];return Array.from({length:Number(range)},(_,i)=>{const day=new Date(end-(Number(range)-1-i)*86400000).toISOString().slice(0,10);return{day,date:day.slice(8)+"."+day.slice(5,7)+".",views:!first||day<first?null:values.get(day)??0}})}
-const chartConfig={views:{label:"Seitenaufrufe",color:"#6093f5"}}
-function Traffic({data,range,kind="area",onRange}){const series=history(data,range);return <Card><CardHeader><CardTitle role="heading" aria-level={3}>Seitenaufrufe</CardTitle><CardDescription>Startseitenaufrufe pro UTC-Tag, keine eindeutigen Besucher.</CardDescription>{onRange&&<CardAction><DashboardFilterMenu value={range} options={ranges} onValueChange={onRange}/></CardAction>}</CardHeader><CardContent>{series.some(x=>x.views!==null)?<ChartContainer config={chartConfig} className="h-[245px] w-full aspect-auto">{kind==="area"?<AreaChart accessibilityLayer data={series} margin={{left:0,right:10,top:10}}><defs><linearGradient id="traffic-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#6093f5" stopOpacity={.38}/><stop offset="100%" stopColor="#6093f5" stopOpacity={.02}/></linearGradient></defs><CartesianGrid vertical={false} strokeDasharray="3 4"/><XAxis dataKey="date" tickLine={false} axisLine={false} minTickGap={24}/><YAxis width={35} allowDecimals={false} tickLine={false} axisLine={false}/><ChartTooltip content={<ChartTooltipContent/>}/><Area type="monotone" dataKey="views" stroke="var(--color-views)" fill="url(#traffic-fill)" strokeWidth={2} connectNulls={false}/></AreaChart>:<BarChart accessibilityLayer data={series} margin={{left:0,right:10,top:10}}><CartesianGrid vertical={false} strokeDasharray="3 4"/><XAxis dataKey="date" tickLine={false} axisLine={false} minTickGap={24}/><YAxis width={35} allowDecimals={false} tickLine={false} axisLine={false}/><ChartTooltip content={<ChartTooltipContent/>}/><Bar dataKey="views" fill="var(--color-views)" radius={[4,4,0,0]}/></BarChart>}</ChartContainer>:<EmptyState title="Noch keine Verlaufsdaten" description="Sobald Tageswerte vorliegen, werden sie hier angezeigt."/>}<p className="mt-2 text-xs text-muted-foreground">Fehlende historische Werte werden nicht als null Aufrufe dargestellt. Heute ist noch nicht abgeschlossen.</p></CardContent></Card>}
-function Recent({data,go}){const entries=[...data.logins.map(r=>({...r,kind:"Besucher"})),...data.adminSessions.map(r=>({...r,kind:"Admin"}))].sort((a,b)=>b.signed_in-a.signed_in).slice(0,6);return <Card><CardHeader><CardTitle role="heading" aria-level={3}>Letzte Anmeldungen</CardTitle><CardDescription>Neueste sichtbare Sitzungen</CardDescription></CardHeader><CardContent className="space-y-3">{entries.length?entries.map(r=><div key={r.kind+r.session_id} className="flex items-center gap-3 border-b pb-3 last:border-0 last:pb-0"><span className="grid size-9 shrink-0 place-items-center rounded-lg border bg-muted/50">{r.kind==="Admin"?<ShieldCheck className="size-4"/>:<Monitor className="size-4"/>}</span><div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{groupName(r)}</div><p className="truncate text-xs text-muted-foreground">{r.kind} · {r.location||"Standort unbekannt"}</p><p className="text-xs text-muted-foreground">{timestamp(r.signed_in)}</p></div><StateBadge row={r}/></div>):<EmptyState title="Keine Anmeldungen" description="Die Aktivität der letzten 24 Stunden erscheint hier."/>}<DashboardButton variant="ghost" onClick={()=>go("visitors")}>Alle Besucher <ArrowUpRight/></DashboardButton></CardContent></Card>}
-function Home({data,go}){const [range,setRange]=useState("7");return <><Heading title={"Willkommen, "+data.me.alias} description="Verwalte Zugänge, Website-Status und Nutzung des Atlas." action={<Badge variant="outline"><span className={"size-2 rounded-full "+(data.paused?"bg-amber-400":"bg-emerald-400")}/>{data.paused?"Website pausiert":"Website online"}</Badge>}/><div className="metric-grid"><Stat title="Website" value={data.paused?"Pausiert":"Online"} icon={Globe2} detail="Aktueller Zugangsstatus"/><Stat title="Aufrufe heute" value={data.views} icon={Activity} detail="UTC · Startseite"/><Stat title="Aktive Besucher" value={data.logins.filter(r=>r.active).length} icon={Users} detail="Gültige Sitzungen"/><Stat title="Aktive Admins" value={data.adminSessions.filter(r=>r.active).length} icon={ShieldCheck} detail="Sichtbare Admin-Sitzungen"/></div><div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,1fr)]"><Traffic data={data} range={range} onRange={setRange}/><Recent data={data} go={go}/></div><div className="grid gap-4 sm:grid-cols-2"><Card><CardHeader><CardTitle role="heading" aria-level={3}>Klassenzugang</CardTitle><CardDescription>{data.code?(data.code.sent?"Gültig bis ":"Versand offen · reserviert bis ")+timestamp(data.code.expires):"Aktuell ist kein Code aktiv."}</CardDescription><CardAction><KeyRound className="size-5 text-muted-foreground"/></CardAction></CardHeader><CardContent><DashboardButton className="button-mint" onClick={()=>go("settings")}>Zugang verwalten <ArrowUpRight/></DashboardButton></CardContent></Card><Card><CardHeader><CardTitle role="heading" aria-level={3}>Login-Regionen</CardTitle><CardDescription>Ungefähre Netzstandorte mit farbigen Markierungen.</CardDescription><CardAction><MapPinned className="size-5 text-muted-foreground"/></CardAction></CardHeader><CardContent><DashboardButton className="button-violet" onClick={()=>go("map")}>Karte öffnen <ArrowUpRight/></DashboardButton></CardContent></Card></div></>}
-function downloadHistory(series){const csv="Date (UTC);Page views\r\n"+series.filter(x=>x.views!==null).map(x=>x.day+";"+x.views).join("\r\n")+"\r\n";const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="atlas-analytics.csv";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function Analytics({data}){const [range,setRange]=useState("30"),[kind,setKind]=useState("area");const series=history(data,range),recorded=series.filter(r=>r.views!==null),total=recorded.reduce((n,r)=>n+r.views,0);return <><Heading title="Nutzung im Zeitverlauf" description="Aggregierte Seitenaufrufe ohne personenbezogenes Besuchstracking." action={<div className="flex gap-2"><DashboardFilterMenu value={range} options={ranges} onValueChange={setRange}/><DashboardButton disabled={!recorded.length} onClick={()=>downloadHistory(series)}><Download/> CSV</DashboardButton></div>}/><div className="metric-grid"><Stat title="Aufrufe im Zeitraum" value={recorded.length?total:null} icon={Activity} detail={range+" Tage"}/><Stat title="Tagesmaximum" value={recorded.length?Math.max(...recorded.map(r=>r.views)):null} icon={ChartNoAxesColumn} detail="Erfasste Tage"/><Stat title="Erfasste Tage" value={recorded.length} icon={Clock} detail="Verfügbare Tageswerte"/></div><div className="flex gap-2"><DashboardFilterMenu label="Diagramm" value={kind} options={[{value:"area",label:"Fläche"},{value:"bar",label:"Balken"}]} onValueChange={setKind}/></div><Traffic data={data} range={range} kind={kind}/><Card><CardHeader><CardTitle role="heading" aria-level={3}>Tageswerte</CardTitle></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>Datum (UTC)</TableHead><TableHead className="text-right">Aufrufe</TableHead></TableRow></TableHeader><TableBody>{[...series].reverse().map(r=><TableRow key={r.day}><TableCell>{r.day}</TableCell><TableCell className="text-right">{r.views===null?"Keine Daten":number.format(r.views)}</TableCell></TableRow>)}</TableBody></Table></CardContent></Card></>}
-function SessionPage({data,admin,ask,busy}){const [query,setQuery]=useState(""),[filter,setFilter]=useState("all");const rows=admin?data.adminSessions:data.logins;const visible=rows.filter(r=>(filter==="all"||phase(r)===filter)&&[groupName(r),r.device,r.location,r.ip_address,r.network,phaseLabel[phase(r)]].join(" ").toLowerCase().includes(query.trim().toLowerCase()));return <><Heading title={admin?"Admin-Sitzungen":"Besucher verwalten"} description={admin?"Aktive und beendete Admin-Sitzungen der letzten 24 Stunden.":"Zugänge und Sitzungen der letzten 24 Stunden."} action={!admin&&data.me.owner&&<DashboardButton variant="danger" disabled={busy||!rows.some(r=>r.active)} onClick={()=>ask({title:"Alle Besucher abmelden?",description:"Der Klassencode bleibt gültig. Eine erneute Anmeldung ist möglich.",path:"revoke-all-visitors"})}>Alle abmelden</DashboardButton>}/><div className="metric-grid"><Stat title="Gültig" value={rows.filter(r=>phase(r)==="active").length} detail="Aktive Sitzungen" icon={CheckCircle2}/><Stat title="Beendet" value={rows.filter(r=>phase(r)==="ended").length} detail="Nicht mehr aktiv" icon={Clock}/><Stat title="Gesperrt" value={rows.filter(r=>phase(r)==="revoked").length} detail="Widerrufene Sitzungen" icon={ShieldCheck}/></div><Card><CardHeader><CardTitle role="heading" aria-level={3}>Sitzungsverlauf</CardTitle><CardDescription>Geräte- und Standortangaben sind Näherungswerte. Angezeigt werden maximal 200 Einträge.</CardDescription></CardHeader><CardContent><div className="mb-4 flex flex-wrap items-center gap-2"><div className="relative min-w-[180px] flex-1 max-w-sm"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground"/><Input className="pl-9" placeholder="Name, Gerät, IP oder Ort…" aria-label="Sitzungen suchen" value={query} onChange={e=>setQuery(e.target.value)}/></div><DashboardFilterMenu label="Status" value={filter} options={filters} onValueChange={setFilter}/><span className="text-xs text-muted-foreground">{visible.length} / {rows.length}</span></div>{visible.length?<Table><TableHeader><TableRow>{[admin?"Kürzel":"Name","Gerät / Browser","IP / Region / Netz","Anmeldung / Ablauf","Status","Aktion"].map(x=><TableHead key={x}>{x}</TableHead>)}</TableRow></TableHeader><TableBody>{visible.map(r=><TableRow key={r.session_id}><TableCell className="font-medium">{groupName(r)}{admin&&r.session_id===data.me.session_id&&<span className="block text-xs text-muted-foreground">Diese Sitzung</span>}</TableCell><TableCell className="max-w-[200px] whitespace-normal">{r.device||"–"}</TableCell><TableCell>{r.ip_address||"–"}<span className="block text-xs text-muted-foreground">{r.location}</span><span className="block text-xs text-muted-foreground">{r.network}</span></TableCell><TableCell>{timestamp(r.signed_in)}<span className="block text-xs text-muted-foreground">Bis {timestamp(r.expires)}</span></TableCell><TableCell><StateBadge row={r}/></TableCell><TableCell>{r.active&&<DashboardButton variant="ghost" disabled={busy} onClick={()=>ask({title:"Sitzung beenden?",description:"Der Zugang dieser einzelnen Sitzung wird deaktiviert.",path:admin?"revoke-admin-session":"revoke-session",params:{id:r.session_id},logout:admin&&r.session_id===data.me.session_id})}>Beenden</DashboardButton>}</TableCell></TableRow>)}</TableBody></Table>:<EmptyState title="Keine passenden Sitzungen" description="Ändere den Filter oder die Suche."/>}</CardContent></Card></>}
-function Accounts({data,ask,perform,busy}){const [open,setOpen]=useState(false);return <><Heading title="Admin-Konten" description="Zugänge vergeben und entziehen. Nur der Hauptadmin hat diese Berechtigung." action={<DashboardButton variant="primary" onClick={()=>setOpen(true)}><Plus/> Konto hinzufügen</DashboardButton>}/><Card><CardHeader><CardTitle role="heading" aria-level={3}>Berechtigte Konten</CardTitle><CardDescription>{data.admins.length+1} Konten einschließlich Systemzugang.</CardDescription></CardHeader><CardContent><Table><TableHeader><TableRow><TableHead>Kürzel</TableHead><TableHead>E-Mail-Adresse</TableHead><TableHead>Rolle</TableHead><TableHead>Aktion</TableHead></TableRow></TableHeader><TableBody><TableRow><TableCell>{data.me.alias}</TableCell><TableCell>Geschützter Systemzugang</TableCell><TableCell><Badge>Hauptadmin</Badge></TableCell><TableCell>–</TableCell></TableRow>{data.admins.map(r=><TableRow key={r.alias}><TableCell>{r.alias}</TableCell><TableCell>{r.email}</TableCell><TableCell><Badge variant="outline">Admin</Badge></TableCell><TableCell><DashboardButton variant="danger" disabled={busy} onClick={()=>ask({title:"Admin-Zugang entziehen?",description:"Das Konto und alle zugehörigen Sitzungen werden deaktiviert.",path:"remove-user",params:{alias:r.alias}})}>Entziehen</DashboardButton></TableCell></TableRow>)}</TableBody></Table></CardContent></Card><Dialog open={open} onOpenChange={setOpen}><DialogContent><DialogHeader><DialogTitle>Admin-Zugang hinzufügen</DialogTitle><DialogDescription>Die Person meldet sich anschließend mit ihrem Kürzel und einem E-Mail-Code an.</DialogDescription></DialogHeader><form className="grid gap-4" onSubmit={async e=>{e.preventDefault();try{await perform("add-user",Object.fromEntries(new FormData(e.currentTarget)));setOpen(false)}catch{}}}><label className="grid gap-1.5 text-sm">Persönliches Kürzel<Input name="alias" pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{1,23}" maxLength={24} required/></label><label className="grid gap-1.5 text-sm">E-Mail-Adresse<Input name="email" type="email" maxLength={254} required/></label><DashboardButton variant="primary" type="submit" disabled={busy}>Zugang erteilen</DashboardButton></form></DialogContent></Dialog></>}
-function RevealClassCode({data,busy}){const [secret,setSecret]=useState(null),[error,setError]=useState(""),[pending,setPending]=useState(false),generation=useRef(0);const clear=()=>{generation.current++;setSecret(null);setPending(false)};useEffect(()=>{const hide=()=>{if(document.hidden)clear()};document.addEventListener("visibilitychange",hide);return()=>{generation.current++;document.removeEventListener("visibilitychange",hide)}},[]);useEffect(()=>{clear();setError("")},[data.code?.expires,data.code?.revealable]);useEffect(()=>{if(!secret)return;const t=setTimeout(clear,Math.max(0,Math.min(20000,secret.expires*1000-Date.now())));return()=>clearTimeout(t)},[secret]);if(!data.me.owner)return null;async function reveal(){const id=++generation.current;setPending(true);setError("");try{const result=await mutate("reveal-code");if(id===generation.current&&!document.hidden&&/^\d{6}$/.test(result.code)&&result.expires*1000>Date.now())setSecret({code:result.code,expires:result.expires})}catch(e){if(id===generation.current)setError(e.message)}finally{if(id===generation.current)setPending(false)}}return <div className="code-reveal rounded-xl border p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><div className="font-medium">Aktuellen Klassencode anzeigen</div><p className="text-xs text-muted-foreground mt-1">Nur Hauptadmin · verschlüsselt gespeichert · Anzeige für maximal 20 Sekunden.</p></div><DashboardButton disabled={busy||pending||!data.code?.revealable} onClick={secret?clear:()=>void reveal()}><KeyRound/> {secret?"Ausblenden":pending?"Wird geladen…":"Code anzeigen"}</DashboardButton></div>{secret&&<div className="mt-4 rounded-lg border border-emerald-500/30 bg-black/40 p-4 text-center"><div className="font-mono text-3xl tracking-[.25em] tabular-nums" aria-label="Aktueller Klassencode">{secret.code}</div><p className="mt-2 text-xs text-muted-foreground">Nicht öffentlich teilen.</p></div>}{error&&<p role="alert" className="mt-2 text-sm text-red-400">{error}</p>}{data.code?.sent&&!data.code?.revealable&&<p className="mt-2 text-xs text-muted-foreground">Älterer oder gesperrter Code: E-Mail verwenden oder nach Ablauf neu anfordern.</p>}</div>}
-function Settings({data,ask,perform,busy}){return <><Heading title="Website & Zugang" description="Verfügbarkeit und Zugangscodes zentral steuern."/><Card><CardHeader><CardTitle role="heading" aria-level={3}>Website-Verfügbarkeit</CardTitle><CardDescription>Der Admin-Bereich bleibt bei einer Pause erreichbar.</CardDescription></CardHeader><CardContent><div className="flex items-center justify-between gap-4 rounded-lg border p-4"><div><div className="font-medium">{data.paused?"Website pausiert":"Website online"}</div><p className="text-sm text-muted-foreground">{data.paused?"Besucher sehen die Pausenseite.":"Besucher können sich mit einem gültigen Code anmelden."}</p></div><Switch aria-label="Website online" checked={!data.paused} disabled={busy} onCheckedChange={v=>ask({title:v?"Website online stellen?":"Website pausieren?",description:v?"Der Atlas wird wieder für berechtigte Besucher erreichbar.":"Besucher sehen die Pausenseite.",path:v?"resume":"pause"})}/></div></CardContent></Card><Card><CardHeader><CardTitle role="heading" aria-level={3}>Klassencode</CardTitle><CardDescription>Sechsstelliger, zeitlich begrenzter Klassenzugang.</CardDescription><CardAction><Badge variant="outline">{data.code?data.code.sent?"Aktiv":"Versand offen":"Inaktiv"}</Badge></CardAction></CardHeader><CardContent className="space-y-4"><p className="text-sm text-muted-foreground">{data.code?"Gültig bzw. reserviert bis "+timestamp(data.code.expires):"Es ist kein Klassencode aktiv."}</p><div className="flex flex-wrap gap-2"><DashboardButton variant="primary" disabled={busy||!!data.code} onClick={()=>void perform("request").catch(()=>{})}>Code per E-Mail anfordern</DashboardButton><DashboardButton variant="danger" disabled={busy||!data.code} onClick={()=>ask({title:"Klassencode deaktivieren?",description:"Laufende Klassenanmeldungen werden ebenfalls beendet.",path:"revoke"})}>Code deaktivieren</DashboardButton></div><RevealClassCode data={data} busy={busy}/></CardContent></Card></>}
-function DeveloperMark(){const canvas=useRef(null),reduced=useReducedMotion();useEffect(()=>{const ctx=canvas.current?.getContext("2d");if(!ctx)return;let raf=0;const points=Array.from({length:760},(_,i)=>{const y=1-(2*i+1)/760,a=i*2.39996323,r=Math.sqrt(1-y*y);return [r*Math.cos(a),y,r*Math.sin(a)]});const draw=t=>{ctx.clearRect(0,0,96,96);const a=t/2600;points.forEach(([x,y,z],i)=>{const p=x*Math.cos(a)-z*Math.sin(a),q=x*Math.sin(a)+z*Math.cos(a);if(q<0)return;ctx.fillStyle="rgba(220,230,245,"+(.2+.58*q+.12*Math.sin(i+t/420))+")";ctx.fillRect(48+p*43,48+y*43,1.4,1.4)});if(!reduced&&!document.hidden)raf=requestAnimationFrame(draw)};const resume=()=>{cancelAnimationFrame(raf);draw(performance.now())};resume();document.addEventListener("visibilitychange",resume);return()=>{cancelAnimationFrame(raf);document.removeEventListener("visibilitychange",resume)}},[reduced]);return <div className="flex items-center gap-2"><canvas ref={canvas} width="96" height="96" className="size-9" aria-hidden="true"/><div><div className="text-[10px] text-muted-foreground">Developed by</div><div className="developer-name text-lg font-bold tracking-tight">xenuvu</div></div></div>}
+import {useEffect, useRef, useState} from "react";
+import {createRoot} from "react-dom/client";
+import * as Dialog from "@radix-ui/react-dialog";
+import {AnimatePresence, MotionConfig, motion, useReducedMotion} from "motion/react";
+import {ArrowUpRight, BarChart3, Command, Globe2, LayoutGrid, LogOut, MapPinned, Menu, QrCode, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, UserRoundCog, Users, X} from "lucide-react";
+import {QRCodeSVG} from "qrcode.react";
+import {type Action, useConsole} from "./data";
+import {RegionMap} from "./region-map";
+import {AccessControls, Accounts, Overview, Pill, Preferences, Sessions, SettingSwitch, Traffic} from "./panels";
+import {readPreferences, storePreferences} from "./preferences";
+
+const sections = [
+  ["Atlas", [
+    {id:"home", title:"Dashboard", icon:LayoutGrid},
+    {id:"analytics", title:"Analytics", icon:BarChart3},
+    {id:"map", title:"Login-Karte", icon:MapPinned}
+  ]],
+  ["Zugriff", [
+    {id:"visitors", title:"Besucher", icon:Users},
+    {id:"admins", title:"Admin-Sitzungen", icon:ShieldCheck},
+    {id:"accounts", title:"Admin-Konten", icon:UserRoundCog, owner:true},
+    {id:"settings", title:"Website & Zugang", icon:Settings2},
+    {id:"appearance", title:"Darstellung", icon:SlidersHorizontal}
+  ]]
+] as const;
+const publicURL = "https://atlas.srjakob.com/";
+
+function Modal({title, description, close, children}) {
+  const priorFocus = useRef(document.activeElement);
+  return <Dialog.Root open onOpenChange={open=>{if(!open)close();}}><Dialog.Portal>
+    <Dialog.Overlay className="dialog-overlay"/>
+    <Dialog.Content className="dialog-body" onCloseAutoFocus={event=>{
+      event.preventDefault();
+      if (priorFocus.current instanceof HTMLElement && document.contains(priorFocus.current)) priorFocus.current.focus();
+    }}>
+      <div className="modal-head"><Dialog.Title>{title}</Dialog.Title><Dialog.Close asChild><button type="button" className="button icon" aria-label="Schließen"><X/></button></Dialog.Close></div>
+      <Dialog.Description className={description ? "modal-description" : "sr-only"}>{description || title}</Dialog.Description>
+      {children}
+    </Dialog.Content>
+  </Dialog.Portal></Dialog.Root>;
+}
+
 function App() {
-  const [appearance, setAppearance] = useState(loadAppearance);
-  const model = useDashboard(appearance.live, appearance.refreshSeconds);
-  const {data, error, loading, updated, notice, busy, reload, perform} = model;
-  const [page, setPage] = useState(appearance.startPage);
-  const [palette, setPalette] = useState(false);
-  const [confirmation, setConfirmation] = useState(null);
-  const [welcome, setWelcome] = useState(() => new URLSearchParams(location.search).get("welcome") === "1");
+  const [prefs,setPrefs] = useState(readPreferences);
+  const model = useConsole(prefs.live ? prefs.refreshSeconds : 0);
+  const {data, loading, updated, error, busy, notice, setNotice, refresh, act} = model;
+  const [page,setPage] = useState(prefs.startPage);
+  const [overlay,setOverlay] = useState<"search"|"qr"|"invite"|"navigation"|null>(null);
+  const [query,setQuery] = useState("");
+  const [confirmation,setConfirmation] = useState<Action | null>(null);
   const systemReduced = useReducedMotion();
-  const reduced = systemReduced || !appearance.motion;
-  const changeAppearance = (key, value) => setAppearance(previous => ({...previous, [key]: value}));
-  const {live, qrInverted} = appearance;
+  const animate = prefs.motion && !systemReduced;
+  const available = sections.flatMap(([,items])=>items.filter(item=>!("owner" in item) || data?.me.owner));
+  const current = available.find(item=>item.id===page) || available[0];
+  const heading = useRef<HTMLHeadingElement>(null);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.consoleAccent = appearance.accent;
-    root.dataset.consoleCompact = appearance.compact ? "yes" : "no";
-    root.dataset.consoleMotion = appearance.motion ? "yes" : "no";
-    saveAppearance(appearance);
-  }, [appearance]);
+  useEffect(()=>{
+    document.documentElement.dataset.consoleAccent=prefs.accent;
+    document.documentElement.dataset.consoleMotion=animate ? "on" : "off";
+    storePreferences(prefs);
+  },[prefs,animate]);
+  useEffect(()=>{
+    function shortcut(event:KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==="k") {
+        event.preventDefault();
+        if (!confirmation) setOverlay(value=>value==="search" ? null : "search");
+      }
+    }
+    window.addEventListener("keydown",shortcut);
+    return ()=>window.removeEventListener("keydown",shortcut);
+  },[confirmation]);
 
-  const nav=groups.map(g=>({...g,items:g.items.filter(i=>!i.owner||data?.me.owner)}));const available=nav.flatMap(g=>g.items);const current=available.find(i=>i.id===page)||available[0];function go(p){if(available.some(i=>i.id===p)){setPage(p);setPalette(false)}}
-useEffect(()=>{const key=e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setPalette(v=>!v)}};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[])
-useEffect(()=>{if(!welcome)return;if(error){setWelcome(false);return}if(!data)return;const t=setTimeout(()=>{setWelcome(false);const url=new URL(location.href);url.searchParams.delete("welcome");history.replaceState(null,"",url.pathname+url.search+url.hash)},reduced?0:1000);return()=>clearTimeout(t)},[welcome,data,error,reduced])
-function runConfirmed(){const job=confirmation;if(!job)return;setConfirmation(null);void perform(job.path,job.params||{},{logout:job.logout}).catch(()=>{})}
-return <MotionConfig reducedMotion={appearance.motion?"user":"always"}><div className="dark h-dvh"><DashboardShell className="dark h-full" brand={{name:"Klangatlas",description:"Administration",logo:<span className="grid size-8 place-items-center rounded-lg border border-border bg-background"><Activity className="size-4"/></span>}} title={current.label} navigation={nav} activeItemId={current.id} onActiveItemChange={go} defaultSidebarWidth={242} navigationLabel="Verwaltung" status={data?(data.paused?"Pausiert":"Online"):undefined} statusTone={data?.paused?"warning":"success"} sidebarFooter={<div className="grid gap-4 px-2 py-2"><div className="grid gap-2 text-xs text-muted-foreground"><a href="/" className="flex items-center gap-2">Zum Atlas <ArrowUpRight className="size-3"/></a><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum & Kontakt</a><a href="/hinweise">Nutzungshinweise</a></div><DeveloperMark/></div>} headerActions={<><DashboardButton variant="ghost" size="icon" aria-label="Befehlssuche öffnen" onClick={()=>setPalette(true)}><Search/></DashboardButton><form method="post" action="/admin/logout"><DashboardButton type="submit" aria-label="Abmelden"><LogOut/> <span className="hidden sm:inline">Abmelden</span></DashboardButton></form></>} filters={<div className="flex items-center gap-2 text-xs text-muted-foreground"><Switch size="sm" checked={live} onCheckedChange={value=>changeAppearance("live",value)} aria-label="Automatische Aktualisierung"/><span>Live ({appearance.refreshSeconds} s)</span>{updated&&<span className="hidden lg:inline">· {new Date(updated).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</span>}</div>} toolbarActions={<><DashboardButton variant="primary" onClick={()=>void reload()} disabled={loading||busy}><RefreshCw className={loading?"animate-spin":""}/> Aktualisieren</DashboardButton><DashboardPopover><DashboardPopoverTrigger asChild><DashboardButton className="button-mint"><QrCode/> QR-Code</DashboardButton></DashboardPopoverTrigger><DashboardPopoverContent align="end"><div className="grid gap-3 p-2"><div className="rounded-lg p-2" style={{background:qrInverted?"#000":"#fff"}}><QRCodeSVG value="https://atlas.srjakob.com/" size={220} level="M" marginSize={4} bgColor={qrInverted?"#000000":"#ffffff"} fgColor={qrInverted?"#ffffff":"#000000"} className="h-auto w-full"/></div><div className="flex items-center justify-between gap-2 text-xs"><span>Invertierter QR-Code</span><Switch aria-label="Invertierter QR-Code" checked={qrInverted} onCheckedChange={value=>changeAppearance("qrInverted",value)}/></div><p className="text-xs text-muted-foreground">Bei Scan-Problemen auf den klassischen QR-Code umschalten.</p><a className="text-center text-xs" href="https://atlas.srjakob.com/">atlas.srjakob.com</a></div></DashboardPopoverContent></DashboardPopover></>}>
-<main className="workspace-main">{appearance.background && <div className="console-ambient" aria-hidden="true">
-  <atlas-pixels className="console-grid" pattern={appearance.pattern} palette={appearance.accent}
-    reactive={appearance.motion && appearance.pointer ? "on" : "off"}/>
-</div>}<div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>Administration / {current.label}</span><span>{data?data.me.alias+" · "+(data.me.owner?"Hauptadmin":"Admin"):""}</span></div>{error&&<Alert variant="destructive"><AlertCircle className="size-4"/><AlertTitle>Daten konnten nicht geladen werden</AlertTitle><AlertDescription>{error} <DashboardButton variant="ghost" onClick={()=>void reload()}>Erneut versuchen</DashboardButton></AlertDescription></Alert>}{notice&&<Alert variant={notice.kind==="error"?"destructive":"default"}><AlertTitle>{notice.kind==="error"?"Aktion fehlgeschlagen":"Aktion bestätigt"}</AlertTitle><AlertDescription>{notice.message}</AlertDescription><button type="button" className="absolute right-3 top-3" aria-label="Meldung schließen" onClick={()=>model.setNotice(null)}><X className="size-4"/></button></Alert>}{data?<AnimatePresence mode="wait" initial={false}><motion.div key={current.id} className="grid min-w-0 gap-4" initial={reduced?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-4}} transition={{duration:reduced?0:.14}}>{current.id==="home"?<Home data={data} go={go}/>:current.id==="analytics"?<Analytics data={data}/>:current.id==="map"?<><Heading title="Login-Karte" description="Anmeldungen nach ungefähren IP-Regionen."/><LoginMap visitors={data.logins} admins={data.adminSessions}/></>:current.id==="visitors"||current.id==="admins"?<SessionPage key={current.id} data={data} admin={current.id==="admins"} ask={setConfirmation} busy={busy}/>:current.id==="accounts"&&data.me.owner?<Accounts data={data} ask={setConfirmation} perform={perform} busy={busy}/>:current.id==="appearance"?<><Heading title="Darstellung & Bedienung"/><Appearance appearance={appearance} onChange={changeAppearance} onReset={()=>setAppearance(defaultAppearance)}/></>:<Settings data={data} ask={setConfirmation} perform={perform} busy={busy}/>}</motion.div></AnimatePresence>:<div aria-busy={loading} className="grid gap-4"><Skeleton className="h-10 w-48"/><div className="metric-grid">{[1,2,3,4].map(i=><Skeleton key={i} className="h-28"/>)}</div><Skeleton className="h-64"/></div>}</main>
-<DashboardConfirmDialog open={!!confirmation} onOpenChange={o=>{if(!o)setConfirmation(null)}} title={confirmation?.title||""} description={confirmation?.description} tone="danger" confirmLabel="Bestätigen" cancelLabel="Abbrechen" onConfirm={runConfirmed}/><Dialog open={palette} onOpenChange={setPalette}><DialogContent className="p-0 overflow-hidden"><DialogHeader className="sr-only"><DialogTitle>Befehlssuche</DialogTitle><DialogDescription>Zu einem Verwaltungsbereich wechseln.</DialogDescription></DialogHeader><Command><CommandInput placeholder="Bereich oder Aktion suchen…"/><CommandList><CommandEmpty>Keine Ergebnisse.</CommandEmpty><CommandGroup heading="Verwaltung">{available.map(i=><CommandItem key={i.id} value={i.label} onSelect={()=>go(i.id)}><i.icon className="size-4"/>{i.label}<CommandShortcut>↵</CommandShortcut></CommandItem>)}</CommandGroup><CommandGroup heading="Aktionen"><CommandItem onSelect={()=>{setPalette(false);void reload()}}><RefreshCw className="size-4"/> Daten aktualisieren</CommandItem></CommandGroup></CommandList></Command></DialogContent></Dialog>
-</DashboardShell><AnimatePresence>{welcome&&<motion.div className="fixed inset-0 z-[100] grid place-items-center bg-background" exit={{opacity:0,scale:1.02}} transition={{duration:reduced?0:.25}}><div className="text-center"><Activity className="mx-auto mb-4 size-9"/><p className="text-xs uppercase tracking-widest text-muted-foreground">Klangatlas · Administration</p><motion.h1 initial={reduced?false:{opacity:0,scale:.94}} animate={{opacity:1,scale:1}} className="mt-4 text-4xl font-semibold tracking-tight">{data?"Willkommen, "+data.me.alias:"Verwaltung wird geladen"}</motion.h1></div></motion.div>}</AnimatePresence></div></MotionConfig>}
-createRoot(document.getElementById("root")).render(<App/>)
+  function go(id:string) {
+    setPage(id);
+    setOverlay(null);
+    setQuery("");
+    window.scrollTo({top:0,behavior:"instant"});
+    requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
+  }
+  function navigation() {
+    return <nav className="nav-list" aria-label="Verwaltung">
+      {sections.map(([group,items])=><div key={group}><p>{group}</p>
+        {items.filter(item=>!("owner" in item)||data?.me.owner).map(item=><button type="button" key={item.id} aria-current={current.id===item.id ? "page" : undefined} onClick={()=>go(item.id)}>
+          <item.icon/><span>{item.title}</span></button>)}</div>)}
+    </nav>;
+  }
+  const positionSpotlight = (event:React.PointerEvent<HTMLElement>) => {
+    if (!animate || !prefs.pointer || !prefs.background || event.pointerType!=="mouse") return;
+    const rect=event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--point-x", event.clientX-rect.left+"px");
+    event.currentTarget.style.setProperty("--point-y", event.clientY-rect.top+"px");
+  };
+  return <MotionConfig reducedMotion={animate ? "user" : "always"}>
+    <div className="console-layout" data-compact={prefs.compact}>
+      <aside className="sidebar">
+        <a className="brand" href="/admin"><img src="/favicon.svg" width="36" height="36" alt=""/><span>Klangatlas<small>Verwaltung</small></span></a>
+        {navigation()}
+        <footer><a className="button ghost" href="/">Zum Atlas <ArrowUpRight/></a><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></footer>
+      </aside>
+      <div className="workbench">
+        <header className="console-header"><div className="console-header-inner">
+          <div className="actions"><button type="button" className="button icon mobile-nav" aria-label="Navigation öffnen" onClick={()=>setOverlay("navigation")}><Menu/></button>
+            <span className="location">{current.title}</span>
+            {data && <Pill active={!data.paused}>{data.paused ? "Pausiert" : "Online"}</Pill>}</div>
+          <div className="actions"><button className="button search-button" aria-label="Befehlssuche öffnen" onClick={()=>{setQuery("");setOverlay("search");}}><Search/><span>Suchen</span><kbd><Command size={12}/>K</kbd></button>
+            <form method="post" action="/admin/logout"><button className="button icon" type="submit" aria-label="Abmelden"><LogOut/></button></form></div>
+        </div></header>
+        <main className="workspace-main">
+          <section className="work-hero" data-background={prefs.background} data-pattern={prefs.pattern} data-pointer={prefs.pointer && animate}
+            onPointerMove={positionSpotlight} onPointerLeave={event=>{event.currentTarget.style.removeProperty("--point-x");event.currentTarget.style.removeProperty("--point-y");}}>
+            <div className="work-hero-content">
+              {current.id==="home" && <p className="eyebrow">Verwaltung</p>}
+              <h1 ref={heading} tabIndex={-1}>{current.id==="home"&&data ? "Willkommen, "+data.me.alias : current.title}</h1>
+              {data && <p className="work-user">{data.me.owner ? "Hauptadmin" : "Admin"}{updated>0 && " · Aktualisiert "+new Date(updated).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</p>}
+            </div>
+            <div className="work-hero-actions">
+              <SettingSwitch label={`Live (${prefs.refreshSeconds} s)`} checked={prefs.live} onChange={()=>setPrefs({...prefs,live:!prefs.live})}/>
+              <div className="actions"><button type="button" className="button" onClick={()=>setOverlay("qr")}><QrCode/> QR-Code</button>
+                <button className="button primary" disabled={loading||busy} onClick={()=>void refresh()}><RefreshCw className={loading ? "spinning" : ""}/> Aktualisieren</button></div>
+            </div>
+          </section>
+          {error && <div role="alert" className="feedback error">{error}<button className="button" onClick={()=>void refresh()}>Erneut versuchen</button></div>}
+          {notice && <div role={notice.error ? "alert" : "status"} className={`feedback ${notice.error ? "error":""}`}>{notice.text}<button className="button icon" aria-label="Meldung schließen" onClick={()=>setNotice(null)}><X/></button></div>}
+          {data ? <AnimatePresence mode="wait" initial={false}><motion.div key={current.id} className="workspace-panels"
+              initial={animate ? {opacity:0,y:14}:false} animate={{opacity:1,y:0}} exit={{opacity:0,y:animate ? -6 : 0}} transition={{duration:animate ? .23:0}}>
+            {current.id==="home" && <Overview data={data} go={go} animate={animate}/>}
+            {current.id==="analytics" && <Traffic data={data} detailed animate={animate}/>}
+            {current.id==="map" && <RegionMap visitors={data.logins} admins={data.adminSessions}/>}
+            {current.id==="visitors" && <Sessions data={data} admin={false} ask={setConfirmation} busy={busy}/>}
+            {current.id==="admins" && <Sessions data={data} admin ask={setConfirmation} busy={busy}/>}
+            {current.id==="accounts" && data.me.owner && <Accounts data={data} start={()=>setOverlay("invite")} ask={setConfirmation} busy={busy}/>}
+            {current.id==="settings" && <AccessControls data={data} ask={setConfirmation} busy={busy}/>}
+            {current.id==="appearance" && <Preferences value={prefs} set={setPrefs}/>}
+          </motion.div></AnimatePresence> : loading && <p role="status" className="panel empty">Dashboard wird geladen …</p>}
+          <footer className="work-footer"><a href="/">Zum Atlas</a><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a></footer>
+        </main>
+      </div>
+    </div>
+
+    {overlay==="navigation" && <Modal title="Verwaltung" close={()=>setOverlay(null)}>{navigation()}</Modal>}
+    {overlay==="search" && <Modal title="Befehlssuche" close={()=>setOverlay(null)}>
+      <input type="search" aria-label="Bereich oder Aktion suchen" placeholder="Bereich oder Aktion suchen…" value={query} onChange={event=>setQuery(event.target.value)} />
+      <div className="command-list">{available.filter(item=>item.title.toLowerCase().includes(query.trim().toLowerCase())).map(item=>
+        <button key={item.id} className="button ghost" type="button" onClick={()=>go(item.id)}><item.icon/>{item.title}</button>)}
+        {(!query || "atlas website öffnen".includes(query.trim().toLowerCase())) && <a className="button ghost" href="/"><Globe2/> Atlas öffnen</a>}
+      </div>
+    </Modal>}
+    {overlay==="qr" && <Modal title="Atlas teilen" description="Scanne den QR-Code oder öffne den Atlas direkt." close={()=>setOverlay(null)}>
+      <div className="qr-box" style={{background:prefs.qrInverted ? "black":"white"}}><QRCodeSVG value={publicURL} size={208} level="M" marginSize={4} bgColor={prefs.qrInverted ? "#000":"#fff"} fgColor={prefs.qrInverted ? "#fff":"#000"} title="QR-Code für atlas.srjakob.com"/></div>
+      <SettingSwitch label="Invertierter QR-Code" checked={prefs.qrInverted} onChange={()=>setPrefs({...prefs,qrInverted:!prefs.qrInverted})}/>
+      <a className="button" href={publicURL}>atlas.srjakob.com</a>
+    </Modal>}
+    {overlay==="invite" && data?.me.owner && <Modal title="Admin-Konto hinzufügen" description="Die E-Mail-Adresse wird für Anmeldecodes verwendet." close={()=>setOverlay(null)}>
+      <form className="dialog-form" onSubmit={async event=>{
+        event.preventDefault();
+        const fields=Object.fromEntries(new FormData(event.currentTarget)) as Record<string,string>;
+        if (await act({title:"Konto hinzufügen",description:"",path:"add-user",fields})) setOverlay(null);
+      }}>
+        <label>Kürzel<input name="alias" autoComplete="off" maxLength={24} required/></label>
+        <label>E-Mail-Adresse<input name="email" type="email" autoComplete="off" maxLength={254} required/></label>
+        {notice?.error && <p role="alert">{notice.text}</p>}
+        <button type="submit" className="button primary" disabled={busy}>Konto speichern</button>
+      </form>
+    </Modal>}
+    {confirmation && <Modal title={confirmation.title} description={confirmation.description} close={()=>setConfirmation(null)}>
+      <div className="actions modal-actions">
+        <button className="button" onClick={()=>setConfirmation(null)}>Abbrechen</button>
+        <button className={`button ${confirmation.danger ? "danger":"primary"}`} disabled={busy} onClick={()=>{
+          const action=confirmation;
+          setConfirmation(null);
+          void act(action);
+        }}>Bestätigen</button>
+      </div>
+    </Modal>}
+  </MotionConfig>;
+}
+createRoot(document.getElementById("root")!).render(<App/>);

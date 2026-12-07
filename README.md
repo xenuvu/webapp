@@ -37,6 +37,7 @@ There is no separate application server. The Node.js build bundles the administr
 | `worker/admin-login.html` | Administrator sign-in |
 | `worker/admin.html` | Administration entry point |
 | `console/` | Administration interface, data access, charts, maps and browser tests |
+| `dist/stations.js` | Historical and musical content, map coordinates, and media credits |
 | `worker/legal*.html`, `worker/legal-content.mjs` | Public legal information |
 | `worker/build.mjs` | Worker build script |
 | `drizzle/` | D1 schema migrations |
@@ -116,9 +117,11 @@ Report bugs or potential security issues privately to the project maintainer. Do
 ⠘⠿⡻⣝⠮⠃   Developed by
 ```
 
-## Administration console
+## Interface and verification
 
-The new console uses the original MIT-licensed Dashboard Shell, Number Animation and command primitives alongside shadcn/ui card, chart, table, form and feedback components. The project-specific application uses the existing authenticated Worker API; it does not depend on the previous administration markup or demo data. The local map uses Natural Earth country boundaries distributed through world-atlas, with approximate login-region markers. Chart values and session tables come from the Worker.
+The atlas uses a cinematic, locally hosted coastal illustration and a pointer-reactive canvas. Its station photographs, maps and music retain their individual credits and licences. The admin interface uses original layouts with [Radix Dialog](https://www.radix-ui.com/primitives/docs/components/dialog), [Lucide](https://lucide.dev/), [Motion](https://motion.dev/docs/react), Recharts and local Natural Earth data. No UI assets or fonts are loaded from third-party networks.
+
+Run the production build and browser suite from the repository root:
 
 ```sh
 npm install
@@ -127,10 +130,4 @@ npx playwright install chromium
 npm run test:ui
 ```
 
-Browser tests use synthetic data in an isolated local server, not production credentials or sessions. The public atlas, authentication, and database remain unchanged.
-
-Third-party license notices: [component library](docs/licenses/obsidianui.txt) and [shadcn/ui](docs/licenses/shadcn.txt).
-
-## Appearance and code display
-
-The atlas and administration pages use a locally rendered pixel background with optional pointer interaction. The administration console includes a locally bundled, MIT-licensed shine border component ([license](docs/licenses/magicui.txt)). Appearance and workspace preferences remain in browser storage. The current classroom code can be revealed only by the owner through a separate authenticated, same-origin POST; the code is never included in the dashboard payload or browser storage. New codes retain their HMAC verification value and a generation-bound AES-GCM ciphertext with a domain-separated HKDF key. Existing hash-only codes cannot be recovered. Apply migration `0007_sealed_class_code.sql` before deploying this version. The encrypted display value is cleared after expiration during scheduled cleanup or on revocation. Administrator email codes remain hash-only.
+The browser suite uses synthetic data. The end-to-end Worker tests use in-memory SQLite and intercept requests to Resend, so they can check authentication and mail payloads without sending email. User preferences are stored locally. The current classroom code is fetched only by the owner through an authenticated, same-origin POST and is cleared from the interface when the tab is hidden or after 15 seconds. Migration `0007_sealed_class_code.sql` supplies the compatible optional ciphertext field.

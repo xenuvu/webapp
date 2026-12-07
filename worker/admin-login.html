@@ -1,58 +1,51 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101921">
-  <title>Klangatlas · Admin-Anmeldung</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080a0f"><title>Admin-Anmeldung · Klangatlas</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/pixels.css">
-  <link rel="stylesheet" href="/admin-login.css">
-  <script defer src="/pixels.js"></script>
+  <link rel="stylesheet" href="/foundation.css"><link rel="stylesheet" href="/access.css">
+  <script type="module" src="/scene.js"></script>
 </head>
-<body>
-  <header class="login-header">
-    <a class="brand" href="/"><img src="/favicon.svg" width="32" height="32" alt="">Klangatlas</a>
-    <a class="back" href="/">Zum Atlas</a>
-  </header>
-  <main class="login-layout">
-    <section class="login-art" aria-hidden="true">
-      <atlas-pixels palette="teal"></atlas-pixels>
-      <img src="/favicon.svg" width="72" height="72" alt="">
-    </section>
-    <section class="login-card" aria-labelledby="login-title">
-      <h1 id="login-title">Admin-Anmeldung</h1>
-      <div role="status" class="login-status">STATUS_MESSAGE</div>
+<body class="entry-body">
+  <header class="topbar"><div class="shell">
+    <a class="brand" href="/"><img src="/favicon.svg" width="32" height="32" alt="">Klangatlas</a><nav class="entry-nav"><a href="/">Zum Atlas</a></nav>
+  </div></header>
+  <main class="entry-main">
+    <aside class="entry-art cinema" data-scene>
+      <canvas class="scene-pixels" aria-hidden="true"></canvas>
+      <div class="scene-copy">
+        <p class="eyebrow hero-rise">Irish Folk · Geschichte · Geografie</p>
+        <h2 class="hero-rise">Von Irland<br>über den Atlantik.</h2>
+        <p class="hero-rise">Vier Orte erzählen, wie Menschen und ihre Musik den Atlantik überquerten.</p>
+      </div>
+    </aside>
+    <div class="entry-card">
+      <h1>Admin-Anmeldung</h1>
+      <p role="status">STATUS_MESSAGE</p>
       <section ALIAS_STAGE>
-        <p>Gib dein Admin-Kürzel ein, um einen Anmeldecode anzufordern.</p>
-        <form method="post" action="/admin/identify">
-          <label for="alias">Admin-Kürzel</label>
-          <input id="alias" name="alias" autocomplete="username" autocapitalize="none" maxlength="24" required>
-          <button>Weiter <span aria-hidden="true">→</span></button>
+        <p>Gib dein Kürzel ein, um einen Anmeldecode anzufordern.</p>
+        <form class="entry-form" method="post" action="/admin/identify">
+          <label for="alias">Admin-Kürzel</label><input id="alias" name="alias" autocomplete="username" autocapitalize="none" maxlength="24" required>
+          <button class="button primary" type="submit">Weiter</button>
         </form>
       </section>
       <section SEND_STAGE>
-        <p>Wir senden den Code an die E-Mail-Adresse, die für dein Konto hinterlegt ist.</p>
-        <form method="post" action="/admin/send">
-          <input type="hidden" name="alias" value="ALIAS_VALUE">
-          <button>Code anfordern <span aria-hidden="true">→</span></button>
+        <p>Der Code wird an die E-Mail-Adresse deines Admin-Kontos geschickt.</p>
+        <form class="entry-form" method="post" action="/admin/send">
+          <input type="hidden" name="alias" value="ALIAS_VALUE"><button class="button primary" type="submit">Code anfordern</button>
         </form>
-        <a class="login-restart" href="/admin">Kürzel ändern</a>
+        <a class="button ghost secondary-link" href="/admin">Kürzel ändern</a>
       </section>
       <section VERIFY_STAGE>
-        <p>Gib den sechsstelligen Code aus der E-Mail ein. Er gilt zehn Minuten.</p>
-        <form method="post" action="/admin/verify">
-          <label for="code">E-Mail-Code</label>
-          <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="32" required>
-          <button>Anmelden <span aria-hidden="true">→</span></button>
+        <p>Gib den sechsstelligen E-Mail-Code ein. Er gilt zehn Minuten.</p>
+        <form class="entry-form" method="post" action="/admin/verify">
+          <label for="code">E-Mail-Code</label><input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="32" required>
+          <button class="button primary" type="submit">Anmelden</button>
         </form>
       </section>
-    </section>
+    </div>
   </main>
-  <footer class="login-footer">
-    <a href="/datenschutz">Datenschutz</a>
-    <a href="/impressum">Impressum &amp; Kontakt</a>
-    <a href="/hinweise">Nutzungshinweise</a>
-  </footer>
+  <footer class="site-footer"><div class="shell"><span>Klangatlas</span><nav aria-label="Weitere Informationen"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></nav></div></footer>
 </body>
 </html>

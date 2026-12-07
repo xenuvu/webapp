@@ -1,7 +1,7 @@
 await import('../console/build.mjs');
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 const assets = {};
-const types = {html:'text/html; charset=utf-8', css:'text/css', js:'text/javascript', svg:'image/svg+xml', jpg:'image/jpeg', mp3:'audio/mpeg'};
+const types = {html:'text/html; charset=utf-8', css:'text/css', js:'text/javascript', svg:'image/svg+xml', jpg:'image/jpeg', webp:'image/webp', mp3:'audio/mpeg'};
 async function add(directory) {
   for (const entry of await readdir('dist'+directory, {withFileTypes:true})) {
     const path = directory+'/'+entry.name;
@@ -15,9 +15,10 @@ async function add(directory) {
 await add('');
 const page = await readFile('worker/access.html', 'utf8');
 const admin = await readFile('worker/admin.html', 'utf8');
+const maintenance = await readFile('worker/maintenance.html', 'utf8');
 const login = await readFile('worker/admin-login.html', 'utf8');
 const legal = await readFile('worker/legal.html', 'utf8');
 const legalContent = await readFile('worker/legal-content.mjs', 'utf8');
 const worker = await readFile('worker/access.mjs', 'utf8');
 await mkdir('dist/server', {recursive:true});
-await writeFile('dist/server/index.js', 'const assets = '+JSON.stringify(assets)+';\nconst LOCKED_PAGE = '+JSON.stringify(page)+';\nconst ADMIN_PAGE = '+JSON.stringify(admin)+';\n'+'const ADMIN_LOGIN = '+JSON.stringify(login)+';\n'+'const LEGAL_PAGE = '+JSON.stringify(legal)+';\n'+legalContent+'\n'+worker);
+await writeFile('dist/server/index.js', 'const assets = '+JSON.stringify(assets)+';\nconst LOCKED_PAGE = '+JSON.stringify(page)+';\nconst ADMIN_PAGE = '+JSON.stringify(admin)+';\n'+'const ADMIN_LOGIN = '+JSON.stringify(login)+';\n'+'const MAINTENANCE_PAGE = '+JSON.stringify(maintenance)+';\n'+'const LEGAL_PAGE = '+JSON.stringify(legal)+';\n'+legalContent+'\n'+worker);

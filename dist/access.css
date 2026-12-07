@@ -1,0 +1,35 @@
+.entry-body { display: grid; grid-template-rows: auto 1fr auto; }
+.entry-main {
+  width: min(1320px, calc(100% - clamp(24px, 7vw, 112px)));
+  align-self: center; margin: clamp(20px, 4vw, 65px) auto;
+  display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, .76fr);
+  border: 1px solid var(--line); border-radius: 30px; overflow: hidden;
+  background: var(--surface); box-shadow: 0 30px 90px #0005;
+}
+.entry-art { display: flex; align-items: flex-end; min-height: min(650px, 72dvh); padding: clamp(25px, 5vw, 72px); }
+.entry-art::before { background-position: 64% center; }
+.entry-art::after { background: linear-gradient(0deg,#060d18f2,#0a1a3294 31%,#07152521 74%),linear-gradient(90deg,#09142468,transparent); }
+.entry-art h2 { font-size: clamp(36px, 6.6vw, 106px); font-weight: 720; line-height: .92; letter-spacing: -.075em; margin-block: 12px 18px; }
+.entry-art p:last-child { color: #d3e2ef; font-size: clamp(.9rem, 1.5vw, 1.14rem); line-height: 1.5; max-width: 39ch; }
+.entry-card { display: grid; align-content: center; gap: 14px; padding: clamp(22px, 5vw, 70px); min-width: 0; }
+.entry-card h1 { font-size: clamp(31px, 4vw, 53px); line-height: 1.02; letter-spacing: -.06em; overflow-wrap: anywhere; }
+.entry-card p:not(.eyebrow) { color: var(--muted); line-height: 1.55; }
+.entry-card section > p { margin-bottom: 18px; }
+.entry-form { display: grid; gap: 9px; }
+.entry-form label { font-size: .86rem; font-weight: 650; }
+.entry-form input:not([type=hidden]) { padding: 11px 12px; min-height: 48px; min-width: 0; border: 1px solid #71859e6b; border-radius: 11px; background: var(--bg); }
+.entry-form input[autocomplete=one-time-code] { font-variant-numeric: tabular-nums; letter-spacing: .14em; }
+.entry-form input[aria-invalid=true] { border-color: #ff91ab; }
+.entry-form button { margin-top: 5px; }
+.entry-card .secondary-link { margin-top: 10px; }
+.entry-card [role=status]:empty { display: none; }
+.entry-card [role=status] { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); font-size: .86rem; }
+.entry-card .account-link { width: fit-content; color: var(--muted); font-size: .84rem; }
+.entry-nav { font-size: .85rem; }
+@media (max-width: 740px) {
+  .entry-main { grid-template-columns: 1fr; border-radius: 22px; }
+  .entry-art { order: 2; min-height: 210px; padding: 24px; }
+  .entry-art h2 { font-size: clamp(36px, 9vw, 65px); }
+  .entry-card { order: 1; }
+  .entry-card h1 { font-size: clamp(31px, 7vw, 46px); }
+}
