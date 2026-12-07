@@ -1,26 +1,18 @@
 <!doctype html>
-<html lang="de" data-theme="dark" data-material="glass">
+<html lang="de" data-theme="dark" data-admin>
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0d0b"><title>Admin-Anmeldung · Klangatlas</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#141414"><title>Admin-Anmeldung · Klangatlas</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/foundation.css"><link rel="stylesheet" href="/access.css">
-  <script type="module" src="/scene.js"></script>
 </head>
 <body class="entry-body">
   <header class="topbar"><div class="shell">
-    <a class="brand" href="/"><span class="disc-mark" aria-hidden="true"></span>Klangatlas</a><nav class="entry-nav"><a href="/">Zum Atlas</a></nav>
+    <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Klangatlas</a><nav class="entry-nav"><a href="/">Zum Atlas</a></nav>
   </div></header>
   <main class="entry-main">
-    <aside class="entry-art cinema" data-scene>
-      <canvas class="scene-pixels" aria-hidden="true"></canvas>
-      <div class="scene-copy">
-        <p class="eyebrow hero-rise">Klangatlas für die Verwaltung</p>
-        <h2 class="hero-rise">Alles für den<br><em>Klassenzugang.</em></h2>
-        <p class="hero-rise">Verwalte Klassencodes, aktive Sitzungen und die Verfügbarkeit des Atlas.</p>
-      </div>
-    </aside>
-    <div class="entry-card hero-rise">
+    <div class="entry-card">
       <h1>Admin-Anmeldung</h1>
       <p role="status">STATUS_MESSAGE</p>
       <section ALIAS_STAGE>
@@ -35,7 +27,7 @@
         <form class="entry-form" method="post" action="/admin/send">
           <input type="hidden" name="alias" value="ALIAS_VALUE"><button class="button primary" type="submit">Code anfordern</button>
         </form>
-        <a class="button ghost secondary-link" href="/admin">Kürzel ändern</a>
+        <form method="get" action="/admin"><button class="button ghost secondary-link" type="submit">Kürzel ändern</button></form>
       </section>
       <section VERIFY_STAGE>
         <p>Gib den sechsstelligen E-Mail-Code ein. Er gilt zehn Minuten.</p>

@@ -15,7 +15,7 @@ export function createStory(places, media, openStation) {
     `<button type="button" data-step="${index}">${place.town}</button>`
   ).join("");
   document.querySelector("#route-steps").innerHTML = places.map((place, index) =>
-    `<article class="route-step" id="station-${index + 1}">
+    `<article class="route-step" data-reveal id="station-${index + 1}">
       <div class="step-index"><span>${format(index + 1)}</span> ${place.area}</div>
       <h3>${place.town}</h3>
       <p>${place.short}</p>
@@ -69,14 +69,20 @@ export function createStory(places, media, openStation) {
       const rect = hero.getBoundingClientRect();
       if (rect.bottom > 0) {
         const offset = Math.max(0, Math.min(1, -rect.top / rect.height));
-        hero.style.setProperty("--scroll-shift", offset * 115 + "px");
+        hero.style.setProperty("--scroll-shift", offset * 68 + "px");
+        hero.style.setProperty("--hero-zoom", String(1.04 + offset * .16));
         hero.style.setProperty("--scroll-fade", String(1 - offset * .65));
       }
     } else {
       hero.style.removeProperty("--scroll-shift");
+      hero.style.removeProperty("--hero-zoom");
       hero.style.removeProperty("--scroll-fade");
     }
-    if (!wide.matches || !motion() || directed !== null) return;
+    if (!wide.matches || !motion()) {
+      deck.style.removeProperty("--deck-zoom");
+      return;
+    }
+    if (directed !== null) return;
     const target = window.innerHeight * .52;
     const nearest = steps.reduce((best, step, index) => {
       const {top, height} = step.getBoundingClientRect();
@@ -84,6 +90,8 @@ export function createStory(places, media, openStation) {
       return distance < best.distance ? {index, distance} : best;
     }, {index:0,distance:Infinity});
     select(nearest.index);
+    const travel = Math.min(1, nearest.distance / (window.innerHeight * .28));
+    deck.style.setProperty("--deck-zoom", String(1 + (1 - travel) * .075));
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(update);

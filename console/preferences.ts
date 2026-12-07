@@ -1,7 +1,7 @@
 export const materials = ["solid","glass","frost","aurora"] as const;
 export type Material = typeof materials[number];
 export const defaults = {
-  accent:"lime", material:"glass" as Material, background:true, motion:true, pointer:true, compact:false, pattern:"wave",
+  accent:"blue", material:"solid" as Material, background:false, motion:true, pointer:true, compact:false, pattern:"wave",
   startPage:"home", refreshSeconds:30, live:false, qrInverted:true, rail:false,
   metrics:true, recent:true, shortcuts:true, chartDays:7, chartStyle:"area"
 };
@@ -16,7 +16,7 @@ export function readPreferences(): Prefs {
     for (const property of ["background","motion","pointer","compact","live","qrInverted","rail","metrics","recent","shortcuts"] as const) {
       if (typeof saved[property] === "boolean") value[property] = saved[property];
     }
-    if (["lime","blue","teal","violet","gold"].includes(saved.accent)) value.accent = saved.accent;
+    if (["blue","teal","violet","gold"].includes(saved.accent)) value.accent = saved.accent;
     if (materials.includes(saved.material)) value.material = saved.material;
     if (saved.pattern === "grid") value.pattern = "grid";
     if (["home","analytics","map","settings","visitors","admins","appearance"].includes(saved.startPage)) value.startPage = saved.startPage;

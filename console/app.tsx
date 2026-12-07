@@ -95,7 +95,7 @@ function App() {
     <div className="console-layout" data-compact={prefs.compact} data-rail={prefs.rail}>
       <aside className="sidebar">
         <div className="sidebar-head">
-          <a className="brand" href="/admin" aria-label="Klangatlas Verwaltung"><span className="disc-mark" aria-hidden="true"/><span className="brand-text">Klangatlas{" "}<small>Verwaltung</small></span></a>
+          <div className="brand"><img src="/favicon.svg" width="30" height="30" alt=""/><span className="brand-text">Klangatlas{" "}<small>Verwaltung</small></span></div>
           <button type="button" className="button icon rail-toggle" aria-label={prefs.rail ? "Seitenleiste erweitern" : "Seitenleiste einklappen"}
             title={prefs.rail ? "Seitenleiste erweitern" : "Seitenleiste einklappen"} onClick={()=>setPrefs({...prefs,rail:!prefs.rail})}>
             {prefs.rail ? <PanelLeftOpen/> : <PanelLeftClose/>}

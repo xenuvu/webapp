@@ -1,5 +1,5 @@
 import {places, media} from "./stations.js";
-import "./scene.js";
+import {observeReveals} from "./scene.js";
 import {createStory} from "./story.js";
 
 const byId = id => document.getElementById(id);
@@ -88,7 +88,7 @@ function sources() {
     const item = media[index];
     return `<h3>${place.town}</h3><p>${link(place.source,"Gebäude und Geschichte")} · ${link(item.photoSource,item.credit)} · ${link(item.license,"Bildlizenz")}<br>${link(item.musicSource,item.archiveTrack)}</p>`;
   }).join("") + `<h3>Kartografie &amp; Hintergrund</h3><p>${link("https://www.naturalearthdata.com/","Natural Earth (Public Domain)")}. Die eingezeichneten Routen sind vereinfacht.<br>
-    ${link("https://www.met.ie/index.php/climate/climate-of-ireland","Met Éireann")} · ${link("https://www.itma.ie/blog/using-ai-technology-on-michael-colemans-recordings/","ITMA: Michael Coleman")}</p><p>Das Schallplattenmotiv auf der Startseite ist eine Illustration.</p>`);
+    ${link("https://www.met.ie/index.php/climate/climate-of-ireland","Met Éireann")} · ${link("https://www.itma.ie/blog/using-ai-technology-on-michael-colemans-recordings/","ITMA: Michael Coleman")}</p>`);
 }
 function share() {
   show(`<h2>Atlas teilen</h2><p>Scanne den QR-Code mit der Kamera deines Geräts.</p><img class="qr" src="/klasse.svg" alt="QR-Code für atlas.srjakob.com">
@@ -136,3 +136,4 @@ createStory(places, media, index => {
   draw();
   detail();
 });
+observeReveals();

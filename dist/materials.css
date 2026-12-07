@@ -33,11 +33,11 @@
   backdrop-filter: var(--finish-blur,blur(16px));
 }
 [data-material="aurora"] .work-hero[data-background=true] {
-  background: linear-gradient(110deg,#161e13,#101510);
+  background: linear-gradient(110deg,#282828,#1e1e1e);
 }
 [data-material="aurora"] .work-hero[data-background=true]::before {
-  background: radial-gradient(ellipse at 86% 27%, color-mix(in srgb,var(--signal) 26%,transparent), transparent 62%),
-    radial-gradient(ellipse at 62% 74%, #bda6ff37, transparent 62%);
+  background: radial-gradient(ellipse at 86% 27%, #ffffff1c, transparent 62%),
+    radial-gradient(ellipse at 62% 74%, #ffffff10, transparent 62%);
   mask-image:none;
   opacity:1;
   animation: material-light 8s ease-in-out infinite alternate;

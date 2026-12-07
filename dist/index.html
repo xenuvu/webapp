@@ -14,7 +14,7 @@
   <a class="skip button primary" href="#inhalt">Zum Inhalt</a>
   <header class="topbar atlas-top">
     <div class="shell">
-      <a class="brand" href="/"><span class="disc-mark" aria-hidden="true"></span>Klangatlas</a>
+      <a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Klangatlas</a>
       <nav aria-label="Atlas">
         <a href="#reise">Route</a><a href="#karte">Karte</a>
         <button class="button ghost" type="button" data-action="task">Suchaufgabe</button>
@@ -26,7 +26,7 @@
   <main id="inhalt">
     <section class="atlas-hero stage-dark" data-scene>
       <div class="hero-visual" aria-hidden="true">
-        <img src="/atlas-record.webp" alt="" width="1672" height="941" fetchpriority="high">
+        <img src="/photos/cobh.jpg" alt="" fetchpriority="high">
       </div>
       <canvas class="scene-pixels" aria-hidden="true"></canvas>
       <div class="shell hero-content">
@@ -52,7 +52,7 @@
           <div class="journey"><label for="progress" id="progress-label">0 von 4 besucht</label><progress id="progress" value="0" max="4"></progress></div>
         </div>
         <div class="route-grid">
-          <div class="route-deck" id="route-deck" role="region" aria-label="Stations-Slideshow" aria-roledescription="Karussell">
+          <div class="route-deck" id="route-deck" data-reveal role="region" aria-label="Stations-Slideshow" aria-roledescription="Karussell">
             <div class="deck-window" id="deck-window" role="group" tabindex="0" aria-label="Stationsbild, mit Pfeiltasten wechseln">
               <div id="deck-images"></div>
               <div class="deck-caption"><span id="deck-location"></span><strong id="deck-title"></strong></div>
@@ -68,15 +68,15 @@
           <div id="route-steps" class="route-steps"></div>
         </div>
       </section>
-      <section id="karte" data-reveal>
-        <div class="section-head">
+      <section id="karte">
+        <div class="section-head" data-reveal>
           <div><p class="eyebrow">Interaktive Karte</p><h2>Finde die Route.</h2></div>
           <div class="segmented" role="group" aria-label="Kartenausschnitt">
             <button type="button" data-action="ireland" aria-pressed="true">Irland</button>
             <button type="button" data-action="atlantic" aria-pressed="false">Atlantik</button>
           </div>
         </div>
-        <div class="atlas-grid">
+        <div class="atlas-grid" data-reveal>
           <div class="map-panel">
             <div class="map-view" id="map"><img id="map-image" src="/irland-dark.svg" alt=""><div id="pins"></div></div>
             <p class="map-legend" id="legend"></p>
@@ -87,7 +87,7 @@
       <section class="lesson" data-reveal><div><p class="eyebrow">Suchaufgabe</p><h2>Annies Überfahrt.</h2><p>Verfolge Annie Moores Weg von Irland bis zur Einwanderungsstation.</p></div><button class="button primary cta" type="button" data-action="task">Aufgabe öffnen <span aria-hidden="true">→</span></button></section>
     </div>
   </main>
-  <footer class="site-footer"><div class="shell"><a class="brand" href="/"><span class="disc-mark" aria-hidden="true"></span>Klangatlas</a><nav aria-label="Weitere Informationen"><button class="button ghost" data-action="sources" type="button">Quellen</button><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></nav></div></footer>
+  <footer class="site-footer"><div class="shell"><a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Klangatlas</a><nav aria-label="Weitere Informationen"><button class="button ghost" data-action="sources" type="button">Quellen</button><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></nav></div></footer>
   <dialog id="atlas-dialog" aria-label="Atlas-Informationen">
     <form method="dialog" class="dialog-close"><button type="submit" class="button ghost" aria-label="Schließen">×</button></form>
     <div id="dialog-content"></div>

@@ -80,15 +80,16 @@ for (const scene of document.querySelectorAll("[data-scene]")) {
   new ResizeObserver(schedule).observe(scene);
 }
 
-if (!prefersStill.matches && "IntersectionObserver" in window) {
+export function observeReveals(scope = document) {
+  if (!("IntersectionObserver" in window)) return;
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
-      if (root.dataset.motion !== "off" && !prefersStill.matches) entry.target.animate(
-        [{opacity: .45, transform: "translateY(25px)"}, {opacity: 1, transform: "translateY(0)"}],
-        {duration: 720, easing: "cubic-bezier(.16, 1, .3, 1)"});
+      if (root.dataset.motion !== "off" && !prefersStill.matches) {
+        entry.target.dataset.revealed = "";
+      }
       observer.unobserve(entry.target);
     }
-  }, {threshold: .12});
-  for (const section of document.querySelectorAll("[data-reveal]")) observer.observe(section);
+  }, {threshold: .18});
+  for (const group of scope.querySelectorAll("[data-reveal]")) observer.observe(group);
 }

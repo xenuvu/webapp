@@ -23,8 +23,10 @@ test("owner code display, inverted QR and appearance controls",async({page})=>{
  await navigate(page,"Darstellung");
  await page.getByRole("button",{name:"Türkis",exact:true}).click();
  await expect(page.locator("html")).toHaveAttribute("data-console-accent","teal");
- await page.getByRole("switch",{name:"Animierter Hintergrund"}).click();
- await expect(page.locator(".work-hero")).toHaveAttribute("data-background","false");
+ const background = page.getByRole("switch",{name:"Animierter Hintergrund"});
+ await expect(background).not.toBeChecked();
+ await background.click();
+ await expect(page.locator(".work-hero")).toHaveAttribute("data-background","true");
  await page.reload();
  await expect(page.locator("html")).toHaveAttribute("data-console-accent","teal");
  expect(errors).toEqual([]);
@@ -41,6 +43,7 @@ test("pixel settings and startup preferences survive reload", async ({page}) => 
   const {errors} = await setup(page);
   await page.getByRole("button", {name: "Navigation öffnen"}).click();
   await navigate(page, "Darstellung");
+  await page.getByRole("switch", {name: "Animierter Hintergrund"}).click();
   await page.getByLabel("Pixelmuster").selectOption("grid");
   await page.getByRole("switch", {name: "Mausreaktion"}).click();
   await page.getByLabel("Startansicht").selectOption("analytics");

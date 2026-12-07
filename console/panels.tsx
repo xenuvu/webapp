@@ -180,7 +180,7 @@ export function Preferences({value, set}: {value:Prefs; set:(value:Prefs)=>void}
     ["background","Animierter Hintergrund"],["pointer","Mausreaktion"],["motion","Animationen"],
     ["compact","Kompakte Ansicht"],["live","Live-Aktualisierung"],["qrInverted","QR-Code standardmäßig invertieren"]
   ] as const;
-  const colors = [["lime","Limette","#c9fc87"],["blue","Blau","#addcff"],["teal","Türkis","#9af4c8"],["violet","Violett","#d9bbff"],["gold","Gold","#ffd28f"]];
+  const colors = [["blue","Blau","#addcff"],["teal","Türkis","#9af4c8"],["violet","Violett","#d9bbff"],["gold","Gold","#ffd28f"]];
   const finishes: Array<{id:Material; title:string; description:string}> = [
     {id:"solid",title:"Matt",description:"Ruhige, deckende Flächen"},
     {id:"glass",title:"Glas",description:"Getönte Flächen mit Lichtkante"},

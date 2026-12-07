@@ -70,7 +70,7 @@ img { max-width: 100%; }
 }
 .cinema::before {
   content: ""; z-index: -2; position: absolute; inset: -4%;
-  background: #0d110c url("/atlas-record.webp") center / cover no-repeat;
+  background: #0d110c url("/photos/cobh.jpg") center / cover no-repeat;
   transform: translate3d(var(--parallax-x, 0), var(--parallax-y, 0), 0) scale(1.055);
   transition: transform 1.1s var(--ease);
 }
@@ -92,27 +92,24 @@ img { max-width: 100%; }
   animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important;
 }
 
-.disc-mark {
-  width: 30px;
-  height: 30px;
-  flex: none;
-  border-radius: 50%;
-  border: 1px solid #c9fc879c;
-  position: relative;
-  color: #c9fc87;
-  background: repeating-radial-gradient(circle at center, #172414 0 2px, #3f5b2b 2.4px 3.1px);
-  box-shadow: inset 0 0 8px #0e190b, 0 0 18px #9cde7733;
-}
-.disc-mark::after {
-  content: "";
-  position: absolute;
-  inset: 9px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  background: radial-gradient(circle at center, #192515 0 22%, currentColor 28% 100%);
-}
 .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .cta { padding: 13px 15px 13px 19px; gap: 18px; min-height: 53px; }
 .cta span { display:grid; place-items:center; width:25px; height:25px; background:#1b2b1733; border-radius:50%; font-size:1rem; }
 @media (prefers-reduced-motion: reduce) { .scroll-cue i::before { animation:none; } }
 :root[data-motion=off] .scroll-cue i::before { animation:none; }
+
+:root[data-admin] {
+  --bg: #141414;
+  --surface: #1e1e1e;
+  --raised: #292929;
+  --line: #ffffff22;
+  --text: #f3f3f3;
+  --muted: #b6b6b6;
+  --accent: #addcff;
+  --mint: #a7e4ca;
+  --focus: #addcff;
+}
+:root[data-admin][data-material="glass"] { --finish-panel: rgb(30 30 30 / 89%); }
+:root[data-admin]:is([data-material="frost"], [data-material="aurora"]) { --finish-panel: rgb(37 37 37 / 91%); }
+[data-admin] .button.primary { background: var(--signal, var(--accent)); border-color: var(--signal, var(--accent)); color: #141414; }
+[data-admin] .button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--signal, var(--accent)) 78%, white); }
