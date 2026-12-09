@@ -1,12 +1,12 @@
 <!doctype html>
-<html class="dark" lang="de" data-theme="dark" data-material="glass" data-atlas>
+<html lang="de" data-theme="light" data-atlas="classic">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0d0b">
-  <title>Klangatlas · Von Irland über den Atlantik</title>
+  <meta name="theme-color" content="#163b31">
+  <title>Irish Folk — Klangatlas</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/foundation.css"><link rel="stylesheet" href="/glaze-ui.css">
+  <link rel="stylesheet" href="/foundation.css">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -18,51 +18,45 @@
       <nav aria-label="Atlas">
         <a href="#reise">Route</a><a href="#karte">Karte</a>
         <button class="button ghost" type="button" data-action="task">Suchaufgabe</button>
-        <button class="button nav-settings" data-slot="button" data-variant="outline" type="button" data-action="preferences">Einstellungen</button>
+        <button class="button ghost nav-settings" type="button" data-action="preferences">Einstellungen</button>
       </nav>
     </div>
     <div class="scroll-line" aria-hidden="true"><i></i></div>
   </header>
   <main id="inhalt">
-    <section class="atlas-hero stage-dark" data-scene>
-      <div class="hero-visual" aria-hidden="true">
-        <img src="/photos/cobh.jpg" alt="" fetchpriority="high">
-      </div>
+    <section class="intro shell" data-scene>
       <canvas class="scene-pixels" aria-hidden="true"></canvas>
-      <div class="shell hero-content">
-        <div class="hero-title">
-          <p class="eyebrow hero-rise">Ein interaktiver Musik- und Geschichtsatlas</p>
-          <h1 aria-label="Irland klingt nach."><span class="hero-rise">Irland</span><em class="hero-rise">klingt nach.</em></h1>
-          <p class="hero-lead hero-rise">Von Irish Folk bis New York. Vier Orte erzählen, wie Menschen und ihre Musik den Atlantik überquerten.</p>
-          <div class="hero-actions hero-rise">
-            <a class="button primary cta" data-slot="button" data-variant="default" href="#reise">Route entdecken <span aria-hidden="true">↓</span></a>
-            <button type="button" class="button ghost" data-slot="button" data-variant="glass" data-action="share">Atlas teilen</button>
-          </div>
-        </div>
-        <div class="hero-bottom">
-          <a href="#ueberfahrt" class="scroll-cue"><i aria-hidden="true"></i> Weiter zur Route</a>
-          <span>Irland → Nordamerika</span>
-        </div>
+      <div>
+        <p class="eyebrow">Musik &amp; Geografie</p>
+        <h1>Irish Folk<span>.</span></h1>
+        <p class="intro-lead">Die Grüne Insel und die große Auswanderungswelle</p>
       </div>
-    </section>
-    <section class="crossing" id="ueberfahrt" aria-labelledby="crossing-title">
-      <div class="crossing-stage">
-        <img class="crossing-photo" src="/photos/ellis.jpg" alt="" loading="lazy" decoding="async">
-        <div class="crossing-caption">
-          <h2 id="crossing-title">Über den Atlantik.</h2>
-          <a class="button ghost" href="#reise">Zu den Stationen <span aria-hidden="true">↓</span></a>
-        </div>
-        <p class="crossing-credit">Ellis Island · <a href="https://commons.wikimedia.org/wiki/File:Main_Building,_Ellis_Island.jpg">David Brossard</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA 2.0</a></p>
-      </div>
+      <button type="button" class="button ghost" data-action="share">QR-Code</button>
     </section>
     <div class="shell atlas-content">
+      <section id="karte" aria-labelledby="map-title">
+        <div class="map-head">
+          <h2 id="map-title">Orte entdecken</h2>
+          <div class="segmented" role="group" aria-label="Kartenausschnitt">
+            <button type="button" data-action="ireland" aria-pressed="true">Irland</button>
+            <button type="button" data-action="atlantic" aria-pressed="false">Nordatlantik</button>
+          </div>
+        </div>
+        <div class="atlas-grid">
+          <div class="map-panel">
+            <div class="map-view" id="map"><img id="map-image" src="/irland.svg" alt=""><div id="pins"></div></div>
+            <p class="map-legend" id="legend"></p>
+          </div>
+          <article id="station-detail" class="station-panel" aria-live="polite"></article>
+        </div>
+      </section>
       <section id="reise" class="route" aria-labelledby="route-title">
-        <div class="section-head" data-reveal>
-          <div><p class="eyebrow">Die Route</p><h2 id="route-title">Vier Orte.<br>Eine Überfahrt.</h2></div>
+        <div class="section-head">
+          <h2 id="route-title">Die vier Stationen</h2>
           <div class="journey"><label for="progress" id="progress-label">0 von 4 besucht</label><progress id="progress" value="0" max="4"></progress></div>
         </div>
         <div class="route-grid">
-          <div class="route-deck" id="route-deck" data-reveal role="region" aria-label="Stations-Slideshow" aria-roledescription="Karussell">
+          <div class="route-deck" id="route-deck" role="region" aria-label="Stations-Slideshow" aria-roledescription="Karussell">
             <div class="deck-window" id="deck-window" role="group" tabindex="0" aria-label="Stationsbild, mit Pfeiltasten wechseln">
               <div id="deck-images"></div>
               <div class="deck-caption"><span id="deck-location"></span><strong id="deck-title"></strong></div>
@@ -78,23 +72,7 @@
           <div id="route-steps" class="route-steps"></div>
         </div>
       </section>
-      <section id="karte">
-        <div class="section-head" data-reveal>
-          <div><p class="eyebrow">Interaktive Karte</p><h2>Finde die Route.</h2></div>
-          <div class="segmented" role="group" aria-label="Kartenausschnitt">
-            <button type="button" data-action="ireland" aria-pressed="true">Irland</button>
-            <button type="button" data-action="atlantic" aria-pressed="false">Atlantik</button>
-          </div>
-        </div>
-        <div class="atlas-grid" data-reveal>
-          <div class="map-panel">
-            <div class="map-view" id="map"><img id="map-image" src="/irland-dark.svg" alt=""><div id="pins"></div></div>
-            <p class="map-legend" id="legend"></p>
-          </div>
-          <article id="station-detail" class="station-panel" aria-live="polite"></article>
-        </div>
-      </section>
-      <section class="lesson" data-reveal><div><p class="eyebrow">Suchaufgabe</p><h2>Annies Überfahrt.</h2><p>Verfolge Annie Moores Weg von Irland bis zur Einwanderungsstation.</p></div><button class="button primary cta" data-slot="button" data-variant="default" type="button" data-action="task">Aufgabe öffnen <span aria-hidden="true">→</span></button></section>
+      <section class="lesson"><div><h2>Annies Überfahrt.</h2><p>Verfolge Annie Moores Weg von Irland bis zur Einwanderungsstation.</p></div><button class="button primary" type="button" data-action="task">Aufgabe öffnen <span aria-hidden="true">→</span></button></section>
     </div>
   </main>
   <footer class="site-footer"><div class="shell"><a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Klangatlas</a><nav aria-label="Weitere Informationen"><button class="button ghost" data-action="sources" type="button">Quellen</button><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></nav><a class="developer-credit" href="https://github.com/xenuvu" aria-label="Xenuvu auf GitHub"><img src="/developer-mark.svg" width="31" height="31" alt=""><span>xenuvu</span><span class="developer-arrow" aria-hidden="true">↗</span></a></div></footer>

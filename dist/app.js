@@ -1,5 +1,5 @@
 import {places, media} from "./stations.js";
-import {observeReveals} from "./scene.js";
+import "./scene.js";
 import {createStory} from "./story.js";
 
 const byId = id => document.getElementById(id);
@@ -8,7 +8,7 @@ const dialog = byId("atlas-dialog");
 const content = byId("dialog-content");
 const visited = new Set();
 const property = [
-  ["theme", "klangatlas-theme", "dark", ["light", "dark"], "Farbschema", ["Hell", "Dunkel"]],
+  ["theme", "klangatlas-theme", "light", ["light", "dark"], "Farbschema", ["Hell", "Dunkel"]],
   ["textSize", "klangatlas-text-size", "normal", ["normal", "large"], "Textgröße", ["Normal", "Groß"]],
   ["motion", "klangatlas-motion", "on", ["on", "off"], "Animationen", ["Nach Systemeinstellung", "Reduziert"]],
   ["atlasPixels", "klangatlas-pixels", "reactive", ["reactive", "still", "off"], "Pixelhintergrund", ["Reagiert auf die Maus", "Statisch", "Aus"]]
@@ -164,4 +164,3 @@ createStory(places, media, index => {
   draw();
   detail();
 });
-observeReveals();

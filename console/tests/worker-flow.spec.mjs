@@ -70,13 +70,6 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
   try {
     await page.goto(fixture.url+"/");
     expect((await page.request.get(fixture.url+"/audio/jig.mp3")).status()).toBe(401);
-    const canvas = page.locator(".scene-pixels");
-    await expect.poll(()=>canvas.evaluate(node=>node.width)).toBeGreaterThan(300);
-    const still = await canvas.evaluate(node=>node.toDataURL());
-    await page.mouse.move(400,340);
-    await expect.poll(()=>canvas.evaluate(node=>node.toDataURL())).not.toBe(still);
-    await page.emulateMedia({reducedMotion:"reduce"});
-    await expect.poll(()=>canvas.evaluate(node=>node.toDataURL())).toBe(still);
     await page.getByLabel("Dein Name").fill("Test Person");
     await page.getByRole("button",{name:"Code anfordern"}).click();
     await expect(page.getByLabel("Klassencode",{exact:true})).toBeVisible();
@@ -91,12 +84,10 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await expect(classInput).toHaveValue(classCode);
     await expect(page.locator('[data-slot="input-otp-slot"]')).toHaveText([...classCode]);
     await page.getByRole("button",{name:"Atlas öffnen"}).click();
-    await expect(page.getByRole("heading",{name:"Irland klingt nach."})).toBeVisible();
-    await page.emulateMedia({reducedMotion:"no-preference"});
-    const crossing = page.locator("#ueberfahrt");
-    await crossing.evaluate(element=>window.scrollTo({top:element.offsetTop+240,behavior:"instant"}));
-    await expect.poll(()=>crossing.evaluate(element=>Number(element.style.getPropertyValue("--travel")))).toBeGreaterThan(.2);
-    await page.locator("#station-3").evaluate(element=>element.scrollIntoView({block:"center",behavior:"instant"}));
+    await expect(page.getByRole("heading",{name:"Irish Folk.",exact:true})).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Orte entdecken",exact:true})).toBeVisible();
+    expect(await page.locator("#karte").evaluate(map=>Boolean(map.compareDocumentPosition(document.querySelector("#reise")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+    await page.locator("#deck-nav").getByRole("button",{name:"Cobh",exact:true}).click();
     await expect(page.locator("#deck-window")).toHaveAttribute("data-station","2");
     await expect.poll(()=>page.locator(".deck-frame[data-active=true]").evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
     await expect.poll(async()=>await page.locator(".scroll-line i").evaluate(element=>getComputedStyle(element).transform)).not.toBe("matrix(0, 0, 0, 1, 0, 0)");
@@ -128,7 +119,7 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await page.keyboard.press("ArrowRight");
     await expect(page.locator("#deck-window")).toHaveAttribute("data-station","1");
     await expect(page.locator("#station-2")).toBeVisible();
-    await expect(page.locator("#station-1")).toBeHidden();
+    await expect(page.locator("#station-1")).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
     expect(errors).toEqual([]);
   } finally { await fixture.stop(); }
