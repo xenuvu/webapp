@@ -1,13 +1,10 @@
 import {useEffect, useRef, useState} from "react";
 import {Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis} from "recharts";
-import {Activity, ArrowUpRight, ChartNoAxesColumn, Eye, Globe2, KeyRound, MapPinned, ShieldCheck, Users} from "lucide-react";
+import {Activity, ArrowUpRight, ChartNoAxesColumn, Globe2, KeyRound, MapPinned} from "lucide-react";
 import {post, type Action, type Dashboard, type Session} from "./data";
-import {Button} from "../ui/glaze/button";
-import {Card} from "../ui/glaze/card";
-import {Input} from "../ui/glaze/input";
-import {OptionCard} from "../ui/glaze/option-card";
-import {Switch} from "../ui/glaze/switch";
-import {ToneBadge} from "../ui/glaze/tone-badge";
+import {Button} from "@astryxdesign/core/Button";
+import {TextInput} from "@astryxdesign/core/TextInput";
+import {Switch} from "@astryxdesign/core/Switch";
 import {defaults, intervals, type Material, type Prefs} from "./preferences";
 
 export const numbers = new Intl.NumberFormat("de-DE");
@@ -41,12 +38,12 @@ export function Traffic({data, detailed = false, animate, initialDays = 7, initi
   const [bars, setBars] = useState(initialStyle === "bars");
   const rows = series(data, days);
   const Chart = bars ? BarChart : AreaChart;
-  return <Card className="panel traffic">
+  return <div className="panel traffic">
     <div className="panel-head"><div><h2>{detailed ? "Nutzung im Zeitverlauf" : "Seitenaufrufe"}</h2><p>Aufrufe der Startseite pro UTC-Tag.</p></div>
       <div className="actions">
         <select aria-label="Zeitraum" value={days} onChange={event => setDays(Number(event.target.value))}><option value={7}>7 Tage</option><option value={30}>30 Tage</option></select>
         {detailed && <><select aria-label="Diagrammtyp" value={bars ? "bars":"area"} onChange={event=>setBars(event.target.value==="bars")}><option value="area">Fläche</option><option value="bars">Balken</option></select>
-        <Button variant="outline" disabled={!rows.length} onClick={() => exportCSV(rows)}>CSV exportieren</Button></>}
+        <Button className="button" variant="secondary" isDisabled={!rows.length} onClick={() => exportCSV(rows)} label="CSV exportieren"/></>}
       </div>
     </div>
     <div className="chart" role="region" aria-label="Diagramm: Seitenaufrufe">
@@ -61,25 +58,25 @@ export function Traffic({data, detailed = false, animate, initialDays = 7, initi
       </Chart></ResponsiveContainer> : <p className="empty">Für diesen Zeitraum sind noch keine Aufrufe erfasst.</p>}
     </div>
     {detailed && rows.length > 0 && <details className="chart-values"><summary>Tageswerte anzeigen</summary><ul>{rows.map(row=><li key={row.day}>{row.day}<strong>{row.views}</strong></li>)}</ul></details>}
-  </Card>;
+  </div>;
 }
 export function Overview({data, go, animate, prefs}: {data:Dashboard; go:(page:string)=>void; animate:boolean; prefs:Prefs}) {
   const metrics = [
-    {label:"Aufrufe heute", value:numbers.format(data.views), icon:Eye, tone:"sky"},
-    {label:"Aktive Besucher", value:numbers.format(data.logins.filter(row=>row.active).length), icon:Users, tone:"mint"},
-    {label:"Aktive Admins", value:numbers.format(data.adminSessions.filter(row=>row.active).length), icon:ShieldCheck, tone:"lilac"},
-    {label:"Klassencode", value:data.code?.sent ? "Aktiv" : data.code ? "Versand offen" : "Inaktiv", icon:KeyRound, tone:"gold"}
+    {label:"Aufrufe heute", value:numbers.format(data.views)},
+    {label:"Aktive Besucher", value:numbers.format(data.logins.filter(row=>row.active).length)},
+    {label:"Aktive Admins", value:numbers.format(data.adminSessions.filter(row=>row.active).length)},
+    {label:"Klassencode", value:data.code?.sent ? "Aktiv" : data.code ? "Versand offen" : "Inaktiv"}
   ];
   const recent = [...data.logins,...data.adminSessions].sort((a,b)=>b.signed_in-a.signed_in).slice(0,5);
   return <>
-    {prefs.metrics && <div className="metrics">{metrics.map(({label,value,icon:Icon,tone})=><Card className="metric panel" key={label} data-metric-tone={tone}><Icon/><p>{label}</p><strong>{value}</strong></Card>)}</div>}
+    {prefs.metrics && <div className="metrics">{metrics.map(({label,value})=><div className="metric panel" key={label}><p>{label}</p><strong>{value}</strong></div>)}</div>}
     <div className="overview-grid" data-recent={prefs.recent}>
       <Traffic data={data} animate={animate} initialDays={prefs.chartDays} initialStyle={prefs.chartStyle}/>
-      {prefs.recent && <Card className="panel activity-panel">
+      {prefs.recent && <div className="panel activity-panel">
         <div className="panel-head"><div><h2>Letzte Anmeldungen</h2><p>Neueste sichtbare Sitzungen</p></div><Activity className="panel-icon"/></div>
         <ul className="recent">{recent.map(row=><li key={row.session_id}><div><strong>{sessionName(row)}</strong><small>{row.device || "Unbekanntes Gerät"}</small></div><Pill active={!!row.active}>{status(row)}</Pill></li>)}</ul>
         {!recent.length && <p className="empty">Keine Anmeldungen vorhanden.</p>}
-      </Card>}
+      </div>}
     </div>
     {prefs.shortcuts && <div className="quick-grid">
       <button className="panel quick" type="button" onClick={()=>go("settings")}><KeyRound/><span><strong>Website &amp; Zugang</strong><small>Klassencode und Verfügbarkeit</small></span><ArrowUpRight/></button>
@@ -88,7 +85,7 @@ export function Overview({data, go, animate, prefs}: {data:Dashboard; go:(page:s
     </div>}
   </>;
 }
-export function Pill({active,children}) { return <ToneBadge tone={active ? "fern" : "sun"} className="pill" data-active={!!active}>{children}</ToneBadge>; }
+export function Pill({active,children}) { return <span className="pill" data-active={!!active}>{children}</span>; }
 
 export function Sessions({data, admin, ask, busy}: {data:Dashboard; admin:boolean; ask:(action:Action)=>void; busy:boolean}) {
   const [query, setQuery] = useState("");
@@ -102,7 +99,7 @@ export function Sessions({data, admin, ask, busy}: {data:Dashboard; admin:boolea
       {!admin && data.me.owner && <button className="button danger" disabled={busy || !rows.some(row=>row.active)} onClick={() => ask({title:"Alle Besucher abmelden?", description:"Die derzeit gültigen Besucher-Sitzungen enden. Der Klassencode bleibt gültig.",path:"revoke-all-visitors",danger:true})}>Alle Besucher abmelden</button>}
     </div>
     <div className="table-actions">
-      <Input placeholder="Name, Gerät oder IP" value={query} onChange={event=>setQuery(event.target.value)} aria-label="Sitzungen suchen"/>
+      <TextInput placeholder="Name, Gerät oder IP" value={query} onChange={setQuery} label="Sitzungen suchen" isLabelHidden/>
       <select aria-label="Sitzungsstatus" value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">Alle Status</option>{["Gültig","Gesperrt","Beendet"].map(value=><option key={value}>{value}</option>)}</select>
     </div>
     {found.length ? <div className="table-scroll" tabIndex={0} role="region" aria-label="Sitzungstabelle">
@@ -119,7 +116,7 @@ export function Sessions({data, admin, ask, busy}: {data:Dashboard; admin:boolea
 
 export function Accounts({data, start, ask, busy}: {data:Dashboard; start:()=>void; ask:(action:Action)=>void; busy:boolean}) {
   return <section className="panel">
-    <div className="panel-head"><div><h2>Berechtigte Konten</h2><p>Verwalte delegierte Admin-Zugänge.</p></div><Button onClick={start} disabled={busy}>Konto hinzufügen</Button></div>
+    <div className="panel-head"><div><h2>Berechtigte Konten</h2><p>Verwalte delegierte Admin-Zugänge.</p></div><Button className="button primary" variant="primary" onClick={start} isDisabled={busy} label="Konto hinzufügen"/></div>
     <ul className="account-list">
       <li><div><strong>{data.me.alias}</strong><small>Hauptadmin</small></div><Pill active>Inhaber</Pill></li>
       {data.admins.map(account=><li key={account.alias}><div><strong>{account.alias}</strong><small>{account.email}</small></div><button className="button danger" disabled={busy}
@@ -172,7 +169,7 @@ export function AccessControls({data, ask, busy}: {data:Dashboard; ask:(action:A
     </section>
     <section className="panel"><div className="panel-head"><div><h2>Klassencode</h2><p>{data.code ? "Gültig bzw. reserviert bis " + timestamp(data.code.expires) : "Aktuell ist kein Klassencode aktiv."}</p></div><KeyRound/></div>
       <div className="panel-body"><div className="actions">
-        <Button disabled={busy || !!data.code} onClick={()=>ask({title:"Klassencode anfordern?",description:"Der Atlas sendet einen neuen Code an die konfigurierte Klassenadresse.",path:"request"})}>Code per E-Mail anfordern</Button>
+        <Button className="button primary" variant="primary" isDisabled={busy || !!data.code} onClick={()=>ask({title:"Klassencode anfordern?",description:"Der Atlas sendet einen neuen Code an die konfigurierte Klassenadresse.",path:"request"})} label="Code per E-Mail anfordern"/>
         <button className="button danger" disabled={busy || !data.code} onClick={()=>ask({title:"Klassencode deaktivieren?",description:"Die laufenden Klassenanmeldungen enden ebenfalls.",path:"revoke",danger:true})}>Code deaktivieren</button>
       </div>{data.me.owner && <CodeReveal code={data.code} busy={busy}/>}</div>
     </section>
@@ -198,8 +195,10 @@ export function Preferences({value, set}: {value:Prefs; set:(value:Prefs)=>void}
         <div className="actions" role="group" aria-label="Akzentfarbe">{colors.map(([name,label,color])=><button key={name} className="button" aria-pressed={value.accent===name} onClick={()=>field("accent",name)}><i className="swatch" style={{background:color}}/>{label}</button>)}</div>
         <fieldset className="material-options">
           <legend>Oberfläche</legend>
-          {finishes.map(item=><OptionCard key={item.id} name="material" value={item.id} title={item.title} description={item.description}
-            checked={value.material===item.id} onValueChange={()=>field("material",item.id)}/>)}
+          {finishes.map(item=><label key={item.id} className="finish-option">
+            <input type="radio" name="material" value={item.id} checked={value.material===item.id} onChange={()=>field("material",item.id)}/>
+            <span><strong>{item.title}</strong><small>{item.description}</small></span>
+          </label>)}
         </fieldset>
         {toggles.slice(0,4).map(([key,label])=><SettingSwitch key={key} label={label} checked={value[key]} disabled={key==="pointer" && (!value.motion || !value.background)} onChange={()=>field(key,!value[key])}/>)}
         <label className="setting"><span>Pixelmuster</span><select value={value.pattern} disabled={!value.background} onChange={event=>field("pattern",event.target.value)}><option value="wave">Welle</option><option value="grid">Raster</option></select></label>
@@ -226,5 +225,5 @@ export function Preferences({value, set}: {value:Prefs; set:(value:Prefs)=>void}
   </div>;
 }
 export function SettingSwitch({label, checked, onChange, disabled = false}) {
-  return <div className="setting"><span>{label}</span><Switch aria-label={label} checked={checked} disabled={disabled} onCheckedChange={onChange}/></div>;
+  return <div className="setting"><Switch className="setting-switch" label={label} labelPosition="start" labelSpacing="spread" value={checked} isDisabled={disabled} onChange={onChange}/></div>;
 }

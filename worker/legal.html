@@ -1,64 +1,28 @@
 <!doctype html>
-<html lang="de" data-theme="dark">
+<html lang="de" data-theme="light">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0d0b"><title>Rechtliche Informationen · Klangatlas</title>
+  <meta name="theme-color" content="#e7ebee"><title>Rechtliche Informationen · Klangatlas</title>
   <link rel="stylesheet" href="/foundation.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <style>
-    .legal-page {
-      display: grid;
-      grid-template-rows: auto 1fr auto;
-      background: radial-gradient(ellipse at 82% 17%, #2c233f80, transparent 48%), #131219;
-    }
-    .legal-page .site-footer a { font-size: .85rem; }
-    .legal-shell {
-      display: grid;
-      grid-template-columns: minmax(0, 710px) minmax(240px, 1fr);
-      gap: clamp(20px, 6vw, 95px);
-      align-items: start;
-      padding-block: clamp(25px, 6vw, 82px);
-    }
-    main {
-      min-width: 0;
-      padding: clamp(21px, 4vw, 48px);
-      container-type: inline-size;
-      border: 1px solid #dcd4fa29;
-      border-radius: 24px;
-      background: #1a1922;
-    }
-    .legal-art {
-      display: grid;
-      position: sticky;
-      top: 24px;
-      isolation: isolate;
-      place-items: center;
-      min-height: min(480px, 73svh);
-      overflow: hidden;
-      border: 1px solid #dcd4fa29;
-      border-radius: 24px;
-      background: radial-gradient(ellipse at 55% 40%, #4b3b6b, #1d1929 55%, #15131d 90%);
-    }
-    .legal-art::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      opacity: .46;
-      background: radial-gradient(circle, #c0adeb 0 1px, transparent 1.4px) center / 15px 15px;
-      mask-image: radial-gradient(ellipse at center, #000, transparent 72%);
-    }
-    .legal-art img { width: min(100%, 370px); opacity: .48; animation: rise-in .8s var(--ease) both; }
-    @media (max-width: 810px) {
-      .legal-shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-      .legal-art { position: relative; top: auto; min-height: 145px; grid-row: 1; }
-      .legal-art img { width: 175px; }
-    }
-    main h1 { font-size: clamp(25px, 9.3cqi, 64px); overflow-wrap: anywhere; hyphens: auto; line-height: 1; letter-spacing: -.07em; margin-bottom: 25px; }
-    main h2 { font-size: 1.35rem; letter-spacing: -.035em; margin-top: 28px; }
-    main p, main ul { line-height: 1.7; margin-block: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .legal-page { display: grid; grid-template-rows: auto 1fr auto; }
+    .legal-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .56fr); gap: clamp(24px, 7vw, 110px); padding-block: clamp(30px, 6vw, 90px); }
+    main { min-width: 0; max-width: 760px; container-type: inline-size; }
+    main h1 { font-size: clamp(1.48rem, 7.3cqi, 4.4rem); overflow-wrap: anywhere; hyphens: auto; line-height: .96; letter-spacing: -.055em; margin-bottom: 30px; font-weight: 640; }
+    main h2 { font-size: 1.35rem; letter-spacing: -.04em; margin-top: 24px; padding-top: 19px; border-top: 1px solid var(--line); }
+    main p, main ul { line-height: 1.72; margin-block: 12px; color: var(--muted); overflow-wrap: anywhere; }
     main .contact { white-space: pre-line; }
-    main a { color: #dacbff; }
-    main .notice { border-left: 2px solid #d6aa82; padding-left: 12px; }
+    main .notice { border-left: 2px solid var(--highlight); padding-left: 12px; }
+    .legal-art { position: sticky; top: 24px; align-self: start; display: grid; place-items: center; width: min(100%, 390px); aspect-ratio: 1; background: radial-gradient(circle, var(--ink-raster) 1px, transparent 1.5px) 0 0 / 11px 11px, var(--ink); }
+    .legal-art img { width: min(64%, 280px); height: auto; }
+    .topbar a[aria-current=page] { text-decoration: underline; }
+    @media (max-width: 760px) {
+      .legal-shell { grid-template-columns: minmax(0, 1fr); }
+      .legal-art { position: static; aspect-ratio: 2.2; }
+      .legal-art img { width: min(35%, 150px); }
+      .topbar .shell { flex-wrap: wrap; padding-block: 10px; gap: 8px; }
+      .topbar nav { font-size: .79rem; }
+    }
   </style>
 </head>
 <body class="legal-page">

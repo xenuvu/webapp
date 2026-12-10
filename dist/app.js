@@ -1,5 +1,5 @@
 import {places, media} from "./stations.js";
-import {observeReveals} from "./scene.js";
+import {updateJourney} from "./route-ui.js";
 import {createStory} from "./story.js";
 
 const byId = id => document.getElementById(id);
@@ -8,7 +8,7 @@ const dialog = byId("atlas-dialog");
 const content = byId("dialog-content");
 const visited = new Set();
 const property = [
-  ["theme", "klangatlas-theme", "dark", ["light", "dark"], "Farbschema", ["Hell", "Dunkel"]],
+  ["theme", "klangatlas-theme", "light", ["light", "dark"], "Farbschema", ["Hell", "Dunkel"]],
   ["textSize", "klangatlas-text-size", "normal", ["normal", "large"], "Textgröße", ["Normal", "Groß"]],
   ["motion", "klangatlas-motion", "on", ["on", "off"], "Animationen", ["Nach Systemeinstellung", "Reduziert"]],
   ["atlasPixels", "klangatlas-pixels", "reactive", ["reactive", "still", "off"], "Pixelhintergrund", ["Reagiert auf die Maus", "Statisch", "Aus"]]
@@ -42,8 +42,11 @@ function draw() {
     <span class="eyebrow">${place.area}</span><h3>${place.town}</h3><p>${place.short}</p>
     <button class="button primary" type="button" data-action="detail">Station und Hörbeispiel</button></div>`;
   document.querySelectorAll(".segmented button").forEach(button => button.setAttribute("aria-pressed", button.dataset.action === region));
-  byId("progress").value = visited.size;
-  byId("progress-label").textContent = visited.size + " von 4 besucht";
+  renderProgress();
+}
+function renderProgress() {
+  updateJourney(visited.size, places.length);
+  byId("progress-label").textContent = visited.size + " von " + places.length + " besucht";
 }
 function pick(index) {
   if (!places[index]) return;
@@ -90,8 +93,7 @@ dialog.addEventListener("close", () => { if (!dialog.open) content.replaceChildr
 function detail() {
   const place = places[selected], audio = media[selected];
   visited.add(selected);
-  byId("progress").value = visited.size;
-  byId("progress-label").textContent = visited.size + " von 4 besucht";
+  renderProgress();
   show(`<p class="eyebrow">${place.town}</p><h2>${place.name}</h2><img class="photo" src="/${audio.img}" alt="${place.name}">
     <small>${link(audio.photoSource, audio.credit)} · ${link(audio.license, "Bildlizenz")}</small>
     <p>${place.short}</p><p>${place.geo}</p><h3>${audio.track}</h3><p>${place.listen}</p>
@@ -158,10 +160,18 @@ document.addEventListener("click", event => {
 });
 draw();
 
+const hero = document.querySelector(".hero-copy");
+hero.addEventListener("pointermove", event => {
+  if (root.dataset.atlasPixels !== "reactive" || root.dataset.motion === "off" ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches || event.pointerType !== "mouse") return;
+  const rect = hero.getBoundingClientRect();
+  hero.style.setProperty("--point-x", event.clientX - rect.left + "px");
+  hero.style.setProperty("--point-y", event.clientY - rect.top + "px");
+});
+
 createStory(places, media, index => {
   selected = index;
   if (!regions[region].stops.includes(index)) region = region === "ireland" ? "atlantic" : "ireland";
   draw();
   detail();
 });
-observeReveals();

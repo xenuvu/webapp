@@ -6,12 +6,13 @@ import {AnimatePresence, MotionConfig, motion, useReducedMotion} from "motion/re
 import {ArrowUpRight, BarChart3, Command, Globe2, LayoutGrid, LogOut, MapPinned, Menu, PanelLeftClose, PanelLeftOpen, QrCode, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, UserRoundCog, Users, X} from "lucide-react";
 import {QRCodeSVG} from "qrcode.react";
 import {type Action, useConsole} from "./data";
-import {Avatar, AvatarFallback} from "../ui/glaze/avatar";
-import {Button} from "../ui/glaze/button";
-import {Input} from "../ui/glaze/input";
-import {Kbd} from "../ui/glaze/kbd";
-import {MaterialPicker} from "../ui/glaze/material-picker";
-import {StatusCallout} from "../ui/glaze/status-callout";
+import {Avatar} from "@astryxdesign/core/Avatar";
+import {Button} from "@astryxdesign/core/Button";
+import {TextInput} from "@astryxdesign/core/TextInput";
+import {InternationalizationProvider} from "@astryxdesign/core/i18n";
+import deDE from "@astryxdesign/core/locales/de-DE.generated.js";
+import {Theme} from "@astryxdesign/core/theme";
+import {neutralTheme} from "@astryxdesign/theme-neutral/built";
 import {RegionMap} from "./region-map";
 import {AccessControls, Accounts, Overview, Pill, Preferences, Sessions, SettingSwitch, Traffic} from "./panels";
 import {readPreferences, storePreferences} from "./preferences";
@@ -59,7 +60,7 @@ function Modal({open, title, description, close, afterClose, navigation, childre
         if (document.querySelector('.dialog-body[data-state="open"]') || afterClose?.()) return;
         if (priorFocus.current instanceof HTMLElement && document.contains(priorFocus.current)) priorFocus.current.focus();
       }}>
-      <div className="modal-head"><Dialog.Title>{title}</Dialog.Title><Dialog.Close asChild><Button variant="ghost" size="icon" aria-label="Schließen"><X/></Button></Dialog.Close></div>
+      <div className="modal-head"><Dialog.Title>{title}</Dialog.Title><Dialog.Close asChild><Button className="button ghost icon" variant="ghost" label="Schließen" icon={<X/>} isIconOnly/></Dialog.Close></div>
       <Dialog.Description className={description ? "modal-description" : "sr-only"}>{description || title}</Dialog.Description>
       {children}
     </Dialog.Content>
@@ -144,31 +145,29 @@ function App() {
             <span className="location">{current.title}</span>
             {data && <Pill active={!data.paused}>{data.paused ? "Pausiert" : "Online"}</Pill>}</div>
           <div className="actions header-tools">
-            <MaterialPicker className="header-finish" aria-label="Oberfläche der Verwaltung" value={prefs.material}
-              onValueChange={material=>setPrefs({...prefs,material})}/>
-            <div className="search-slot"><Button variant="outline" className="search-button" aria-label="Suchen" aria-keyshortcuts="Control+K Meta+K" onClick={()=>setOverlay("search")}><Search/><span>Suchen</span></Button><Kbd aria-hidden="true"><Command size={12}/>K</Kbd></div>
+            <div className="search-slot"><Button variant="secondary" className="button search-button" label="Suchen" icon={<Search/>} aria-keyshortcuts="Control+K Meta+K" onClick={()=>setOverlay("search")}/><kbd aria-hidden="true"><Command size={12}/>K</kbd></div>
             {data && <div className="console-account" aria-label={data.me.owner ? "Hauptadmin" : "Admin"} title={data.me.alias}>
-              <Avatar aria-hidden="true"><AvatarFallback>{data.me.alias.slice(0,2).toLocaleUpperCase("de-DE")}</AvatarFallback></Avatar>
+              <Avatar className="account-avatar" aria-hidden="true" size={31} shape="rounded" name={data.me.alias}/>
               <span>{data.me.alias}</span>
             </div>}
-            <form method="post" action="/admin/logout"><Button variant="ghost" size="icon" type="submit" aria-label="Abmelden"><LogOut/></Button></form>
+            <form method="post" action="/admin/logout"><Button className="button ghost icon" variant="ghost" type="submit" label="Abmelden" icon={<LogOut/>} isIconOnly/></form>
           </div>
         </div></header>
         <main className="workspace-main">
           <section className="work-hero" data-background={prefs.background} data-pattern={prefs.pattern} data-pointer={prefs.pointer && animate}
             onPointerMove={positionSpotlight} onPointerLeave={event=>{event.currentTarget.style.removeProperty("--point-x");event.currentTarget.style.removeProperty("--point-y");}}>
             <div className="work-hero-content">
-              <h1 ref={heading} tabIndex={-1}>{current.id==="home"&&data ? "Willkommen, "+data.me.alias : current.title}</h1>
+              <h1 ref={heading} tabIndex={-1}>{current.title}</h1>
               {data && <p className="work-user">{data.me.owner ? "Hauptadmin" : "Admin"}{updated>0 && " · Aktualisiert "+new Date(updated).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})}</p>}
             </div>
             <div className="work-hero-actions">
               <SettingSwitch label={`Live (${prefs.refreshSeconds} s)`} checked={prefs.live} onChange={()=>setPrefs({...prefs,live:!prefs.live})}/>
-              <div className="actions"><Button variant="outline" onClick={()=>setOverlay("qr")}><QrCode/> QR-Code</Button>
-                <Button disabled={loading||busy} onClick={()=>void refresh()}><RefreshCw className={loading ? "spinning" : ""}/> Aktualisieren</Button></div>
+              <div className="actions"><Button className="button" variant="secondary" onClick={()=>setOverlay("qr")} label="QR-Code" icon={<QrCode/>}/>
+                <Button className="button primary" variant="primary" isDisabled={loading||busy} onClick={()=>void refresh()} label="Aktualisieren" icon={<RefreshCw className={loading ? "spinning" : ""}/>}/></div>
             </div>
           </section>
           {error && <div role="alert" className="feedback error">{error}<button className="button" onClick={()=>void refresh()}>Erneut versuchen</button></div>}
-          {notice && <StatusCallout status={notice.error ? "error" : "success"} title={notice.text} onDismiss={()=>setNotice(null)}/>}
+          {notice && <div className="feedback" data-error={notice.error} role={notice.error ? "alert" : "status"}>{notice.text}<Button className="button ghost icon" variant="ghost" label="Meldung schließen" icon={<X/>} isIconOnly onClick={()=>setNotice(null)}/></div>}
           {data ? <AnimatePresence mode="wait" initial={false}><motion.div key={current.id} className="workspace-panels"
               initial={animate ? {opacity:0,y:14}:false} animate={{opacity:1,y:0}} exit={{opacity:0,y:animate ? -6 : 0}} transition={{duration:animate ? .23:0}}>
             {current.id==="home" && <Overview data={data} go={go} animate={animate} prefs={prefs}/>}
@@ -214,21 +213,25 @@ function App() {
         const fields=Object.fromEntries(new FormData(event.currentTarget)) as Record<string,string>;
         if (await act({title:"Konto hinzufügen",description:"",path:"add-user",fields})) setOverlay(null);
       }}>
-        <label>Kürzel<Input name="alias" autoComplete="off" maxLength={24} required/></label>
-        <label>E-Mail-Adresse<Input name="email" type="email" autoComplete="off" maxLength={254} required/></label>
+        <TextInput label="Kürzel" htmlName="alias" autoComplete="off" maxLength={24} isRequired/>
+        <TextInput label="E-Mail-Adresse" htmlName="email" type="email" autoComplete="off" maxLength={254} isRequired/>
         {notice?.error && <p role="alert">{notice.text}</p>}
-        <Button type="submit" disabled={busy}>Konto speichern</Button>
+        <Button className="button primary" variant="primary" type="submit" isDisabled={busy} label="Konto speichern"/>
       </form>
     </Modal>}
     {confirmation && <Modal open={confirmation.open} title={confirmation.action.title} description={confirmation.action.description} close={closeConfirmation}>
       <div className="actions modal-actions">
-        <Button variant="outline" onClick={closeConfirmation}>Abbrechen</Button>
-        <Button variant={confirmation.action.danger ? "destructive":"default"} disabled={busy || !confirmation.open} onClick={()=>{
+        <Button className="button" variant="secondary" onClick={closeConfirmation} label="Abbrechen"/>
+        <Button className={"button " + (confirmation.action.danger ? "danger" : "primary")} variant={confirmation.action.danger ? "destructive":"primary"} isDisabled={busy || !confirmation.open} label="Bestätigen" onClick={()=>{
           closeConfirmation();
           void act(confirmation.action);
-        }}>Bestätigen</Button>
+        }}/>
       </div>
     </Modal>}
   </MotionConfig>;
 }
-createRoot(document.getElementById("root")!).render(<App/>);
+createRoot(document.getElementById("root")!).render(
+  <InternationalizationProvider locale="de-DE" messages={{"de-DE":deDE}}>
+    <Theme theme={neutralTheme} mode="light"><App/></Theme>
+  </InternationalizationProvider>
+);

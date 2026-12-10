@@ -1,6 +1,25 @@
 import {flushSync} from "react-dom";
 import {createRoot} from "react-dom/client";
-import {InputOTP, InputOTPGroup, InputOTPSlot} from "./glaze/input-otp";
+import {useContext} from "react";
+import {OTPInput, OTPInputContext} from "input-otp";
+import {padlock, terrain} from "@lucasmarkes/hairline";
+
+const illustrations = {padlock, terrain};
+for (const element of document.querySelectorAll<HTMLElement>("[data-hairline]")) {
+  const figure = illustrations[element.dataset.hairline as keyof typeof illustrations];
+  figure(element, {label: element.dataset.figureLabel, theme: "dark", intensity: .44});
+}
+
+function CodeCells() {
+  const {slots} = useContext(OTPInputContext);
+  return <div className="code-cells" aria-hidden="true">
+    {slots.map(({char, isActive, hasFakeCaret}, index) =>
+      <span key={index} data-slot="input-otp-slot" data-active={isActive} data-filled={!!char}>
+        {char || "·"}{hasFakeCaret && <i className="code-caret"/>}
+      </span>
+    )}
+  </div>;
+}
 
 export function normalizeCode(value: string) {
   return value.normalize("NFKC").replace(/[\s\u200B-\u200D\uFEFF-]/g, "");
@@ -24,16 +43,14 @@ for (const field of document.querySelectorAll("[data-code-entry]")) {
 
   function render(key: number, value: string) {
     flushSync(() => root.render(
-      <InputOTP key={key} {...config} maxLength={6} minLength={admin ? 6 : undefined}
+      <OTPInput key={key} {...config} maxLength={6} minLength={admin ? 6 : undefined}
         defaultValue={value} inputMode="numeric" pattern="[0-9]*"
         pasteTransformer={normalizeCode} noScriptCSSFallback={null}
         aria-invalid={initiallyInvalid && key === 0 ? true : undefined}
         onInvalid={event => event.currentTarget.setAttribute("aria-invalid", "true")}
         onInput={event => event.currentTarget.removeAttribute("aria-invalid")}>
-        <InputOTPGroup aria-hidden="true">
-          {Array.from({length: 6}, (_, index) => <InputOTPSlot key={index} index={index}/>)}
-        </InputOTPGroup>
-      </InputOTP>
+        <CodeCells/>
+      </OTPInput>
     ));
   }
 

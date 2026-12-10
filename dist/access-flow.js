@@ -1,5 +1,4 @@
-import "./scene.js";
-import {normalizeCode, resetCode} from "./glaze-auth.js";
+import {normalizeCode, resetCode} from "./atlas-auth.js";
 
 const start = document.querySelector("#class-start");
 const verify = document.querySelector("#class-verify");

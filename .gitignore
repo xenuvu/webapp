@@ -2,8 +2,8 @@
 dist/server/
 dist/manrope.woff2
 dist/admin-ui/
-dist/glaze-ui.css
-dist/glaze-auth.js
+dist/atlas-auth.js
+dist/route-ui.js
 node_modules/
 .wrangler/
 

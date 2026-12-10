@@ -70,13 +70,9 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
   try {
     await page.goto(fixture.url+"/");
     expect((await page.request.get(fixture.url+"/audio/jig.mp3")).status()).toBe(401);
-    const canvas = page.locator(".scene-pixels");
-    await expect.poll(()=>canvas.evaluate(node=>node.width)).toBeGreaterThan(300);
-    const still = await canvas.evaluate(node=>node.toDataURL());
-    await page.mouse.move(400,340);
-    await expect.poll(()=>canvas.evaluate(node=>node.toDataURL())).not.toBe(still);
-    await page.emulateMedia({reducedMotion:"reduce"});
-    await expect.poll(()=>canvas.evaluate(node=>node.toDataURL())).toBe(still);
+    const terrain = page.locator('.auth-diagram[data-hairline="terrain"] svg');
+    await expect(terrain).toBeVisible();
+    await expect(page.locator(".auth-diagram")).toHaveAttribute("data-figure-label", "Interaktives Relief aus Säulen");
     await page.getByLabel("Dein Name").fill("Test Person");
     await page.getByRole("button",{name:"Code anfordern"}).click();
     await expect(page.getByLabel("Klassencode",{exact:true})).toBeVisible();
@@ -91,12 +87,14 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await expect(classInput).toHaveValue(classCode);
     await expect(page.locator('[data-slot="input-otp-slot"]')).toHaveText([...classCode]);
     await page.getByRole("button",{name:"Atlas öffnen"}).click();
-    await expect(page.getByRole("heading",{name:"Irland klingt nach."})).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Irland und der Atlantik"})).toBeVisible();
     await page.emulateMedia({reducedMotion:"no-preference"});
+    const map = page.locator("#map");
+    await expect.poll(()=>map.evaluate(node=>node.clientHeight / node.clientWidth)).toBeCloseTo(.51, 2);
     const crossing = page.locator("#ueberfahrt");
     await crossing.evaluate(element=>window.scrollTo({top:element.offsetTop+240,behavior:"instant"}));
     await expect.poll(()=>crossing.evaluate(element=>Number(element.style.getPropertyValue("--travel")))).toBeGreaterThan(.2);
-    await page.locator("#station-3").evaluate(element=>element.scrollIntoView({block:"center",behavior:"instant"}));
+    await page.locator("#deck-nav").getByRole("button",{name:"Cobh",exact:true}).click();
     await expect(page.locator("#deck-window")).toHaveAttribute("data-station","2");
     await expect.poll(()=>page.locator(".deck-frame[data-active=true]").evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
     await expect.poll(async()=>await page.locator(".scroll-line i").evaluate(element=>getComputedStyle(element).transform)).not.toBe("matrix(0, 0, 0, 1, 0, 0)");
@@ -104,6 +102,7 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await expect(page.locator("#deck-window")).toHaveAttribute("data-station","3");
     await page.locator("#station-4").getByRole("button",{name:"Station öffnen"}).click();
     await expect(page.locator("audio")).toHaveAttribute("src","/audio/reel.mp3");
+    await expect(page.getByRole("progressbar",{name:"Besuchte Stationen"})).toHaveAttribute("aria-valuenow","1");
     const closeButton = page.getByRole("button",{name:"Schließen",exact:true});
     expect(await closeButton.evaluate(element=>{
       element.click();
@@ -112,7 +111,7 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await expect(page.getByRole("dialog")).toBeHidden();
     await page.getByRole("button",{name:"Suchaufgabe",exact:true}).click();
     await page.getByLabel("Abfahrt").selectOption("Cobh");
-    await page.getByLabel("Ankunft").selectOption("Ellis Island");
+    await page.getByRole("dialog").getByLabel("Ankunft").selectOption("Ellis Island");
     await page.getByRole("button",{name:"Antwort prüfen"}).click();
     await expect(page.getByRole("dialog").getByRole("status")).toContainText("Richtig.");
     await page.keyboard.press("Escape");
@@ -128,7 +127,7 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await page.keyboard.press("ArrowRight");
     await expect(page.locator("#deck-window")).toHaveAttribute("data-station","1");
     await expect(page.locator("#station-2")).toBeVisible();
-    await expect(page.locator("#station-1")).toBeHidden();
+    await expect(page.locator("#station-1")).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(361);
     expect(errors).toEqual([]);
   } finally { await fixture.stop(); }
@@ -150,15 +149,15 @@ test("production Worker layout, admin email OTP and session invalidation", async
     const adminCode = fixture.sent[0].text.match(/\b\d{6}\b/)[0];
     const adminInput = page.getByLabel("E-Mail-Code");
     await adminInput.pressSequentially(adminCode.slice(0, 3));
-    await expect(page.locator('[data-slot="input-otp-slot"]')).toHaveText([...adminCode.slice(0, 3), "", "", ""]);
+    await expect(page.locator('[data-slot="input-otp-slot"]')).toHaveText([...adminCode.slice(0, 3), "·", "·", "·"]);
     await expect(page.locator('[data-slot="input-otp-slot"]').nth(3)).toHaveAttribute("data-active", "true");
     await adminInput.pressSequentially(adminCode.slice(3));
     await page.getByRole("button",{name:"Anmelden",exact:true}).click();
-    await expect(page.getByRole("heading",{name:"Willkommen, admin"})).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Dashboard",exact:true})).toBeVisible();
     await page.getByRole("button",{name:"Navigation öffnen"}).click();
     await page.getByRole("button",{name:"Admin-Konten",exact:true}).click();
     await page.getByRole("button",{name:"Konto hinzufügen"}).click();
-    await page.getByLabel("Kürzel",{exact:true}).fill("assistenz");
+    await page.getByRole("textbox",{name:/^Kürzel/}).fill("assistenz");
     await page.getByLabel("E-Mail-Adresse").fill("assistant@example.invalid");
     await page.getByRole("button",{name:"Konto speichern"}).click();
     await expect(page.getByText("assistant@example.invalid")).toBeVisible();
