@@ -1,9 +1,14 @@
 export function createStory(places, media, openStation) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const wide = matchMedia("(min-width: 861px) and (min-height: 640px)");
   const root = document.documentElement;
   const motion = () => !reduced.matches && root.dataset.motion !== "off";
   const deck = document.querySelector("#deck-window");
   const progress = document.querySelector(".scroll-line i");
+  const hero = document.querySelector(".atlas-hero");
+  const crossing = document.querySelector(".crossing");
+  const crossingStage = crossing.querySelector(".crossing-stage");
+  crossing.dataset.flightReady = "";
   const format = number => String(number).padStart(2, "0");
 
   document.querySelector("#deck-images").innerHTML = media.map((item, index) =>
@@ -31,7 +36,9 @@ export function createStory(places, media, openStation) {
 
   let selected = -1;
   let frame = 0;
+  let directed = null;
   let pointer = null;
+  let settleTimer;
 
   function select(index, announce = false) {
     if (selected === index) return;
@@ -48,19 +55,65 @@ export function createStory(places, media, openStation) {
   }
 
   function go(index) {
-    select((index + places.length) % places.length, true);
+    index = (index + places.length) % places.length;
+    select(index, true);
+    if (!wide.matches || !motion()) return;
+    directed = index;
+    window.clearTimeout(settleTimer);
+    steps[index].scrollIntoView({behavior:"smooth",block:"center"});
+    settleTimer = window.setTimeout(() => {directed = null; schedule();}, 720);
   }
 
   function update() {
     frame = 0;
-    const maximum = root.scrollHeight - window.innerHeight;
+    const maximum = document.documentElement.scrollHeight - window.innerHeight;
     progress.style.transform = "scaleX(" + Math.max(0, Math.min(1, scrollY / (maximum || 1))) + ")";
+    if (motion()) {
+      const rect = hero.getBoundingClientRect();
+      if (rect.bottom > 0) {
+        const offset = Math.max(0, Math.min(1, -rect.top / rect.height));
+        hero.style.setProperty("--scroll-shift", offset * 68 + "px");
+        hero.style.setProperty("--hero-zoom", String(1.04 + offset * .16));
+        hero.style.setProperty("--scroll-fade", String(1 - offset * .65));
+      }
+    } else {
+      hero.style.removeProperty("--scroll-shift");
+      hero.style.removeProperty("--hero-zoom");
+      hero.style.removeProperty("--scroll-fade");
+    }
+    if (motion()) {
+      const area = crossing.getBoundingClientRect();
+      if (area.top < window.innerHeight && area.bottom > 0) {
+        const stage = crossingStage.getBoundingClientRect();
+        const travel = (stage.top - area.top) / Math.max(1, area.height - stage.height);
+        crossing.style.setProperty("--travel", String(Math.max(0, Math.min(1, travel))));
+      }
+    } else {
+      crossing.style.removeProperty("--travel");
+    }
+    if (!wide.matches || !motion()) {
+      deck.style.removeProperty("--deck-zoom");
+      return;
+    }
+    if (directed !== null) return;
+    const target = window.innerHeight * .52;
+    const nearest = steps.reduce((best, step, index) => {
+      const {top, height} = step.getBoundingClientRect();
+      const distance = Math.abs(top + height/2 - target);
+      return distance < best.distance ? {index, distance} : best;
+    }, {index:0,distance:Infinity});
+    select(nearest.index);
+    const travel = Math.min(1, nearest.distance / (window.innerHeight * .28));
+    deck.style.setProperty("--deck-zoom", String(1 + (1 - travel) * .075));
   }
   function schedule() {
     if (!frame) frame = requestAnimationFrame(update);
   }
   window.addEventListener("scroll", schedule, {passive:true});
   window.addEventListener("resize", schedule, {passive:true});
+  window.addEventListener("wheel", () => {directed = null;}, {passive:true});
+  reduced.addEventListener("change", schedule);
+  new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:["data-motion"]});
   nav.forEach((element, index) => element.addEventListener("click", () => go(index)));
   document.querySelectorAll("[data-slide]").forEach(button => button.addEventListener("click", () =>
     go(selected + (button.dataset.slide === "next" ? 1 : -1))));
