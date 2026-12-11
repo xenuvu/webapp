@@ -40,6 +40,7 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
   const telegramEdits = [];
   const telegramPhotos = [];
   const githubCommits = [{sha:"a".repeat(40),commit:{message:"Previous commit"}}];
+  const githubComments = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     if (url === "https://api.telegram.org/bot123:fixture-token/sendMessage") {
@@ -56,6 +57,7 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
       return Response.json({ok:true,result:{message_id:100}});
     }
     if (url.startsWith("https://api.github.com/repos/xenuvu/webapp/commits?")) return Response.json(githubCommits);
+    if (url.startsWith("https://api.github.com/repos/xenuvu/webapp/issues/comments?")) return Response.json(githubComments);
     if (url !== "https://api.resend.com/emails") return originalFetch(url,init);
     sent.push(JSON.parse(init.body));
     return Response.json({id:"synthetic-email"});
@@ -74,7 +76,7 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
     }
   }).listen(0,"127.0.0.1");
   await once(server,"listening");
-  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, githubCommits,
+  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, githubCommits, githubComments,
     scheduled: async seconds => {
       const tasks=[];
       await worker.scheduled({cron:"* * * * *",scheduledTime:seconds*1000},env,{waitUntil:task=>tasks.push(task)});
@@ -207,6 +209,12 @@ test("production Worker layout, admin email OTP and session invalidation", async
     expect(fixture.telegramMessages).toHaveLength(2);
     expect(fixture.telegramMessages[1]).toEqual(fixture.telegramMessages[0]);
     expect(fixture.sent).toHaveLength(2);
+    expect((await page.request.post(fixture.url+"/admin/revoke",{headers})).ok()).toBe(true);
+    await fixture.scheduled(Math.floor(Date.now()/1000));
+    expect(fixture.telegramEdits).toHaveLength(2);
+    expect(fixture.telegramEdits[0].text).toContain("<b>Disabled by admin</b>");
+    expect(fixture.telegramEdits[0].text).toMatch(/<s>\d{6}<\/s>/);
+
 
     await page.getByRole("button",{name:"Navigation öffnen"}).click();
     await page.getByRole("button",{name:"Admin-Konten",exact:true}).click();
@@ -263,14 +271,20 @@ test("Telegram edits expired codes and posts each new GitHub commit with a butto
     expect(fixture.telegramPhotos).toHaveLength(0);
     const sha = "b".repeat(40);
     fixture.githubCommits.unshift({sha,commit:{message:"Update <atlas>\nMore detail"}});
+    fixture.githubComments.unshift({id:42,issue_url:"https://api.github.com/repos/xenuvu/webapp/issues/7",user:{login:"reader"},body:"A <useful> comment"});
+
     await fixture.scheduled(nextPoll+300);
     await fixture.scheduled(nextPoll+600);
-    expect(fixture.telegramPhotos).toHaveLength(1);
+    expect(fixture.telegramPhotos).toHaveLength(2);
     const photo=fixture.telegramPhotos[0];
     expect(photo.get("photo").type).toBe("image/png");
     expect(photo.get("caption")).toContain("Update &lt;atlas&gt;");
     expect(JSON.parse(photo.get("reply_markup")).inline_keyboard[0][0])
       .toEqual({text:"View commit on GitHub",url:"https://github.com/xenuvu/webapp/commit/"+sha});
+    const comment=fixture.telegramPhotos[1];
+    expect(comment.get("caption")).toContain("A &lt;useful&gt; comment");
+    expect(JSON.parse(comment.get("reply_markup")).inline_keyboard[0][0])
+      .toEqual({text:"View comment on GitHub",url:"https://github.com/xenuvu/webapp/issues/7#issuecomment-42"});
     await fixture.scheduled(nextPoll+1800);
     await fixture.scheduled(nextPoll+1860);
     expect(fixture.telegramEdits).toEqual([{

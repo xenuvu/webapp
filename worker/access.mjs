@@ -281,7 +281,11 @@ async function admin(request,url,env,now) {
       await env.DB.prepare('INSERT INTO atlas_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET paused=excluded.paused').bind(url.pathname.endsWith('/pause')?1:0).run();
       return answer(url.pathname.endsWith('/pause')?'Atlas pausiert.':'Atlas wieder online.');
     case '/admin/revoke':
-      await env.DB.batch([env.DB.prepare('DELETE FROM class_access WHERE id=1'),env.DB.prepare("UPDATE atlas_logins SET revoked=1 WHERE code_generation<>'owner-atlas' AND expires>?").bind(now)]);
+      await env.DB.batch([
+        env.DB.prepare('UPDATE class_telegram_messages SET disabled_by=? WHERE session_token=(SELECT session_token FROM class_access WHERE id=1) AND expires>?').bind(user.alias,now),
+        env.DB.prepare('DELETE FROM class_access WHERE id=1'),
+        env.DB.prepare("UPDATE atlas_logins SET revoked=1 WHERE code_generation<>'owner-atlas' AND expires>?").bind(now)
+      ]);
       return answer('Klassencode und laufende Klassenanmeldungen wurden deaktiviert.');
     case '/admin/request':
       return requestCode('Verwaltung',env,now);
@@ -425,7 +429,7 @@ export default {
     const now = Math.floor(event.scheduledTime/1000);
     if (event.cron === '* * * * *') {
       ctx.waitUntil(markInactiveTelegramCodes(env,now));
-      if (Math.floor(now/60)%5===0) ctx.waitUntil(publishNewGitHubCommits(env,now));
+      if (Math.floor(now/60)%5===0) ctx.waitUntil(publishGitHubActivity(env,now));
     } else {
       ctx.waitUntil(purgeSessions(env.DB,now));
     }

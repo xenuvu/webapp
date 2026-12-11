@@ -1,6 +1,6 @@
 const atlasLink = 'https://atlas.srjakob.com/';
 const githubRepository = 'xenuvu/webapp';
-const githubBranch = 'main';
+const githubBranches = ['main','telegram-class-code'];
 
 async function telegramCall(token, method, data) {
   try {
@@ -28,13 +28,13 @@ function telegramButton(text,url) {
   return {inline_keyboard:[[{text,url}]]};
 }
 
-function telegramClassText(code, expires, state = 'active') {
+function telegramClassText(code, expires, state = 'active', disabledBy = null) {
   const validUntil = new Intl.DateTimeFormat('en-GB', {
     timeZone:'Europe/Berlin', hour:'2-digit', minute:'2-digit', timeZoneName:'short'
   }).format(new Date(expires*1000));
   const title = '<b>Klangatlas · Class access</b>';
   if (state==='active') return title+'\n\n<code>'+code+'</code>\n\n<b>Valid until '+validUntil+'</b>';
-  const label = state==='expired' ? 'Expired' : 'Inactive';
+  const label = disabledBy ? 'Disabled by '+escapeLegal(disabledBy) : state==='expired' ? 'Expired' : 'Inactive';
   return title+'\n\n<s>'+code+'</s>\n\n<b>'+label+'</b>';
 }
 
@@ -81,7 +81,7 @@ async function markInactiveTelegramCodes(env,now) {
     try { code = await openClassCode(env,row); } catch { code = 'Code unavailable'; }
     const result = await telegramCall(token,'editMessageText',{
       chat_id:row.chat_id, message_id:row.message_id, parse_mode:'HTML',
-      text:telegramClassText(code,row.expires,row.expires<=now?'expired':'inactive'),
+      text:telegramClassText(code,row.expires,row.expires<=now?'expired':'inactive',row.disabled_by),
       reply_markup:{inline_keyboard:[]}
     });
     if (result.ok || [400,403].includes(result.status)) {
@@ -92,20 +92,45 @@ async function markInactiveTelegramCodes(env,now) {
   }
 }
 
-async function githubCommitPage(page) {
-  const url = 'https://api.github.com/repos/'+githubRepository+'/commits?sha='+githubBranch+'&per_page=50&page='+page;
-  const response = await fetch(url,{
+async function githubEvents(branch, page, ref = branch) {
+  const path = branch
+    ? 'commits?sha='+encodeURIComponent(ref)+'&per_page=50&page='+page
+    : 'issues/comments?sort=created&direction=desc&per_page=50&page='+page;
+  const response = await fetch('https://api.github.com/repos/'+githubRepository+'/'+path,{
     headers:{Accept:'application/vnd.github+json','User-Agent':'Klangatlas-Worker','X-GitHub-Api-Version':'2022-11-28'},
     redirect:'manual',signal:AbortSignal.timeout(6000)
   });
-  if (!response.ok) throw new Error('GitHub commit feed unavailable.');
+  if (!response.ok) throw new Error('GitHub activity feed unavailable.');
   return await response.json();
 }
 
-async function postGitHubCommit(token,chatId,commit) {
-  const title = (commit.commit?.message?.split('\n')[0]?.trim() || 'Repository update').slice(0,200);
-  const caption = '<b>Klangatlas · GitHub update</b>\n\n'+escapeLegal(title)+'\n\n<code>'+commit.sha.slice(0,7)+'</code> on main';
-  const markup = telegramButton('View commit on GitHub','https://github.com/'+githubRepository+'/commit/'+commit.sha);
+function githubNotification(event, branch) {
+  const root = 'https://github.com/'+githubRepository;
+  if (branch) {
+    if (!/^[a-f0-9]{40}$/.test(event.sha||'')) return null;
+    const title = (event.commit?.message?.split('\n')[0]?.trim() || 'Repository update').slice(0,200);
+    return {
+      key:'commit:'+event.sha,
+      caption:'<b>Klangatlas · GitHub update</b>\n\n'+escapeLegal(title)+'\n\n<code>'+event.sha.slice(0,7)+'</code> on '+escapeLegal(branch),
+      label:'View commit on GitHub',
+      url:root+'/commit/'+event.sha
+    };
+  }
+  const number = /^https:\/\/api\.github\.com\/repos\/xenuvu\/webapp\/issues\/(\d+)$/.exec(event.issue_url||'')?.[1];
+  if (!number || !Number.isSafeInteger(event.id) || event.id<=0) return null;
+  const author = String(event.user?.login || 'GitHub user').slice(0,80);
+  const excerpt = String(event.body || '').replace(/\s+/g,' ').trim().slice(0,240);
+  return {
+    key:'comment:'+event.id,
+    caption:'<b>Klangatlas · New GitHub comment</b>\n\n<b>Issue #'+number+'</b> · '+escapeLegal(author)+(excerpt?'\n\n'+escapeLegal(excerpt):''),
+    label:'View comment on GitHub',
+    url:root+'/issues/'+number+'#issuecomment-'+event.id
+  };
+}
+
+async function postGitHubActivity(token,chatId,notification) {
+  const {caption,label,url} = notification;
+  const markup = telegramButton(label,url);
   const image = Uint8Array.from(atob(githubMark), c=>c.charCodeAt(0));
   const form = new FormData();
   form.set('chat_id',chatId);
@@ -121,33 +146,55 @@ async function postGitHubCommit(token,chatId,commit) {
   })).ok;
 }
 
-async function publishNewGitHubCommits(env,now) {
-  const token = env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId = env.TELEGRAM_CHAT_ID?.trim();
-  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token||'') || !/^-\d+$/.test(chatId||'')) return;
-  const firstPage = await githubCommitPage(1);
-  if (!Array.isArray(firstPage) || !/^[a-f0-9]{40}$/.test(firstPage[0]?.sha||'')) return;
-  await env.DB.prepare('INSERT OR IGNORE INTO telegram_github_state (id,sha) VALUES (1,?)').bind(firstPage[0].sha).run();
-  const state = await env.DB.prepare('UPDATE telegram_github_state SET lease_until=? WHERE id=1 AND lease_until<=? AND sha<>? RETURNING sha')
-    .bind(now+240,now,firstPage[0].sha).first();
+async function publishGitHubStream(env,now,token,chatId,branch) {
+  const stream=branch || 'issue-comments';
+  const eventId = event=>branch ? event.sha : String(event.id);
+  const firstPage=await githubEvents(branch,1);
+  if (!Array.isArray(firstPage)) return;
+  const head=firstPage.length ? eventId(firstPage[0]) : '';
+  if (head && !(branch ? /^[a-f0-9]{40}$/ : /^[1-9]\d*$/).test(head)) return;
+  await env.DB.prepare('INSERT OR IGNORE INTO telegram_github_streams (stream,cursor) VALUES (?,?)').bind(stream,head).run();
+  if (!head) return;
+  const state=await env.DB.prepare('UPDATE telegram_github_streams SET lease_until=? WHERE stream=? AND lease_until<=? AND cursor<>? RETURNING cursor')
+    .bind(now+240,stream,now,head).first();
   if (!state) return;
   try {
-    const commits = firstPage.slice();
-    for (let page=2;page<=4 && !commits.some(commit=>commit.sha===state.sha);page++) {
-      const next = await githubCommitPage(page);
-      if (!Array.isArray(next) || !next.length) break;
-      commits.push(...next);
+    const isPrevious=event=>branch ? eventId(event)===state.cursor : Number(event.id)<=Number(state.cursor);
+    const events=firstPage.slice();
+    let reachedEnd=firstPage.length<50;
+    for (let page=2;page<=4 && !reachedEnd && !events.some(isPrevious);page++) {
+      const next=await githubEvents(branch,page,head);
+      if (!Array.isArray(next)) break;
+      reachedEnd=next.length<50;
+      events.push(...next);
     }
-    const previous = commits.findIndex(commit=>commit.sha===state.sha);
-    if (previous<0) {
-      console.warn('Telegram GitHub feed could not find the previous commit.');
+    const previous=events.findIndex(isPrevious);
+    if (previous<0 && (branch || !reachedEnd)) {
+      console.warn('Telegram GitHub feed could not find the previous activity.');
       return;
     }
-    for (const commit of commits.slice(0,previous).reverse().slice(0,10)) {
-      if (!/^[a-f0-9]{40}$/.test(commit.sha) || !await postGitHubCommit(token,chatId,commit)) break;
-      await env.DB.prepare('UPDATE telegram_github_state SET sha=? WHERE id=1').bind(commit.sha).run();
+    for (const event of events.slice(0,previous<0 ? events.length : previous).reverse().slice(0,10)) {
+      const notification=githubNotification(event,branch);
+      if (!notification) break;
+      const delivered=await env.DB.prepare('SELECT 1 FROM telegram_github_sent WHERE event_key=?').bind(notification.key).first();
+      if (!delivered && !await postGitHubActivity(token,chatId,notification)) break;
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR IGNORE INTO telegram_github_sent (event_key,sent_at) VALUES (?,?)').bind(notification.key,now),
+        env.DB.prepare('UPDATE telegram_github_streams SET cursor=? WHERE stream=?').bind(eventId(event),stream)
+      ]);
     }
   } finally {
-    await env.DB.prepare('UPDATE telegram_github_state SET lease_until=0 WHERE id=1').run();
+    await env.DB.prepare('UPDATE telegram_github_streams SET lease_until=0 WHERE stream=?').bind(stream).run();
   }
+}
+
+async function publishGitHubActivity(env,now) {
+  const token=env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId=env.TELEGRAM_CHAT_ID?.trim();
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token||'') || !/^-\d+$/.test(chatId||'')) return;
+  for (const branch of [...githubBranches,null]) {
+    try { await publishGitHubStream(env,now,token,chatId,branch); }
+    catch { console.warn('Telegram GitHub activity check failed.'); }
+  }
+  await env.DB.prepare('DELETE FROM telegram_github_sent WHERE sent_at<?').bind(now-30*86400).run();
 }
