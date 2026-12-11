@@ -339,6 +339,31 @@ async function openClassCode(env,row){
   if(bytes.length!==34)throw Error('Invalid encrypted code');
   return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:classCodeAad(row.session_token,row.expires)},await classEncryptionKey(env),bytes.slice(12)));
 }
+async function sendClassTelegram(env, code, expires) {
+  const token = env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId = env.TELEGRAM_CHAT_ID?.trim();
+  if (!token || !chatId) return;
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token) || !/^-\d+$/.test(chatId)) {
+    console.warn('Telegram class code configuration is invalid.');
+    return;
+  }
+  const validUntil = new Intl.DateTimeFormat('de-DE', {
+    timeZone:'Europe/Berlin', hour:'2-digit', minute:'2-digit'
+  }).format(new Date(expires*1000));
+  try {
+    const response = await fetch('https://api.telegram.org/bot'+token+'/sendMessage', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({chat_id:chatId, text:'Klangatlas-Klassencode: '+code+'\nGültig bis '+validUntil+' Uhr (deutsche Zeit).'}),
+      redirect:'error',
+      signal:AbortSignal.timeout(3000)
+    });
+    if (response.ok && (await response.json()).ok===true) return;
+  } catch {
+    // Telegram is optional. Its errors must not affect email or expose the bot token.
+  }
+  console.warn('Telegram class code delivery could not be confirmed.');
+}
 async function requestCode(name, env, now) {
   if (!validName(name)) return answer('Bitte gib einen gültigen Namen ein.', 400);
   if (!env.RESEND_API_KEY || !env.ATLAS_CLASS_EMAIL || !env.ATLAS_MAIL_FROM) return answer('Der Mailversand ist gerade nicht verfügbar.', 503);
@@ -370,7 +395,8 @@ async function requestCode(name, env, now) {
     await env.DB.prepare('DELETE FROM class_access WHERE id=1 AND session_token=? AND sent=0').bind(token).run();
     return answer('Der Maildienst hat den Versand nicht bestätigt. Bitte versuche es erneut oder kontaktiere die Verwaltung.',503);
   }
-  await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=?').bind(token).run();
+  const sent = await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=? RETURNING id').bind(token).first();
+  if (sent) await sendClassTelegram(env,code,expires);
   return answer('Der Klassencode wurde an die Verwaltung gesendet.');
 }
 function normalizeAccessCode(value) {
