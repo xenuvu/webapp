@@ -270,7 +270,7 @@ async function admin(request,url,env,now) {
         const stillCurrent=await env.DB.prepare('SELECT 1 FROM class_access WHERE id=1 AND session_token=? AND expires>? AND sent=1 AND attempts<100').bind(row.session_token,Math.floor(Date.now()/1000)).first();
         if(!stillCurrent)return answer('Der Klassencode ist nicht mehr gültig.',409);
         if (resend) {
-          const error=await sendClassTelegram(env,code,row.expires);
+          const error=await sendClassTelegram(env,code,row);
           return error ? answer(error,502) : answer('Der gültige Klassencode wurde an Telegram gesendet.');
         }
         return Response.json({code,expires:row.expires},{headers});
@@ -345,38 +345,6 @@ async function openClassCode(env,row){
   if(bytes.length!==34)throw Error('Invalid encrypted code');
   return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:classCodeAad(row.session_token,row.expires)},await classEncryptionKey(env),bytes.slice(12)));
 }
-async function sendClassTelegram(env, code, expires) {
-  const token = env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId = env.TELEGRAM_CHAT_ID?.trim();
-  if (!token || !chatId) return 'Telegram-Token oder Gruppen-ID fehlt.';
-  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) return 'Das Telegram-Bot-Token hat ein ungültiges Format.';
-  if (!/^-\d+$/.test(chatId)) return 'Die Telegram-Gruppen-ID muss eine negative Zahl sein.';
-  const validUntil = new Intl.DateTimeFormat('de-DE', {
-    timeZone:'Europe/Berlin', hour:'2-digit', minute:'2-digit'
-  }).format(new Date(expires*1000));
-  try {
-    const response = await fetch('https://api.telegram.org/bot'+token+'/sendMessage', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({chat_id:chatId, text:'Klangatlas-Klassencode: '+code+'\nGültig bis '+validUntil+' Uhr (deutsche Zeit).'}),
-      redirect:'manual',
-      signal:AbortSignal.timeout(6000)
-    });
-    const result = await response.json().catch(()=>null);
-    if (response.ok && result?.ok===true) return '';
-    if (result?.parameters?.migrate_to_chat_id) return 'Die Gruppe wurde umgewandelt. Hinterlege ihre aktuelle Gruppen-ID.';
-    switch (result?.error_code || response.status) {
-      case 400: return 'Telegram lehnt die Gruppe ab. Prüfe die Gruppen-ID und ob der Bot Mitglied ist.';
-      case 401:
-      case 404: return 'Telegram akzeptiert das Bot-Token nicht. Prüfe es bei BotFather.';
-      case 403: return 'Der Bot darf in der Telegram-Gruppe keine Nachrichten senden.';
-      case 429: return 'Telegram hat den Versand begrenzt. Versuche es später erneut.';
-      default: return 'Telegram konnte den Versand gerade nicht bestätigen.';
-    }
-  } catch {
-    return 'Telegram ist vom Worker aus gerade nicht erreichbar.';
-  }
-}
 async function requestCode(name, env, now) {
   if (!validName(name)) return answer('Bitte gib einen gültigen Namen ein.', 400);
   if (!env.RESEND_API_KEY || !env.ATLAS_CLASS_EMAIL || !env.ATLAS_MAIL_FROM) return answer('Der Mailversand ist gerade nicht verfügbar.', 503);
@@ -384,9 +352,10 @@ async function requestCode(name, env, now) {
   const code = sixDigitCode();
   const token = crypto.randomUUID();
   const expires = now + lifetime;
+  const sealed = await sealClassCode(env,code,token,expires);
   const row = await env.DB.prepare(
     'INSERT INTO class_access (id, code_hash, session_token, expires, sealed_code) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET code_hash=excluded.code_hash, session_token=excluded.session_token, expires=excluded.expires, sealed_code=excluded.sealed_code, attempts=0, sent=0 WHERE class_access.expires <= ? OR class_access.code_hash NOT LIKE \'v2:%\' RETURNING id'
-  ).bind(await classDigest(env,code), token, expires, await sealClassCode(env,code,token,expires), now).first();
+  ).bind(await classDigest(env,code), token, expires, sealed, now).first();
   if (!row) return answer('Ein Klassencode wurde bereits angefordert. Frag bei der Verwaltung nach.');
   if (!await rateLimit(env,null,'class-mail-global',6,now,true)) {
     await env.DB.prepare('DELETE FROM class_access WHERE id=1 AND session_token=? AND sent=0').bind(token).run();
@@ -410,7 +379,7 @@ async function requestCode(name, env, now) {
   }
   const sent = await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=? RETURNING id').bind(token).first();
   if (sent && (env.TELEGRAM_BOT_TOKEN || env.TELEGRAM_CHAT_ID)) {
-    const error = await sendClassTelegram(env,code,expires);
+    const error = await sendClassTelegram(env,code,{expires,session_token:token,sealed_code:sealed});
     if (error) console.warn(error);
   }
   return answer('Der Klassencode wurde an die Verwaltung gesendet.');
@@ -452,7 +421,15 @@ async function file(request, asset) {
   return new Response(request.method==='HEAD'?null:bytes.slice(start,end+1),{status:206,headers:{...resultHeaders,'Content-Length':end-start+1,'Content-Range':'bytes '+start+'-'+end+'/'+bytes.length}});
 }
 export default {
-  async scheduled(event,env,ctx) {ctx.waitUntil(purgeSessions(env.DB,Math.floor(Date.now()/1000)));},
+  async scheduled(event,env,ctx) {
+    const now = Math.floor(event.scheduledTime/1000);
+    if (event.cron === '* * * * *') {
+      ctx.waitUntil(markInactiveTelegramCodes(env,now));
+      if (Math.floor(now/60)%5===0) ctx.waitUntil(publishNewGitHubCommits(env,now));
+    } else {
+      ctx.waitUntil(purgeSessions(env.DB,now));
+    }
+  },
   async fetch(request, env) {
     try {
       const url = new URL(request.url);

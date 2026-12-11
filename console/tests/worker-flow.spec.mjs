@@ -37,13 +37,25 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
   };
   const sent = [];
   const telegramMessages = [];
+  const telegramEdits = [];
+  const telegramPhotos = [];
+  const githubCommits = [{sha:"a".repeat(40),commit:{message:"Previous commit"}}];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     if (url === "https://api.telegram.org/bot123:fixture-token/sendMessage") {
       expect(init.redirect).toBe("manual");
       telegramMessages.push(JSON.parse(init.body));
-      return Response.json({ok:!telegramFails}, {status:telegramFails ? 503 : 200});
+      return Response.json({ok:!telegramFails,result:{message_id:telegramMessages.length}}, {status:telegramFails ? 503 : 200});
     }
+    if (url === "https://api.telegram.org/bot123:fixture-token/editMessageText") {
+      telegramEdits.push(JSON.parse(init.body));
+      return Response.json({ok:true});
+    }
+    if (url === "https://api.telegram.org/bot123:fixture-token/sendPhoto") {
+      telegramPhotos.push(init.body);
+      return Response.json({ok:true,result:{message_id:100}});
+    }
+    if (url.startsWith("https://api.github.com/repos/xenuvu/webapp/commits?")) return Response.json(githubCommits);
     if (url !== "https://api.resend.com/emails") return originalFetch(url,init);
     sent.push(JSON.parse(init.body));
     return Response.json({id:"synthetic-email"});
@@ -62,7 +74,13 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
     }
   }).listen(0,"127.0.0.1");
   await once(server,"listening");
-  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, stop:async()=>{
+  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, githubCommits,
+    scheduled: async seconds => {
+      const tasks=[];
+      await worker.scheduled({cron:"* * * * *",scheduledTime:seconds*1000},env,{waitUntil:task=>tasks.push(task)});
+      await Promise.all(tasks);
+    },
+    stop:async()=>{
     globalThis.fetch = originalFetch;
     server.closeAllConnections();
     await new Promise(resolve=>server.close(resolve));
@@ -86,7 +104,9 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     const classCode = fixture.sent[0].text.match(/\b\d{6}\b/)[0];
     expect(fixture.telegramMessages).toEqual([{
       chat_id:"-1001234567890",
-      text:expect.stringMatching(new RegExp("^Klangatlas-Klassencode: " + classCode + "\\nGültig bis \\d{2}:\\d{2} Uhr"))
+      parse_mode:"HTML",
+      text:expect.stringContaining("<code>"+classCode+"</code>"),
+      reply_markup:{inline_keyboard:[[{text:"Open Klangatlas",url:"https://atlas.srjakob.com/"}]]}
     }]);
     const classInput = page.getByLabel("Klassencode",{exact:true});
     await classInput.evaluate((input, value)=>{
@@ -225,5 +245,38 @@ test("Telegram failure preserves email and does not resend an active class code"
       form:{name:"Test Person", code}
     });
     expect(verify.ok()).toBe(true);
+  } finally { await fixture.stop(); }
+});
+
+test("Telegram edits expired codes and posts each new GitHub commit with a button", async ({request}) => {
+  const fixture = await startFixture();
+  try {
+    const response = await request.post(fixture.url+"/access/request",{
+      headers:{Origin:fixture.url},form:{name:"Test Person"}
+    });
+    expect(response.ok()).toBe(true);
+    const code = fixture.sent[0].text.match(/\b\d{6}\b/)[0];
+    const now = Math.floor(Date.now()/1000);
+    const nextPoll = Math.ceil(now/300)*300;
+    await fixture.scheduled(nextPoll);
+    expect(fixture.telegramEdits).toHaveLength(0);
+    expect(fixture.telegramPhotos).toHaveLength(0);
+    const sha = "b".repeat(40);
+    fixture.githubCommits.unshift({sha,commit:{message:"Update <atlas>\nMore detail"}});
+    await fixture.scheduled(nextPoll+300);
+    await fixture.scheduled(nextPoll+600);
+    expect(fixture.telegramPhotos).toHaveLength(1);
+    const photo=fixture.telegramPhotos[0];
+    expect(photo.get("photo").type).toBe("image/png");
+    expect(photo.get("caption")).toContain("Update &lt;atlas&gt;");
+    expect(JSON.parse(photo.get("reply_markup")).inline_keyboard[0][0])
+      .toEqual({text:"View commit on GitHub",url:"https://github.com/xenuvu/webapp/commit/"+sha});
+    await fixture.scheduled(nextPoll+1800);
+    await fixture.scheduled(nextPoll+1860);
+    expect(fixture.telegramEdits).toEqual([{
+      chat_id:"-1001234567890", message_id:1, parse_mode:"HTML",
+      text:"<b>Klangatlas · Class access</b>\n\n<s>"+code+"</s>\n\n<b>Expired</b>",
+      reply_markup:{inline_keyboard:[]}
+    }]);
   } finally { await fixture.stop(); }
 });
