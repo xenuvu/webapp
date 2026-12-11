@@ -208,12 +208,16 @@ async function purgeSessions(db,now) {
     db.prepare('UPDATE class_access SET sealed_code=NULL WHERE expires<=? AND sealed_code IS NOT NULL').bind(now),
     db.prepare('DELETE FROM atlas_admin_challenge_v2 WHERE expires<=?').bind(now),
     db.prepare('DELETE FROM atlas_admin_throttle WHERE expires<=?').bind(now),
+    db.prepare('UPDATE atlas_admin_telegram SET link_digest=NULL,link_expires=0 WHERE link_digest IS NOT NULL AND link_expires<=?').bind(now),
     db.prepare('DELETE FROM atlas_admin_sessions WHERE expires<=?').bind(now),
     db.prepare('DELETE FROM atlas_admin_challenge WHERE expires<=?').bind(now)
   ]);
 }
-async function paused(db) {
-  return (await db.prepare('SELECT paused FROM atlas_settings WHERE id=1').first())?.paused === 1;
+async function atlasPause(db,now) {
+  const settings=await db.prepare(
+    'SELECT s.paused,t.pause_until FROM atlas_telegram_maintenance t LEFT JOIN atlas_settings s ON s.id=t.id WHERE t.id=1'
+  ).first();
+  return {manual:settings?.paused===1,until:settings?.pause_until>now ? settings.pause_until : 0};
 }
 const maintenancePage = MAINTENANCE_PAGE;
 async function admin(request,url,env,now) {
@@ -242,16 +246,19 @@ async function admin(request,url,env,now) {
   const day=new Date(now*1000).toISOString().slice(0,10);
   if(request.method==='GET' && url.pathname==='/admin/data') {
     await purgeSessions(env.DB,now);
-    const [settings,views,code,logins,history]=await env.DB.batch([
-      env.DB.prepare('SELECT paused FROM atlas_settings WHERE id=1'),
+    const [views,code,logins,history]=await env.DB.batch([
       env.DB.prepare('SELECT page_views FROM atlas_visits WHERE day=?').bind(day),
       env.DB.prepare("SELECT expires,sent,CASE WHEN sealed_code IS NOT NULL AND sent=1 AND attempts<100 THEN 1 ELSE 0 END AS revealable FROM class_access WHERE id=1 AND expires>? AND code_hash LIKE 'v2:%'").bind(now),
       env.DB.prepare('SELECT l.session_id,l.name,l.ip_address,l.device,l.location,l.network,l.geo_lat,l.geo_lon,l.signed_in,l.expires,l.revoked,CASE WHEN l.revoked=0 AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\') THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now),
       env.DB.prepare('SELECT day,page_views FROM atlas_visits WHERE day>=? AND day<=? ORDER BY day').bind(new Date((now-29*86400)*1000).toISOString().slice(0,10),day)
     ]);
-    const admins=user.owner?(await env.DB.prepare('SELECT alias,email,created FROM atlas_admin_users ORDER BY alias').all()).results:[];
+    const admins=user.owner?(await env.DB.prepare(
+      'SELECT u.alias,u.email,u.created,t.telegram_id IS NOT NULL AS telegram_linked,t.username AS telegram_username,COALESCE(t.can_maintain,0) AS telegram_maintain,COALESCE(t.can_message,0) AS telegram_message FROM atlas_admin_users u LEFT JOIN atlas_admin_telegram t ON t.alias=u.alias ORDER BY u.alias'
+    ).all()).results:[];
+    const telegram=await env.DB.prepare('SELECT telegram_id IS NOT NULL AS linked,username FROM atlas_admin_telegram WHERE alias=?').bind(user.alias).first();
     const adminSessions=(await env.DB.prepare('SELECT session_id,alias,ip_address,device,location,network,geo_lat,geo_lon,signed_in,expires,revoked,CASE WHEN expires>? AND revoked=0 THEN 1 ELSE 0 END AS active FROM atlas_admin_sessions_v2 WHERE (?=1 OR alias=?) ORDER BY signed_in DESC LIMIT 200').bind(now,user.owner?1:0,user.alias).all()).results;
-    return Response.json({paused:settings.results[0]?.paused===1,views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id},admins,adminSessions},{headers});
+    const pause=await atlasPause(env.DB,now);
+    return Response.json({paused:pause.manual||Boolean(pause.until),views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id,telegram},admins,adminSessions},{headers});
   }
   if(request.method!=='POST') return answer('Anfrage abgelehnt.',403);
   switch(url.pathname) {
@@ -278,8 +285,35 @@ async function admin(request,url,env,now) {
     }
     case '/admin/pause':
     case '/admin/resume':
-      await env.DB.prepare('INSERT INTO atlas_settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET paused=excluded.paused').bind(url.pathname.endsWith('/pause')?1:0).run();
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO atlas_settings (id,paused) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET paused=excluded.paused').bind(url.pathname.endsWith('/pause')?1:0),
+        env.DB.prepare('UPDATE atlas_telegram_maintenance SET pause_until=0 WHERE id=1')
+      ]);
       return answer(url.pathname.endsWith('/pause')?'Atlas pausiert.':'Atlas wieder online.');
+    case '/admin/telegram-link':
+      if (!await rateLimit(env,request,'telegram-link',12,now)) return answer('Zu viele Anfragen. Bitte versuche es später erneut.',429);
+      return startTelegramLink(env,user,now);
+    case '/admin/telegram-unlink': {
+      const form=await adminForm(request);
+      if (!form) return answer('Ungültige Anfrage.',400);
+      const alias=form.has('alias') ? adminAlias(form.get('alias')) : user.alias;
+      if (!alias || (!user.owner && alias!==user.alias)) return answer('Kein Zugriff.',403);
+      await env.DB.prepare('UPDATE atlas_admin_telegram SET telegram_id=NULL,username=NULL,link_digest=NULL,link_expires=0 WHERE alias=?').bind(alias).run();
+      return answer('Telegram-Verbindung getrennt.');
+    }
+    case '/admin/telegram-permission': {
+      if (!user.owner) return answer('Nur der Hauptadmin kann Telegram-Rechte vergeben.',403);
+      const form=await adminForm(request);
+      const alias=adminAlias(form?.get('alias')), permission=form?.get('permission'), enabled=form?.get('enabled');
+      if (!alias || alias==='admin' || !['maintenance','messages'].includes(permission) || !['0','1'].includes(enabled)) {
+        return answer('Ungültiges Konto oder Telegram-Recht.',400);
+      }
+      const column=permission==='maintenance'?'can_maintain':'can_message';
+      const result=await env.DB.prepare(
+        'INSERT INTO atlas_admin_telegram (alias,'+column+') SELECT alias,? FROM atlas_admin_users WHERE alias=? ON CONFLICT(alias) DO UPDATE SET '+column+'=excluded.'+column
+      ).bind(Number(enabled),alias).run();
+      return result.meta.changes ? answer('Telegram-Recht gespeichert.') : answer('Admin-Konto nicht gefunden.',404);
+    }
     case '/admin/revoke':
       await env.DB.batch([
         env.DB.prepare('UPDATE class_telegram_messages SET disabled_by=? WHERE session_token=(SELECT session_token FROM class_access WHERE id=1) AND expires>?').bind(user.alias,now),
@@ -322,6 +356,7 @@ async function admin(request,url,env,now) {
       const [r]=await env.DB.batch([
         env.DB.prepare('DELETE FROM atlas_admin_users WHERE alias=?').bind(alias),
         env.DB.prepare('DELETE FROM atlas_admin_challenge_v2 WHERE alias=?').bind(alias),
+        env.DB.prepare('DELETE FROM atlas_admin_telegram WHERE alias=?').bind(alias),
         env.DB.prepare('UPDATE atlas_admin_sessions_v2 SET revoked=1 WHERE alias=?').bind(alias)
       ]);
       return r.meta.changes?answer('Admin-Zugang und Sitzungen entzogen.'):answer('Admin nicht gefunden.',404);
@@ -429,6 +464,7 @@ export default {
     const now = Math.floor(event.scheduledTime/1000);
     if (event.cron === '* * * * *') {
       ctx.waitUntil(markInactiveTelegramCodes(env,now));
+      ctx.waitUntil(pollTelegramCommands(env));
       if (Math.floor(now/60)%5===0) ctx.waitUntil(publishGitHubActivity(env,now));
     } else {
       ctx.waitUntil(purgeSessions(env.DB,now));
@@ -442,7 +478,8 @@ export default {
       if (['GET','HEAD'].includes(request.method) && ['/datenschutz','/impressum','/hinweise'].includes(url.pathname)) return serveLegal(url.pathname,request,env);
       if (url.pathname==='/admin' || url.pathname.startsWith('/admin/')) return await admin(request,url,env,now);
       if (url.pathname==='/admin-ui'||url.pathname.startsWith('/admin-ui/')) return answer('Nicht gefunden.',404);
-      if (await paused(env.DB)) {
+      const pause=await atlasPause(env.DB,now);
+      if (pause.manual || pause.until) {
         return request.method==='GET' && url.pathname==='/' ? html(maintenancePage,request,503) : answer('The atlas is temporarily paused.',503);
       }
       if (request.method==='GET' && url.pathname==='/') {

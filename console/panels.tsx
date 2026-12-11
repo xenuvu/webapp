@@ -185,7 +185,10 @@ export function Sessions({data,admin,ask,busy}: {data:Dashboard; admin:boolean; 
   );
 }
 
-export function Accounts({data,start,ask,busy}: {data:Dashboard; start:()=>void; ask:(action:Action)=>void; busy:boolean}) {
+export function Accounts({data,start,ask,act,busy}: {data:Dashboard; start:()=>void; ask:(action:Action)=>void; act:(action:Action)=>Promise<boolean>; busy:boolean}) {
+  function setTelegramPermission(alias:string, permission:"maintenance"|"messages", enabled:boolean) {
+    void act({title:"Telegram-Rechte",description:"",path:"telegram-permission",fields:{alias,permission,enabled:enabled?"1":"0"}});
+  }
   return (
     <section className="panel accounts">
       <div className="panel-head"><div><h2>Berechtigte Konten</h2><p>Delegierte Admin-Zugänge</p></div>
@@ -194,11 +197,21 @@ export function Accounts({data,start,ask,busy}: {data:Dashboard; start:()=>void;
       <ul className="record-list">
         <li><span className="record-avatar" aria-hidden="true">{initials(data.me.alias)}</span><span className="record-copy"><strong>{data.me.alias}</strong><small>Hauptadmin</small></span><Pill active>Inhaber</Pill></li>
         {data.admins.map(account=>(
-          <li key={account.alias}>
+          <li key={account.alias} className="telegram-account">
             <span className="record-avatar" aria-hidden="true">{initials(account.alias)}</span>
             <span className="record-copy"><strong>{account.alias}</strong><small>{account.email}</small></span>
             <Button className="button danger" variant="destructive" label="Zugang entziehen" isDisabled={busy}
               onClick={()=>ask({title:"Admin-Zugang entziehen?",description:`Das Konto ${account.alias} und seine Sitzungen werden deaktiviert.`,path:"remove-user",fields:{alias:account.alias},danger:true})}/>
+            <details className="telegram-permissions">
+              <summary>Telegram-Rechte für {account.alias}</summary>
+              <p>{account.telegram_linked ? (account.telegram_username ? "@"+account.telegram_username : "Verbunden") : "Noch nicht verbunden"}</p>
+              <SettingSwitch label="Website pausieren und starten" checked={!!account.telegram_maintain} disabled={busy}
+                onChange={()=>setTelegramPermission(account.alias,"maintenance",!account.telegram_maintain)}/>
+              <SettingSwitch label="In Allgemein schreiben" checked={!!account.telegram_message} disabled={busy}
+                onChange={()=>setTelegramPermission(account.alias,"messages",!account.telegram_message)}/>
+              {!!account.telegram_linked && <Button className="button" variant="secondary" label="Telegram trennen" isDisabled={busy}
+                onClick={()=>ask({title:"Telegram-Verbindung trennen?",description:`Das Konto ${account.alias} muss Telegram erneut verbinden.`,path:"telegram-unlink",fields:{alias:account.alias}})}/>}
+            </details>
           </li>
         ))}
       </ul>
@@ -250,7 +263,50 @@ function CodeReveal({code,busy}: {code:Dashboard["code"]; busy:boolean}) {
   );
 }
 
-export function AccessControls({data,ask,busy}: {data:Dashboard; ask:(action:Action)=>void; busy:boolean}) {
+function TelegramConnection({telegram,ask,refresh,busy}: {
+  telegram:Dashboard["me"]["telegram"]; ask:(action:Action)=>void; refresh:()=>Promise<void>; busy:boolean;
+}) {
+  const [link,setLink] = useState<{url:string;expires:number} | null>(null);
+  const [working,setWorking] = useState(false);
+  const [error,setError] = useState("");
+
+  useEffect(()=>{
+    if (!link) return;
+    const timer=setTimeout(()=>setLink(null),Math.max(0,link.expires*1000-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[link]);
+  useEffect(()=>{
+    if (telegram?.linked) setLink(null);
+  },[telegram?.linked]);
+
+  async function connect() {
+    setWorking(true);
+    setError("");
+    try { setLink(await post("telegram-link")); }
+    catch (error) { setError(error instanceof Error ? error.message : "Telegram konnte nicht verbunden werden."); }
+    finally { setWorking(false); }
+  }
+
+  return <div className="access-row">
+    <div><h2>Telegram-Bot</h2><p>{telegram?.linked
+      ? `Verbunden${telegram.username?" als @"+telegram.username:""}. Im privaten Bot-Chat zeigt /help deine Befehle.`
+      : "Verbinde dein Admin-Konto mit dem privaten Bot-Chat."}</p></div>
+    <div className="access-actions">
+      {telegram?.linked
+        ? <Button className="button" variant="secondary" isDisabled={busy} label="Telegram trennen"
+            onClick={()=>ask({title:"Telegram-Verbindung trennen?",description:"Die Bot-Befehle sind erst nach erneuter Verknüpfung verfügbar.",path:"telegram-unlink"})}/>
+        : link
+          ? <div className="actions">
+              <a className="button primary" href={link.url} target="_blank" rel="noopener noreferrer">Telegram öffnen und Start tippen</a>
+              <Button className="button" variant="secondary" label="Verbindung prüfen" onClick={()=>void refresh()}/>
+            </div>
+          : <Button className="button" variant="secondary" isDisabled={busy || working} label="Telegram verbinden" onClick={()=>void connect()}/>}
+      {error && <p role="alert">{error}</p>}
+    </div>
+  </div>;
+}
+
+export function AccessControls({data,ask,refresh,busy}: {data:Dashboard; ask:(action:Action)=>void; refresh:()=>Promise<void>; busy:boolean}) {
   return (
     <section className="panel control-ledger" aria-label="Zugang verwalten">
       <div className="access-row">
@@ -279,6 +335,7 @@ export function AccessControls({data,ask,busy}: {data:Dashboard; ask:(action:Act
           </>}
         </div>
       </div>
+      <TelegramConnection telegram={data.me.telegram} ask={ask} refresh={refresh} busy={busy}/>
     </section>
   );
 }

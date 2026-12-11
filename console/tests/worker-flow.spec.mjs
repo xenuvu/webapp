@@ -41,10 +41,18 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
   const telegramMessages = [];
   const telegramEdits = [];
   const telegramPhotos = [];
+  const telegramUpdates = [];
   const githubCommits = [{sha:"a".repeat(40),commit:{message:"Previous commit"}}];
   const githubComments = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
+    if (url === "https://api.telegram.org/bot123:fixture-token/getMe") {
+      return Response.json({ok:true,result:{username:"klangatlas_test_bot"}});
+    }
+    if (url === "https://api.telegram.org/bot123:fixture-token/getUpdates") {
+      const {offset=0,limit}=JSON.parse(init.body);
+      return Response.json({ok:true,result:telegramUpdates.filter(update=>update.update_id>=offset).slice(0,limit)});
+    }
     if (url === "https://api.telegram.org/bot123:fixture-token/sendMessage") {
       expect(init.redirect).toBe("manual");
       telegramMessages.push(JSON.parse(init.body));
@@ -83,6 +91,14 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
   }).listen(0,"127.0.0.1");
   await once(server,"listening");
   return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, githubCommits, githubComments,
+    telegramUpdate(text,{id=123456,username="example_admin",type="private"}={}) {
+      telegramUpdates.push({update_id:telegramUpdates.length+1,message:{
+        chat:{id,type},from:{id,username},text,date:Math.floor(Date.now()/1000)
+      }});
+    },
+    expireTelegramPause() {
+      sqlite.prepare("UPDATE atlas_telegram_maintenance SET pause_until=? WHERE id=1").run(Math.floor(Date.now()/1000)-1);
+    },
     scheduled: async seconds => {
       const tasks=[];
       await worker.scheduled({cron:"* * * * *",scheduledTime:seconds*1000},env,{waitUntil:task=>tasks.push(task)});
@@ -320,4 +336,81 @@ test("Telegram routes GitHub photos and text fallback to the GitHub topic", asyn
     expect(fixture.telegramPhotos.map(photo=>photo.get("message_thread_id"))).toEqual(["42","42"]);
     expect(fixture.telegramMessages.slice(1).map(message=>message.message_thread_id)).toEqual([42,42]);
   } finally { await fixture.stop(); }
+});
+
+test("Telegram admin commands require private pairing and independent per-user permissions", async ({page,browser}) => {
+  const fixture=await startFixture();
+  const headers={Origin:fixture.url};
+  const post=(session,path,form={})=>session.post(fixture.url+"/admin/"+path,{headers,form,maxRedirects:0});
+  const poll=()=>fixture.scheduled(Math.floor(Date.now()/1000));
+  const delegate=await browser.newContext();
+  async function login(view,alias) {
+    await view.goto(fixture.url+"/admin");
+    await view.getByLabel("Admin-Kürzel").fill(alias);
+    await view.getByRole("button",{name:"Weiter",exact:true}).click();
+    await view.getByRole("button",{name:"Code anfordern"}).click();
+    const input=view.getByLabel("E-Mail-Code");
+    await expect(input).toBeVisible();
+    const code=fixture.sent.at(-1).text.match(/\b\d{6}\b/)[0];
+    await input.pressSequentially(code);
+    await view.getByRole("button",{name:"Anmelden",exact:true}).click();
+    await expect(view.getByRole("heading",{name:"Willkommen, "+alias})).toBeVisible();
+  }
+  try {
+    await login(page,"admin");
+    const owner=page.request;
+    expect(await post(owner,"add-user",{alias:"helper",email:"helper@example.invalid"})).toBeOK();
+    const helper=await delegate.newPage();
+    await login(helper,"helper");
+    expect((await post(delegate.request,"telegram-permission",{alias:"helper",permission:"maintenance",enabled:"1"})).status()).toBe(403);
+    await helper.getByRole("navigation",{name:"Verwaltungsbereiche"}).getByRole("button",{name:"Website & Zugang",exact:true}).click();
+    await helper.getByRole("button",{name:"Telegram verbinden"}).click();
+    const start=helper.getByRole("link",{name:"Telegram öffnen und Start tippen"});
+    await expect(start).toBeVisible();
+    const code=new URL(await start.getAttribute("href")).searchParams.get("start");
+    expect(code).toMatch(/^[a-f0-9]{32}$/);
+
+    fixture.telegramUpdate("/start "+code,{type:"supergroup"});
+    await poll();
+    expect(fixture.telegramMessages).toHaveLength(0);
+    fixture.telegramUpdate("/start "+code);
+    fixture.telegramUpdate("/start "+code,{id:654321});
+    fixture.telegramUpdate("/offline 1");
+    await poll();
+    expect(fixture.telegramMessages.map(message=>message.text)).toEqual([
+      "Telegram linked to Klangatlas as helper. Use /help to see your commands.",
+      expect.stringContaining("expired"),expect.stringContaining("do not have permission")
+    ]);
+
+    expect(await post(owner,"telegram-permission",{alias:"helper",permission:"maintenance",enabled:"1"})).toBeOK();
+    fixture.telegramUpdate("/offline 1",{username:"renamed_helper"});
+    fixture.telegramUpdate("/msg Not permitted");
+    await poll();
+    expect((await owner.get(fixture.url+"/")).status()).toBe(503);
+    expect((await owner.get(fixture.url+"/admin/data")).ok()).toBe(true);
+    expect(fixture.telegramMessages.at(-1).text).toContain("do not have permission");
+    fixture.expireTelegramPause();
+    expect((await owner.get(fixture.url+"/")).status()).toBe(200);
+    fixture.telegramUpdate("/offline");
+    fixture.telegramUpdate("/online");
+    await poll();
+    expect((await owner.get(fixture.url+"/")).status()).toBe(200);
+
+    expect(await post(owner,"telegram-permission",{alias:"helper",permission:"messages",enabled:"1"})).toBeOK();
+    fixture.telegramUpdate("/msg <Hello> everyone");
+    await poll();
+    await poll();
+    const posts=fixture.telegramMessages.filter(message=>message.chat_id==="-1001234567890");
+    expect(posts).toEqual([{chat_id:"-1001234567890",text:"Message from helper\n\n<Hello> everyone",link_preview_options:{is_disabled:true}}]);
+
+    expect(await post(owner,"telegram-permission",{alias:"helper",permission:"messages",enabled:"0"})).toBeOK();
+    fixture.telegramUpdate("/msg Permissions removed");
+    await poll();
+    expect(fixture.telegramMessages.at(-1).text).toContain("do not have permission");
+    expect(await post(owner,"telegram-unlink",{alias:"helper"})).toBeOK();
+    fixture.telegramUpdate("/offline");
+    await poll();
+    expect(fixture.telegramMessages.at(-1).text).toContain("Link your Telegram account");
+    expect((await owner.get(fixture.url+"/")).status()).toBe(200);
+  } finally { await delegate.close(); await fixture.stop(); }
 });

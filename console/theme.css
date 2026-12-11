@@ -359,6 +359,11 @@
   padding: 8px 0;
   border-top: 1px solid var(--dusk-color-rule);
 }
+.record-list .telegram-account { flex-wrap: wrap; }
+.telegram-permissions { flex: 0 0 100%; padding: 4px 0 8px; }
+.telegram-permissions summary { cursor: pointer; color: var(--dusk-color-ink-2); font-size: .82rem; }
+.telegram-permissions p { margin: 8px 0; color: var(--dusk-color-muted); font-size: .78rem; }
+.telegram-permissions .setting-switch { display: flex; padding-block: 4px; max-width: 24rem; }
 .record-avatar {
   display: inline-grid;
   place-items: center;
