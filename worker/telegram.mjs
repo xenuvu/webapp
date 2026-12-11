@@ -183,6 +183,10 @@ async function publishGitHubStream(env,now,token,destination,branch) {
         env.DB.prepare('INSERT OR IGNORE INTO telegram_github_sent (event_key,sent_at) VALUES (?,?)').bind(notification.key,now),
         env.DB.prepare('UPDATE telegram_github_streams SET cursor=?,last_error=NULL WHERE stream=?').bind(eventId(event),stream)
       ]);
+      if (!delivered && branch && env.TELEGRAM_STATUS_CHAT_ID?.trim()===destination.chat_id &&
+        env.TELEGRAM_GITHUB_CHAT_ID?.trim()===destination.chat_id) {
+        await publishTelegramStatus(env,now).catch(()=>console.warn('Telegram status check after a commit failed.'));
+      }
     }
   } finally {
     await env.DB.prepare('UPDATE telegram_github_streams SET lease_until=0 WHERE stream=?').bind(stream).run();
@@ -191,9 +195,10 @@ async function publishGitHubStream(env,now,token,destination,branch) {
 
 async function publishGitHubActivity(env,now) {
   const token=env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId=env.TELEGRAM_CHAT_ID?.trim();
+  const channel=env.TELEGRAM_GITHUB_CHAT_ID?.trim();
+  const chatId=channel||env.TELEGRAM_CHAT_ID?.trim();
   if (!/^\d+:[A-Za-z0-9_-]+$/.test(token||'') || !/^-\d+$/.test(chatId||'')) return;
-  const topic=env.TELEGRAM_GITHUB_TOPIC_ID?.trim();
+  const topic=channel ? '' : env.TELEGRAM_GITHUB_TOPIC_ID?.trim();
   const destination={chat_id:chatId};
   if (topic) {
     const topicId=Number(topic);

@@ -22,7 +22,7 @@ async function telegramStatusText(env,now) {
   const adminStatus=shown+(aliases.length>20?' and '+(aliases.length-20)+' more':'');
   const siteStatus=pause.manual ? 'Paused' : pause.until ? 'Paused until '+telegramTime(pause.until) : 'Online';
   return [
-    '<b>Klangatlas · Live status</b>',
+    '<b>Klangatlas · Status</b>',
     '',
     '<b>Website</b> · '+siteStatus,
     '<b>Class code</b> · '+codeStatus,
@@ -31,29 +31,64 @@ async function telegramStatusText(env,now) {
   ].join('\n');
 }
 
+function telegramStatusEditMatches(result,error) {
+  return result.status===400 && (result.description||'').toLowerCase().includes(error);
+}
+
+async function retireTelegramStatus(db,token,chatId,topicId) {
+  const previous=await db.prepare(
+    "SELECT chat_id,topic_id,message_id FROM telegram_status_messages WHERE (chat_id<>? OR topic_id<>?) AND message_id IS NOT NULL AND digest IS NOT 'retired' LIMIT 1"
+  ).bind(chatId,topicId).first();
+  if (!previous) return;
+  const edited=await telegramCall(token,'editMessageText',{
+    chat_id:previous.chat_id,message_id:previous.message_id,
+    text:'Klangatlas · The status now appears in a separate Telegram channel.',
+    reply_markup:{inline_keyboard:[]}
+  });
+  if (edited.ok || telegramStatusEditMatches(edited,'message is not modified') || telegramStatusEditMatches(edited,'message to edit not found')) {
+    await db.prepare("UPDATE telegram_status_messages SET digest='retired',last_error=NULL WHERE chat_id=? AND topic_id=? AND message_id=?")
+      .bind(previous.chat_id,previous.topic_id,previous.message_id).run();
+  } else {
+    await db.prepare('UPDATE telegram_status_messages SET last_error=? WHERE chat_id=? AND topic_id=? AND message_id=?')
+      .bind(edited.status,previous.chat_id,previous.topic_id,previous.message_id).run();
+  }
+}
+
 async function publishTelegramStatus(env,now) {
   const token=telegramAdminToken(env);
-  const chatId=env.TELEGRAM_CHAT_ID?.trim();
-  const topic=env.TELEGRAM_STATUS_TOPIC_ID?.trim();
-  const topicId=Number(topic);
-  if (!token || !/^-\d+$/.test(chatId||'') || !/^[1-9]\d*$/.test(topic||'') || !Number.isSafeInteger(topicId)) return;
+  const channel=env.TELEGRAM_STATUS_CHAT_ID?.trim();
+  const chatId=channel||env.TELEGRAM_CHAT_ID?.trim();
+  const topic=channel ? '' : env.TELEGRAM_STATUS_TOPIC_ID?.trim();
+  const topicId=Number(topic||0);
+  if (!token || !/^-\d+$/.test(chatId||'') || (!channel && !topic) ||
+      (topic && (!/^[1-9]\d*$/.test(topic) || !Number.isSafeInteger(topicId)))) return;
   const lease=now+120;
   const state=await env.DB.prepare(
-    'INSERT INTO telegram_status_messages (chat_id,topic_id,lease_until) VALUES (?,?,?) ON CONFLICT(chat_id,topic_id) DO UPDATE SET lease_until=excluded.lease_until WHERE lease_until<=? RETURNING message_id,digest,checked_at'
+    'INSERT INTO telegram_status_messages (chat_id,topic_id,lease_until) VALUES (?,?,?) ON CONFLICT(chat_id,topic_id) DO UPDATE SET lease_until=excluded.lease_until WHERE lease_until<=? RETURNING message_id,digest,checked_at,commit_key,updated_at'
   ).bind(chatId,topicId,lease,now).first();
   if (!state) return;
   try {
     const text=await telegramStatusText(env,now);
     const digest=await hash(text);
-    if (state.message_id && state.digest===digest && state.checked_at>now-900) return;
+    const sharedChannel=channel && channel===env.TELEGRAM_GITHUB_CHAT_ID?.trim();
+    const latestCommit=sharedChannel ? await env.DB.prepare(
+      "SELECT event_key FROM telegram_github_sent WHERE event_key LIKE 'commit:%' ORDER BY rowid DESC LIMIT 1"
+    ).first() : null;
+    const commitKey=latestCommit?.event_key||state.commit_key;
+    const repost=Boolean(latestCommit && commitKey!==state.commit_key);
+    if (!repost && state.message_id && state.digest===digest && state.checked_at>now-900) {
+      await retireTelegramStatus(env.DB,token,chatId,topicId);
+      return;
+    }
 
-    const payload={chat_id:chatId,text,parse_mode:'HTML',reply_markup:telegramButton('Open Klangatlas',atlasLink)};
-    let messageId=state.message_id;
+    // Keep the displayed timestamp stable during routine checks of unchanged messages.
+    const updatedAt=repost || state.digest!==digest ? now : (state.updated_at||now);
+    const payload={chat_id:chatId,text:text+'\n\n<i>As of '+telegramTime(updatedAt)+'</i>',parse_mode:'HTML',reply_markup:telegramButton('Open Klangatlas',atlasLink)};
+    let messageId=repost?null:state.message_id;
     if (messageId) {
       const edited=await telegramCall(token,'editMessageText',{...payload,message_id:messageId});
-      const description=(edited.description||'').toLowerCase();
-      if (!edited.ok && !(edited.status===400 && description.includes('message is not modified'))) {
-        if (edited.status===400 && description.includes('message to edit not found')) {
+      if (!edited.ok && !telegramStatusEditMatches(edited,'message is not modified')) {
+        if (telegramStatusEditMatches(edited,'message to edit not found')) {
           messageId=null;
         } else {
           await env.DB.prepare('UPDATE telegram_status_messages SET last_error=? WHERE chat_id=? AND topic_id=? AND lease_until=?')
@@ -63,7 +98,9 @@ async function publishTelegramStatus(env,now) {
       }
     }
     if (!messageId) {
-      const sent=await telegramCall(token,'sendMessage',{...payload,message_thread_id:topicId,disable_notification:true});
+      const sent=await telegramCall(token,'sendMessage',{
+        ...payload,disable_notification:true,...(topicId?{message_thread_id:topicId}:{})
+      });
       if (!sent.ok || !Number.isSafeInteger(sent.value?.message_id)) {
         await env.DB.prepare('UPDATE telegram_status_messages SET last_error=? WHERE chat_id=? AND topic_id=? AND lease_until=?')
           .bind(sent.status??0,chatId,topicId,lease).run();
@@ -71,8 +108,9 @@ async function publishTelegramStatus(env,now) {
       }
       messageId=sent.value.message_id;
     }
-    await env.DB.prepare('UPDATE telegram_status_messages SET message_id=?,digest=?,checked_at=?,last_error=NULL WHERE chat_id=? AND topic_id=? AND lease_until=?')
-      .bind(messageId,digest,now,chatId,topicId,lease).run();
+    await env.DB.prepare('UPDATE telegram_status_messages SET message_id=?,digest=?,checked_at=?,commit_key=?,updated_at=?,last_error=NULL WHERE chat_id=? AND topic_id=? AND lease_until=?')
+      .bind(messageId,digest,now,commitKey,updatedAt,chatId,topicId,lease).run();
+    await retireTelegramStatus(env.DB,token,chatId,topicId);
   } finally {
     await env.DB.prepare('UPDATE telegram_status_messages SET lease_until=0 WHERE chat_id=? AND topic_id=? AND lease_until=?').bind(chatId,topicId,lease).run();
   }

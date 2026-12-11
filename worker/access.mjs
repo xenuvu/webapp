@@ -465,8 +465,8 @@ export default {
     if (event.cron === '* * * * *') {
       ctx.waitUntil(markInactiveTelegramCodes(env,now));
       ctx.waitUntil(pollTelegramCommands(env));
-      ctx.waitUntil(publishTelegramStatus(env,now));
-      if (Math.floor(now/60)%5===0) ctx.waitUntil(publishGitHubActivity(env,now));
+      const github=Math.floor(now/60)%5===0 ? publishGitHubActivity(env,now) : Promise.resolve();
+      ctx.waitUntil(github.catch(()=>console.warn('GitHub activity check could not finish.')).then(()=>publishTelegramStatus(env,now)));
     } else {
       ctx.waitUntil(purgeSessions(env.DB,now));
     }
