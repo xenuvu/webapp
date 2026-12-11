@@ -5,7 +5,7 @@ import {readFile, readdir} from "node:fs/promises";
 import {DatabaseSync} from "node:sqlite";
 import worker from "../../dist/server/index.js";
 
-async function startFixture({telegram = true, telegramFails = false, githubTopic, telegramPhotoFails = false} = {}) {
+async function startFixture({telegram = true, telegramFails = false, githubTopic, telegramPhotoFails = false, statusTopic, statusEditResponse} = {}) {
   const sqlite = new DatabaseSync(":memory:");
   const migrations = new URL("../../drizzle/", import.meta.url);
   for (const name of (await readdir(migrations)).filter(name=>name.endsWith(".sql")).sort()) {
@@ -35,6 +35,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     ATLAS_CLASS_EMAIL:"classes@example.invalid",
     GITHUB_READ_TOKEN:"fixture-read-token",
     TELEGRAM_GITHUB_TOPIC_ID:githubTopic,
+    TELEGRAM_STATUS_TOPIC_ID:statusTopic,
     ...(telegram ? {TELEGRAM_BOT_TOKEN:"123:fixture-token",TELEGRAM_CHAT_ID:"-1001234567890"} : {})
   };
   const sent = [];
@@ -59,7 +60,9 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
       return Response.json({ok:!telegramFails,result:{message_id:telegramMessages.length}}, {status:telegramFails ? 503 : 200});
     }
     if (url === "https://api.telegram.org/bot123:fixture-token/editMessageText") {
-      telegramEdits.push(JSON.parse(init.body));
+      const edit=JSON.parse(init.body);
+      telegramEdits.push(edit);
+      if (edit.text.includes("Live status") && statusEditResponse) return statusEditResponse();
       return Response.json({ok:true});
     }
     if (url === "https://api.telegram.org/bot123:fixture-token/sendPhoto") {
@@ -90,7 +93,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     }
   }).listen(0,"127.0.0.1");
   await once(server,"listening");
-  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, githubCommits, githubComments,
+  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, githubCommits, githubComments, sqlite,
     telegramUpdate(text,{id=123456,username="example_admin",type="private"}={}) {
       telegramUpdates.push({update_id:telegramUpdates.length+1,message:{
         chat:{id,type},from:{id,username},text,date:Math.floor(Date.now()/1000)
@@ -413,4 +416,59 @@ test("Telegram admin commands require private pairing and independent per-user p
     expect(fixture.telegramMessages.at(-1).text).toContain("Link your Telegram account");
     expect((await owner.get(fixture.url+"/")).status()).toBe(200);
   } finally { await delegate.close(); await fixture.stop(); }
+});
+
+test("Telegram status uses one topic message, edits changes, and replaces a deleted message", async ({request}) => {
+  let editError="";
+  const fixture=await startFixture({statusTopic:"33",statusEditResponse:()=>{
+    if (!editError) return Response.json({ok:true});
+    return Response.json({ok:false,error_code:400,description:editError},{status:400});
+  }});
+  const now=Math.floor(Date.now()/1000);
+  const telegramStatus=()=>fixture.telegramMessages.filter(message=>message.message_thread_id===33);
+  try {
+    await fixture.scheduled(now);
+    await fixture.scheduled(now+60);
+    expect(telegramStatus()).toHaveLength(1);
+    expect(telegramStatus()[0].text).toContain("<b>Class code</b> · Not requested");
+    expect(telegramStatus()[0].reply_markup.inline_keyboard[0][0]).toEqual({
+      text:"Open Klangatlas",url:"https://atlas.srjakob.com/"
+    });
+    expect(fixture.telegramEdits).toHaveLength(0);
+
+    fixture.sqlite.prepare("INSERT INTO class_access (id,code_hash,session_token,expires) VALUES (1,'v2:fixture','current',?)").run(now+1700);
+    await fixture.scheduled(now+120);
+    expect(fixture.telegramEdits[0].text).toContain("Requested · sending");
+    fixture.sqlite.exec("UPDATE class_access SET sent=1 WHERE id=1; INSERT INTO atlas_settings (id,paused) VALUES (1,1)");
+    const visitor=fixture.sqlite.prepare("INSERT INTO atlas_logins (token,code_generation,name,signed_in,expires,revoked) VALUES (?,?,'Private name',?,?,?)");
+    visitor.run("valid","current",now,now+1500,0);
+    visitor.run("wrong-generation","old",now,now+600,0);
+    visitor.run("expired","current",now,now,0);
+    visitor.run("revoked","current",now,now+600,1);
+    const admin=fixture.sqlite.prepare("INSERT INTO atlas_admin_sessions_v2 (digest,session_id,alias,signed_in,expires,revoked) VALUES (?,?,?,?,?,?)");
+    admin.run("owner1","a","admin",now,now+1500,0);
+    admin.run("owner2","b","admin",now,now+1500,0);
+    admin.run("removed","c","removed",now,now+1500,0);
+    admin.run("revoked-admin","d","admin",now,now+1500,1);
+
+    await fixture.scheduled(now+180);
+    const latest=fixture.telegramEdits.at(-1);
+    expect(latest.message_id).toBe(1);
+    expect(latest.text).toContain("<b>Website</b> · Paused");
+    expect(latest.text).toContain("<b>Class code</b> · Active until ");
+    expect(latest.text).toContain("<b>Valid visitor logins</b> · 1");
+    expect(latest.text).toContain("<b>Admins with active sessions</b> · admin");
+    expect(latest.text).not.toMatch(/admin,|Private name|removed/);
+    expect(telegramStatus()).toHaveLength(1);
+
+    editError="Bad Request: message is not modified";
+    await fixture.scheduled(now+1080);
+    expect(telegramStatus()).toHaveLength(1);
+    editError="Bad Request: message to edit not found";
+    await fixture.scheduled(now+1980);
+    expect(telegramStatus()).toHaveLength(2);
+    expect(telegramStatus()[1].text).toContain("<b>Class code</b> · Expired");
+    await fixture.scheduled(now+2040);
+    expect(telegramStatus()).toHaveLength(2);
+  } finally { await fixture.stop(); }
 });

@@ -465,6 +465,7 @@ export default {
     if (event.cron === '* * * * *') {
       ctx.waitUntil(markInactiveTelegramCodes(env,now));
       ctx.waitUntil(pollTelegramCommands(env));
+      ctx.waitUntil(publishTelegramStatus(env,now));
       if (Math.floor(now/60)%5===0) ctx.waitUntil(publishGitHubActivity(env,now));
     } else {
       ctx.waitUntil(purgeSessions(env.DB,now));
