@@ -135,3 +135,5 @@ The browser suite uses synthetic data. The end-to-end Worker tests use in-memory
 With Telegram configured, the Worker edits class-code messages after expiry or manual disabling and checks new commits on `main` and `telegram-class-code` plus public issue comments every five minutes. Commit notifications use the GitHub mark from [Octicons](https://github.com/primer/octicons), under its [MIT license](docs/licenses/github-octicons-MIT.txt).
 
 Set `GITHUB_READ_TOKEN` as a Cloudflare Worker secret for authenticated GitHub polling. Use a fine-grained GitHub token restricted to this repository with read access to Contents and Issues. Requests without the secret are subject to GitHub's unauthenticated rate limit.
+
+To route GitHub notifications to a Telegram forum topic, enable Topics in the existing group, create a GitHub topic, and set `TELEGRAM_GITHUB_TOPIC_ID` in the Worker to the numeric topic ID from its link. For example, the topic ID is `42` in `https://t.me/c/1234567890/42`. Classroom codes use the group's General chat. Without a topic ID, GitHub notifications also go to General.

@@ -5,7 +5,7 @@ import {readFile, readdir} from "node:fs/promises";
 import {DatabaseSync} from "node:sqlite";
 import worker from "../../dist/server/index.js";
 
-async function startFixture({telegram = true, telegramFails = false} = {}) {
+async function startFixture({telegram = true, telegramFails = false, githubTopic, telegramPhotoFails = false} = {}) {
   const sqlite = new DatabaseSync(":memory:");
   const migrations = new URL("../../drizzle/", import.meta.url);
   for (const name of (await readdir(migrations)).filter(name=>name.endsWith(".sql")).sort()) {
@@ -34,6 +34,7 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
     ATLAS_MAIL_FROM:"sender@example.invalid",
     ATLAS_CLASS_EMAIL:"classes@example.invalid",
     GITHUB_READ_TOKEN:"fixture-read-token",
+    TELEGRAM_GITHUB_TOPIC_ID:githubTopic,
     ...(telegram ? {TELEGRAM_BOT_TOKEN:"123:fixture-token",TELEGRAM_CHAT_ID:"-1001234567890"} : {})
   };
   const sent = [];
@@ -55,6 +56,7 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
     }
     if (url === "https://api.telegram.org/bot123:fixture-token/sendPhoto") {
       telegramPhotos.push(init.body);
+      if (telegramPhotoFails) return Response.json({ok:false,error_code:400}, {status:400});
       return Response.json({ok:true,result:{message_id:100}});
     }
     if (url.startsWith("https://api.github.com/repos/xenuvu/webapp/")) {
@@ -281,6 +283,7 @@ test("Telegram edits expired codes and posts each new GitHub commit with a butto
     await fixture.scheduled(nextPoll+600);
     expect(fixture.telegramPhotos).toHaveLength(2);
     const photo=fixture.telegramPhotos[0];
+    expect(photo.has("message_thread_id")).toBe(false);
     expect(photo.get("photo").type).toBe("image/png");
     expect(photo.get("caption")).toContain("Update &lt;atlas&gt;");
     expect(JSON.parse(photo.get("reply_markup")).inline_keyboard[0][0])
@@ -296,5 +299,25 @@ test("Telegram edits expired codes and posts each new GitHub commit with a butto
       text:"<b>Klangatlas · Class access</b>\n\n<s>"+code+"</s>\n\n<b>Expired</b>",
       reply_markup:{inline_keyboard:[]}
     }]);
+  } finally { await fixture.stop(); }
+});
+
+test("Telegram routes GitHub photos and text fallback to the GitHub topic", async ({request}) => {
+  const fixture = await startFixture({githubTopic:"42",telegramPhotoFails:true});
+  try {
+    const response = await request.post(fixture.url+"/access/request",{
+      headers:{Origin:fixture.url},form:{name:"Test Person"}
+    });
+    expect(response.ok()).toBe(true);
+    expect(fixture.telegramMessages[0]).not.toHaveProperty("message_thread_id");
+
+    const nextPoll = Math.ceil(Date.now()/300000)*300;
+    await fixture.scheduled(nextPoll);
+    fixture.githubCommits.unshift({sha:"b".repeat(40),commit:{message:"Topic update"}});
+    fixture.githubComments.unshift({id:42,issue_url:"https://api.github.com/repos/xenuvu/webapp/issues/7",user:{login:"reader"},body:"Topic comment"});
+    await fixture.scheduled(nextPoll+300);
+
+    expect(fixture.telegramPhotos.map(photo=>photo.get("message_thread_id"))).toEqual(["42","42"]);
+    expect(fixture.telegramMessages.slice(1).map(message=>message.message_thread_id)).toEqual([42,42]);
   } finally { await fixture.stop(); }
 });

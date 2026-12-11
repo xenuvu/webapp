@@ -130,12 +130,12 @@ function githubNotification(event, branch) {
   };
 }
 
-async function postGitHubActivity(token,chatId,notification) {
+async function postGitHubActivity(token,destination,notification) {
   const {caption,label,url} = notification;
   const markup = telegramButton(label,url);
   const image = Uint8Array.from(atob(githubMark), c=>c.charCodeAt(0));
   const form = new FormData();
-  form.set('chat_id',chatId);
+  for (const [field,value] of Object.entries(destination)) form.set(field,String(value));
   form.set('caption',caption);
   form.set('parse_mode','HTML');
   form.set('reply_markup',JSON.stringify(markup));
@@ -144,12 +144,12 @@ async function postGitHubActivity(token,chatId,notification) {
   if (result.ok) return;
   if (result.status!==400) throw new Error('Telegram photo HTTP '+result.status);
   const fallback = await telegramCall(token,'sendMessage',{
-    chat_id:chatId,text:caption,parse_mode:'HTML',reply_markup:markup
+    ...destination,text:caption,parse_mode:'HTML',reply_markup:markup
   });
   if (!fallback.ok) throw new Error('Telegram message HTTP '+fallback.status);
 }
 
-async function publishGitHubStream(env,now,token,chatId,branch) {
+async function publishGitHubStream(env,now,token,destination,branch) {
   const stream=branch || 'issue-comments';
   const eventId = event=>branch ? event.sha : String(event.id);
   const readToken = env.GITHUB_READ_TOKEN?.trim();
@@ -178,7 +178,7 @@ async function publishGitHubStream(env,now,token,chatId,branch) {
       const notification=githubNotification(event,branch);
       if (!notification) break;
       const delivered=await env.DB.prepare('SELECT 1 FROM telegram_github_sent WHERE event_key=?').bind(notification.key).first();
-      if (!delivered) await postGitHubActivity(token,chatId,notification);
+      if (!delivered) await postGitHubActivity(token,destination,notification);
       await env.DB.batch([
         env.DB.prepare('INSERT OR IGNORE INTO telegram_github_sent (event_key,sent_at) VALUES (?,?)').bind(notification.key,now),
         env.DB.prepare('UPDATE telegram_github_streams SET cursor=?,last_error=NULL WHERE stream=?').bind(eventId(event),stream)
@@ -193,8 +193,18 @@ async function publishGitHubActivity(env,now) {
   const token=env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId=env.TELEGRAM_CHAT_ID?.trim();
   if (!/^\d+:[A-Za-z0-9_-]+$/.test(token||'') || !/^-\d+$/.test(chatId||'')) return;
+  const topic=env.TELEGRAM_GITHUB_TOPIC_ID?.trim();
+  const destination={chat_id:chatId};
+  if (topic) {
+    const topicId=Number(topic);
+    if (!/^[1-9]\d*$/.test(topic) || !Number.isSafeInteger(topicId)) {
+      await env.DB.prepare("UPDATE telegram_github_streams SET last_error='Invalid Telegram GitHub topic ID'").run();
+      return;
+    }
+    destination.message_thread_id=topicId;
+  }
   for (const branch of [...githubBranches,null]) {
-    try { await publishGitHubStream(env,now,token,chatId,branch); }
+    try { await publishGitHubStream(env,now,token,destination,branch); }
     catch (error) {
       const message = /^(?:(?:GitHub|Telegram (?:photo|message)) HTTP \d{1,3}|Unexpected GitHub response|GitHub cursor outside feed)$/.test(error?.message)
         ? error.message
