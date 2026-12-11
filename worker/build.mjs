@@ -1,6 +1,6 @@
-await import("../ui/build.mjs");
+await import("../dusk/build.mjs");
 await import('../console/build.mjs');
-import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 const assets = {};
 const types = {html:'text/html; charset=utf-8', css:'text/css', js:'text/javascript', svg:'image/svg+xml', jpg:'image/jpeg', webp:'image/webp', woff2:'font/woff2', mp3:'audio/mpeg'};
 async function add(directory) {
@@ -13,7 +13,6 @@ async function add(directory) {
     }
   }
 }
-await copyFile('node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2','dist/manrope.woff2');
 await add('');
 const page = await readFile('worker/access.html', 'utf8');
 const admin = await readFile('worker/admin.html', 'utf8');

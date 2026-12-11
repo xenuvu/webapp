@@ -1,0 +1,124 @@
+/* Hallmark · Dusk (by request) · shore / periwinkle-apricot / glass · Klangatlas */
+/* Review: the lit shore opens the route, a single changing pane carries the listening experience. */
+@font-face {
+  font-family: "Wix Madefor Display";
+  src: url("/wix-display.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400 800;
+}
+@font-face {
+  font-family: "Wix Madefor Text";
+  src: url("/wix-text.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 400 800;
+}
+:root {
+  color-scheme: dark;
+  --dusk-color-paper: oklch(17.5% .014 268);
+  --dusk-color-paper-2: oklch(21% .016 268);
+  --dusk-color-paper-3: oklch(25% .017 268);
+  --dusk-color-ink: oklch(96% .006 75);
+  --dusk-color-ink-2: oklch(85% .010 262);
+  --dusk-color-muted: oklch(70% .016 262);
+  --dusk-color-rule: oklch(32% .021 266);
+  --dusk-color-edge: oklch(51% .023 266);
+  --dusk-color-light: oklch(99.5% .003 75);
+  --dusk-color-shade: oklch(10% .022 268);
+  --dusk-color-accent: oklch(77% .10 274);
+  --dusk-color-accent-ink: oklch(19% .035 274);
+  --dusk-color-accent-hi: oklch(84% .085 274);
+  --dusk-color-accent-deep: oklch(44% .13 274);
+  --dusk-color-accent-soft: oklch(91% .038 274);
+  --dusk-color-focus: oklch(80% .10 274);
+  --dusk-color-accent-2: oklch(83% .095 62);
+  --dusk-color-error: oklch(78% .12 34);
+  --dusk-color-success: oklch(81% .09 157);
+  --dusk-color-day-ink: oklch(22% .022 268);
+  --dusk-color-day-muted: oklch(32% .03 266);
+  --dusk-color-fog: oklch(94% .012 70);
+  --dusk-color-well: oklch(95.5% .008 75);
+  --dusk-color-well-2: oklch(92% .010 75);
+  --dusk-color-well-ink: oklch(21% .016 268);
+  --dusk-color-well-muted: oklch(44% .016 265);
+  --dusk-color-well-rule: oklch(84% .009 75);
+  --glass: oklch(22% .018 268 / .76);
+  --glass-rule: oklch(100% 0 0 / .15);
+  --glass-hi: inset 0 1px 0 oklch(100% 0 0 / .13), inset 0 0 0 1px oklch(100% 0 0 / .04);
+  --shadow-card: 0 28px 64px -28px oklch(9% .018 268 / .54);
+  --font-display: "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
+  --radius-card: 28px;
+  --radius-inner: 16px;
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --content-width: 1280px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scroll-behavior: smooth; scrollbar-color: var(--dusk-color-edge) var(--dusk-color-paper); }
+::selection { color: var(--dusk-color-accent-ink); background: var(--dusk-color-accent); }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--dusk-color-paper);
+  color: var(--dusk-color-ink);
+  font: 400 1rem/1.55 var(--font-body);
+}
+h1, h2, h3, p, figure { margin: 0; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; color: inherit; line-height: 1.06; letter-spacing: -.035em; min-width: 0; overflow-wrap: break-word; }
+h1, h2 { text-wrap: balance; }
+img, svg { display: block; max-width: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: .22em; }
+a:hover { text-decoration-thickness: 2px; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--local-focus, var(--dusk-color-focus)); outline-offset: 4px; }
+.dusk-shell { width: min(calc(100% - 88px), var(--content-width)); margin-inline: auto; }
+.dusk-brand { display: inline-flex; align-items: center; gap: 8px; width: max-content; color: inherit; font: 650 1.1rem var(--font-display); text-decoration: none; }
+.dusk-brand img { width: 32px; height: 32px; }
+.dusk-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--dusk-color-edge);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: 600 .91rem/1.25 var(--font-body);
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .18s, border-color .18s, color .18s, transform .2s var(--ease-out);
+}
+.dusk-button:hover { background: var(--dusk-color-paper-3); border-color: var(--dusk-color-muted); }
+.dusk-button:active { transform: translateY(1px); }
+.dusk-button--primary {
+  background: var(--dusk-color-accent);
+  color: var(--dusk-color-accent-ink);
+  border-color: var(--dusk-color-accent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--dusk-color-light) 35%, transparent);
+}
+.dusk-button--primary:hover { background: var(--dusk-color-accent-hi); border-color: var(--dusk-color-accent-hi); }
+.dusk-button:disabled, .dusk-button[aria-disabled=true] {
+  background: var(--dusk-color-paper-3);
+  color: var(--dusk-color-muted);
+  border-color: var(--dusk-color-rule);
+  cursor: not-allowed;
+}
+.dusk-mark { display: inline-flex; align-items: center; gap: 8px; width: max-content; color: inherit; font-size: .82rem; text-decoration: none; }
+.dusk-mark img { width: 28px; height: 28px; border-radius: 8px; }
+.dusk-sr, .sr-only { clip-path: inset(50%); position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+.dusk-skip { position: fixed; top: 12px; left: 12px; z-index: 20; transform: translateY(-180%); }
+.dusk-skip:focus { transform: none; }
+@media (max-width: 720px) { .dusk-shell { width: calc(100% - 32px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}

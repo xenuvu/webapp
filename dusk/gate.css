@@ -1,0 +1,192 @@
+/* Hallmark: Dusk · Klangatlas entrance · real estuary and Hairline vault */
+:root {
+  --gate-edge: oklch(53% .025 269);
+  --gate-veil: oklch(13% .025 268 / .82);
+  --gate-focus-on-photo: oklch(88% .083 274);
+  --gate-vault-edge: oklch(71% .055 274);
+  --gate-figure-mid: oklch(62% .048 274);
+  --gate-figure-low: oklch(43% .035 274);
+  --gate-vault-lit: oklch(86% .09 67);
+}
+
+html { scrollbar-color: var(--dusk-color-edge) var(--dusk-color-paper); }
+
+.gate-page {
+  display: grid;
+  min-height: 100svh;
+  grid-template-rows: auto 1fr auto;
+  margin: 0;
+  background: var(--dusk-color-paper);
+}
+
+.gate-width { width: min(100% - 64px, 1312px); margin-inline: auto; }
+.gate-header { min-height: 80px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.gate-brand { display: inline-flex; gap: 8px; align-items: center; color: var(--dusk-color-ink); text-decoration: none; font-weight: 600; }
+.gate-brand img { border-radius: 12px; }
+.gate-return { color: var(--dusk-color-ink-2); text-underline-offset: .26em; }
+
+.gate-layout { display: grid; align-self: center; gap: clamp(24px, 5vw, 72px); min-width: 0; align-items: stretch; margin-block: 16px clamp(32px, 5vw, 64px); }
+.gate-layout--class { grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr); grid-template-areas: "scene entry"; }
+.gate-layout--admin { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "entry scene"; }
+.gate-entry {
+  grid-area: entry;
+  min-width: 0;
+  align-self: center;
+  padding: clamp(24px, 3.2vw, 48px);
+  border-radius: var(--radius-card);
+  background: var(--glass);
+  box-shadow: var(--glass-hi);
+}
+
+.gate-entry h1 {
+  margin: 24px 0 12px;
+  max-width: 100%;
+  color: var(--dusk-color-ink);
+  font: 500 clamp(2.2rem, 3.65vw, 4rem)/1.02 var(--font-display);
+  letter-spacing: -.042em;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+.gate-steps { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 8px; padding: 0; margin: 0; list-style: none; font-size: .79rem; }
+.gate-steps li { min-width: 0; display: inline-flex; align-items: center; gap: 8px; color: var(--dusk-color-muted); }
+.gate-steps li::before { content: ""; flex: 0 0 7px; inline-size: 7px; block-size: 7px; border: 1px solid var(--gate-edge); border-radius: 50%; }
+.gate-steps li[aria-current="step"] { color: var(--dusk-color-ink); }
+.gate-steps li[aria-current="step"]::before { background: var(--dusk-color-accent-2); border-color: var(--dusk-color-accent-2); }
+.gate-steps li[data-done]::before { background: var(--dusk-color-accent); border-color: var(--dusk-color-accent); }
+.gate-step:not([hidden]) { animation: gate-enter 280ms var(--ease-out) both; }
+@keyframes gate-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.gate-step[hidden] { display: none; }
+.gate-step > p { max-width: 36ch; margin: 0; color: var(--dusk-color-ink-2); line-height: 1.5; }
+
+.gate-form { display: grid; min-width: 0; gap: 8px; margin-top: 24px; }
+.gate-form label { font-size: .86rem; font-weight: 600; color: var(--dusk-color-ink); }
+.gate-form input:not([type="hidden"]) { display: block; width: 100%; min-width: 0; min-height: 48px; color: var(--dusk-color-ink); font: inherit; background: var(--dusk-color-paper); border: 1px solid var(--gate-edge); border-radius: var(--radius-pill); padding-inline: 16px; transition: background-color 140ms, border-color 140ms; }
+.gate-form input:not([type="hidden"]):hover { background-color: var(--dusk-color-paper-2); }
+.gate-form input[aria-invalid="true"], .gate-code[data-invalid] .gate-cell { border-color: var(--dusk-color-error); }
+.gate-form[aria-busy="true"] { cursor: progress; }
+.gate-link:active { color: var(--dusk-color-accent); }
+.gate-action { margin-top: 8px; justify-self: stretch; min-height: 48px; }
+.gate-action:disabled { background: var(--dusk-color-paper-3); color: var(--dusk-color-muted); cursor: wait; }
+.gate-link { display: inline-grid; min-height: 44px; margin-block: 8px -8px; place-content: center; padding: 0; border: 0; background: transparent; color: var(--dusk-color-ink-2); font: inherit; font-size: .87rem; white-space: nowrap; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+.gate-link:hover, .gate-return:hover { color: var(--dusk-color-accent-hi); }
+.gate-link:disabled { color: var(--dusk-color-muted); cursor: wait; }
+.gate-status { min-width: 0; margin: 16px 0 0; padding-block-start: 12px; border-top: 1px solid var(--dusk-color-rule); color: var(--dusk-color-accent-2); font-size: .88rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gate-status:empty { margin: 0; padding: 0; border: 0; }
+.gate-status[data-error] { color: var(--dusk-color-error); }
+
+.gate-code { position: relative; min-width: 0; }
+.gate-cells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(4px, .75vw, 8px); pointer-events: none; }
+.gate-cell {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 48px;
+  position: relative;
+  color: var(--dusk-color-muted);
+  font: 600 clamp(.9rem, 2vw, 1.26rem)/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  background: var(--dusk-color-paper);
+  border: 1px solid var(--gate-edge);
+  border-radius: 14px;
+  transition: border-color 160ms, color 160ms, background-color 160ms;
+}
+.gate-cell[data-filled="true"] { color: var(--dusk-color-ink); }
+.gate-cell[data-filled="true"] span { animation: gate-digit 200ms var(--ease-out) both; }
+@keyframes gate-digit { from { opacity: .42; transform: translateY(3px) scale(.93); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.gate-cell[data-active="true"] { border-color: var(--dusk-color-focus); background: var(--dusk-color-paper-3); box-shadow: inset 0 0 0 1px var(--dusk-color-focus); }
+.gate-cell[data-selected="true"] { background: var(--dusk-color-accent-deep); }
+.gate-form .gate-code[data-enhanced] > input {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  height: 100%;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+}
+.gate-form .gate-code[data-enhanced] > input::selection { color: transparent; background: transparent; }
+.gate-form .gate-code[data-enhanced] > input:focus-visible { outline: 2px solid var(--dusk-color-focus); outline-offset: 3px; }
+
+.gate-postcard, .gate-vault { grid-area: scene; margin: 0; min-width: 0; border-radius: max(var(--radius-card), 32px); position: relative; display: grid; }
+.gate-postcard {
+  isolation: isolate;
+  min-height: clamp(480px, 42vw, 680px);
+  overflow: clip;
+  grid-template-rows: auto 1fr auto;
+  color: var(--dusk-color-day-ink);
+  background: var(--dusk-color-fog);
+}
+.gate-postcard-photo { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 45% center; }
+.gate-postcard::after { position: absolute; z-index: -1; inset: 0; content: ""; pointer-events: none; background: linear-gradient(180deg, transparent 53%, var(--gate-veil)); }
+.gate-postcard-title { width: min(11ch, 100% - 48px); align-self: start; margin: clamp(24px, 4.2vw, 60px); font: 500 clamp(2.65rem, 5vw, 5.2rem)/1.01 var(--font-display); letter-spacing: -.04em; }
+.gate-receiver {
+  align-self: end;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 30%, 208px);
+  aspect-ratio: 1.35;
+  margin: 0 24px 16px 0;
+  border-radius: var(--radius-card);
+  color: var(--dusk-color-ink);
+  background: var(--glass);
+  box-shadow: var(--glass-hi);
+}
+.gate-attribution { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; max-width: 100%; padding: 0 24px 20px; color: var(--dusk-color-ink); font-size: .72rem; }
+.gate-attribution a { color: inherit; text-underline-offset: .22em; }
+.gate-attribution a:focus-visible { outline-color: var(--gate-focus-on-photo); }
+
+.gate-vault {
+  min-height: clamp(400px, 39vw, 580px);
+  align-content: center;
+  justify-items: center;
+  padding: 24px;
+  border: 1px solid var(--dusk-color-rule);
+  background: var(--dusk-color-paper-2);
+}
+.gate-figure { width: 100%; min-width: 0; }
+.gate-figure svg { display: block; max-width: 100%; }
+.gate-vault .gate-figure { width: min(80%, 420px); }
+.gate-vault figcaption { color: var(--dusk-color-muted); font-size: .88rem; text-align: center; }
+.gate-vault .gate-figure, .gate-receiver .gate-figure {
+  --hairline-hi: var(--gate-vault-lit);
+  --hairline-edge: var(--gate-vault-edge);
+  --hairline-mid: var(--gate-figure-mid);
+  --hairline-lo: var(--gate-figure-low);
+  --hairline-plate: var(--dusk-color-paper);
+  --hairline-stroke: 1.05;
+}
+
+.gate-footer { display: flex; min-height: 72px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 24px; padding-block: 12px; border-top: 1px solid var(--dusk-color-rule); color: var(--dusk-color-muted); font-size: .78rem; }
+.gate-footer nav { display: flex; gap: 8px 16px; flex-wrap: wrap; }
+.gate-footer a { color: inherit; text-decoration: none; }
+.gate-footer a:hover { color: var(--dusk-color-ink); text-decoration: underline; text-underline-offset: .22em; }
+.gate-maker { display: inline-flex; align-items: center; gap: 8px; border-radius: var(--radius-pill); white-space: nowrap; }
+.gate-maker img { display: block; border-radius: 8px; }
+
+@media (max-width: 850px) {
+  .gate-width { width: min(100% - 40px, 640px); }
+  .gate-header { min-height: 64px; }
+  .gate-layout--class, .gate-layout--admin { grid-template-columns: minmax(0, 1fr); grid-template-areas: "entry" "scene"; }
+  .gate-entry { padding: clamp(16px, 5vw, 40px); }
+  .gate-postcard { min-height: clamp(280px, 64vw, 440px); }
+  .gate-vault { min-height: 240px; padding: 12px; }
+  .gate-vault .gate-figure { width: min(68%, 280px); }
+}
+
+@media (max-width: 380px) {
+  .gate-width { width: calc(100% - 24px); }
+  .gate-entry h1 { font-size: 2rem; }
+  .gate-steps { column-gap: 12px; font-size: .73rem; }
+  .gate-cell { min-height: 42px; border-radius: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-step:not([hidden]), .gate-cell[data-filled="true"] span { animation: none; }
+  .gate-form input:not([type="hidden"]), .gate-cell { transition-duration: 0ms; }
+}

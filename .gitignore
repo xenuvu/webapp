@@ -1,9 +1,9 @@
 # Generated Worker and local dependencies
 dist/server/
-dist/manrope.woff2
 dist/admin-ui/
-dist/atlas-auth.js
-dist/route-ui.js
+dist/dusk-*.css
+dist/dusk-*.js
+dist/wix-*.woff2
 node_modules/
 .wrangler/
 

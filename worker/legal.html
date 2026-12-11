@@ -1,36 +1,69 @@
 <!doctype html>
-<html lang="de" data-theme="light">
+<html lang="de" data-theme="dark">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#e7ebee"><title>Rechtliche Informationen · Klangatlas</title>
-  <link rel="stylesheet" href="/foundation.css"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <style>
-    .legal-page { display: grid; grid-template-rows: auto 1fr auto; }
-    .legal-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .56fr); gap: clamp(24px, 7vw, 110px); padding-block: clamp(30px, 6vw, 90px); }
-    main { min-width: 0; max-width: 760px; container-type: inline-size; }
-    main h1 { font-size: clamp(1.48rem, 7.3cqi, 4.4rem); overflow-wrap: anywhere; hyphens: auto; line-height: .96; letter-spacing: -.055em; margin-bottom: 30px; font-weight: 640; }
-    main h2 { font-size: 1.35rem; letter-spacing: -.04em; margin-top: 24px; padding-top: 19px; border-top: 1px solid var(--line); }
-    main p, main ul { line-height: 1.72; margin-block: 12px; color: var(--muted); overflow-wrap: anywhere; }
-    main .contact { white-space: pre-line; }
-    main .notice { border-left: 2px solid var(--highlight); padding-left: 12px; }
-    .legal-art { position: sticky; top: 24px; align-self: start; display: grid; place-items: center; width: min(100%, 390px); aspect-ratio: 1; background: radial-gradient(circle, var(--ink-raster) 1px, transparent 1.5px) 0 0 / 11px 11px, var(--ink); }
-    .legal-art img { width: min(64%, 280px); height: auto; }
-    .topbar a[aria-current=page] { text-decoration: underline; }
-    @media (max-width: 760px) {
-      .legal-shell { grid-template-columns: minmax(0, 1fr); }
-      .legal-art { position: static; aspect-ratio: 2.2; }
-      .legal-art img { width: min(35%, 150px); }
-      .topbar .shell { flex-wrap: wrap; padding-block: 10px; gap: 8px; }
-      .topbar nav { font-size: .79rem; }
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14151b">
+  <title>Rechtliche Informationen · Klangatlas</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/dusk-system.css">
+  <link rel="stylesheet" href="/dusk-documents.css">
 </head>
-<body class="legal-page">
-  <header class="topbar"><div class="shell"><a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Klangatlas</a><nav aria-label="Rechtliches"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum</a><a href="/hinweise">Nutzungshinweise</a></nav></div></header>
-  <div class="shell legal-shell">
-    <main>LEGAL_CONTENT</main>
-    <div class="legal-art" aria-hidden="true"><img src="/developer-mark.svg" width="430" height="430" alt=""></div>
+<body class="dusk-document">
+  <a class="document-skip" href="#rechtstext">Zum Inhalt</a>
+  <header class="document-header">
+    <div class="document-width document-header-row">
+      <a class="document-brand" href="/"><img src="/favicon.svg" width="36" height="36" alt="">Klangatlas</a>
+      <a class="dusk-button document-return" href="/">Zum Atlas</a>
+    </div>
+  </header>
+  <div class="document-width document-layout">
+    <aside class="document-sidebar">
+      <div class="legal-art" aria-hidden="true"><img src="/developer-mark.svg" width="250" height="250" alt=""></div>
+      <nav class="document-navigation" aria-label="Rechtliche Informationen">
+        <p>Rechtliches</p>
+        <a href="/datenschutz">Datenschutz</a>
+        <a href="/impressum">Impressum &amp; Kontakt</a>
+        <a href="/hinweise">Nutzung &amp; Urheberrecht</a>
+      </nav>
+      <nav class="document-outline" aria-label="Auf dieser Seite" hidden>
+        <p>Auf dieser Seite</p>
+        <ol></ol>
+      </nav>
+    </aside>
+    <main id="rechtstext" class="document-sheet" tabindex="-1">
+      LEGAL_CONTENT
+    </main>
   </div>
-  <footer class="site-footer"><div class="shell"><a href="/">Zum Atlas</a><a class="developer-credit" href="https://github.com/xenuvu" aria-label="Xenuvu auf GitHub"><img src="/developer-mark.svg" width="31" height="31" alt=""><span>xenuvu</span><span class="developer-arrow" aria-hidden="true">↗</span></a></div></footer>
+  <footer class="document-footer">
+    <div class="document-width document-footer-row">
+      <a class="document-brand" href="/"><img src="/favicon.svg" width="30" height="30" alt="">Klangatlas</a>
+      <a class="dusk-mark document-credit" href="https://github.com/xenuvu" aria-label="Xenuvu auf GitHub"><img src="/developer-mark.svg" width="30" height="30" alt=""><span>xenuvu</span></a>
+    </div>
+  </footer>
+  <script>
+    const documentLinks = document.querySelectorAll('.document-navigation a');
+    const currentDocument = Array.from(documentLinks).find(link => link.pathname === location.pathname);
+    currentDocument?.setAttribute('aria-current', 'page');
+
+    const headings = document.querySelectorAll('#rechtstext h2');
+    const outline = document.querySelector('.document-outline');
+    if (headings.length > 3) {
+      const entries = Array.from(headings, (heading, index) => {
+        heading.id = 'abschnitt-' + (index + 1);
+        const link = document.createElement('a');
+        link.href = '#' + heading.id;
+        link.textContent = heading.textContent;
+        const item = document.createElement('li');
+        item.append(link);
+        return item;
+      });
+      outline.querySelector('ol').append(...entries);
+      outline.hidden = false;
+      if (location.hash.startsWith('#abschnitt-')) {
+        document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      }
+    }
+  </script>
 </body>
 </html>
