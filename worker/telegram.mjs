@@ -92,15 +92,17 @@ async function markInactiveTelegramCodes(env,now) {
   }
 }
 
-async function githubEvents(branch, page, ref = branch) {
+async function githubEvents(readToken, branch, page, ref = branch) {
   const path = branch
     ? 'commits?sha='+encodeURIComponent(ref)+'&per_page=50&page='+page
     : 'issues/comments?sort=created&direction=desc&per_page=50&page='+page;
+  const headers = {Accept:'application/vnd.github+json','User-Agent':'Klangatlas-Worker','X-GitHub-Api-Version':'2022-11-28'};
+  if (readToken) headers.Authorization = 'Bearer '+readToken;
   const response = await fetch('https://api.github.com/repos/'+githubRepository+'/'+path,{
-    headers:{Accept:'application/vnd.github+json','User-Agent':'Klangatlas-Worker','X-GitHub-Api-Version':'2022-11-28'},
-    redirect:'manual',signal:AbortSignal.timeout(6000)
+    headers,
+    redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(6000)
   });
-  if (!response.ok) throw new Error('GitHub activity feed unavailable.');
+  if (!response.ok) throw new Error('GitHub HTTP '+response.status);
   return await response.json();
 }
 
@@ -139,18 +141,20 @@ async function postGitHubActivity(token,chatId,notification) {
   form.set('reply_markup',JSON.stringify(markup));
   form.set('photo',new Blob([image],{type:'image/png'}),'github-mark.png');
   const result = await telegramCall(token,'sendPhoto',form);
-  if (result.ok) return true;
-  if (result.status!==400) return false;
-  return (await telegramCall(token,'sendMessage',{
+  if (result.ok) return;
+  if (result.status!==400) throw new Error('Telegram photo HTTP '+result.status);
+  const fallback = await telegramCall(token,'sendMessage',{
     chat_id:chatId,text:caption,parse_mode:'HTML',reply_markup:markup
-  })).ok;
+  });
+  if (!fallback.ok) throw new Error('Telegram message HTTP '+fallback.status);
 }
 
 async function publishGitHubStream(env,now,token,chatId,branch) {
   const stream=branch || 'issue-comments';
   const eventId = event=>branch ? event.sha : String(event.id);
-  const firstPage=await githubEvents(branch,1);
-  if (!Array.isArray(firstPage)) return;
+  const readToken = env.GITHUB_READ_TOKEN?.trim();
+  const firstPage=await githubEvents(readToken,branch,1);
+  if (!Array.isArray(firstPage)) throw new Error('Unexpected GitHub response');
   const head=firstPage.length ? eventId(firstPage[0]) : '';
   if (head && !(branch ? /^[a-f0-9]{40}$/ : /^[1-9]\d*$/).test(head)) return;
   await env.DB.prepare('INSERT OR IGNORE INTO telegram_github_streams (stream,cursor) VALUES (?,?)').bind(stream,head).run();
@@ -163,24 +167,21 @@ async function publishGitHubStream(env,now,token,chatId,branch) {
     const events=firstPage.slice();
     let reachedEnd=firstPage.length<50;
     for (let page=2;page<=4 && !reachedEnd && !events.some(isPrevious);page++) {
-      const next=await githubEvents(branch,page,head);
+      const next=await githubEvents(readToken,branch,page,head);
       if (!Array.isArray(next)) break;
       reachedEnd=next.length<50;
       events.push(...next);
     }
     const previous=events.findIndex(isPrevious);
-    if (previous<0 && (branch || !reachedEnd)) {
-      console.warn('Telegram GitHub feed could not find the previous activity.');
-      return;
-    }
+    if (previous<0 && (branch || !reachedEnd)) throw new Error('GitHub cursor outside feed');
     for (const event of events.slice(0,previous<0 ? events.length : previous).reverse().slice(0,10)) {
       const notification=githubNotification(event,branch);
       if (!notification) break;
       const delivered=await env.DB.prepare('SELECT 1 FROM telegram_github_sent WHERE event_key=?').bind(notification.key).first();
-      if (!delivered && !await postGitHubActivity(token,chatId,notification)) break;
+      if (!delivered) await postGitHubActivity(token,chatId,notification);
       await env.DB.batch([
         env.DB.prepare('INSERT OR IGNORE INTO telegram_github_sent (event_key,sent_at) VALUES (?,?)').bind(notification.key,now),
-        env.DB.prepare('UPDATE telegram_github_streams SET cursor=? WHERE stream=?').bind(eventId(event),stream)
+        env.DB.prepare('UPDATE telegram_github_streams SET cursor=?,last_error=NULL WHERE stream=?').bind(eventId(event),stream)
       ]);
     }
   } finally {
@@ -194,7 +195,13 @@ async function publishGitHubActivity(env,now) {
   if (!/^\d+:[A-Za-z0-9_-]+$/.test(token||'') || !/^-\d+$/.test(chatId||'')) return;
   for (const branch of [...githubBranches,null]) {
     try { await publishGitHubStream(env,now,token,chatId,branch); }
-    catch { console.warn('Telegram GitHub activity check failed.'); }
+    catch (error) {
+      const message = /^(?:(?:GitHub|Telegram (?:photo|message)) HTTP \d{1,3}|Unexpected GitHub response|GitHub cursor outside feed)$/.test(error?.message)
+        ? error.message
+        : 'Scheduled activity check failed';
+      await env.DB.prepare('UPDATE telegram_github_streams SET last_error=? WHERE stream=?')
+        .bind(message,branch || 'issue-comments').run();
+    }
   }
   await env.DB.prepare('DELETE FROM telegram_github_sent WHERE sent_at<?').bind(now-30*86400).run();
 }

@@ -133,3 +133,5 @@ npm run test:ui
 The browser suite uses synthetic data. The end-to-end Worker tests use in-memory SQLite and intercept requests to Resend, so they can check authentication and mail payloads without sending email. User preferences are stored locally. The current classroom code is fetched only by the owner through an authenticated, same-origin POST and is cleared from the interface when the tab is hidden or after 15 seconds. Migration `0007_sealed_class_code.sql` supplies the compatible optional ciphertext field.
 
 With Telegram configured, the Worker edits class-code messages after expiry or manual disabling and checks new commits on `main` and `telegram-class-code` plus public issue comments every five minutes. Commit notifications use the GitHub mark from [Octicons](https://github.com/primer/octicons), under its [MIT license](docs/licenses/github-octicons-MIT.txt).
+
+Set `GITHUB_READ_TOKEN` as a Cloudflare Worker secret for authenticated GitHub polling. Use a fine-grained GitHub token restricted to this repository with read access to Contents and Issues. Requests without the secret are subject to GitHub's unauthenticated rate limit.

@@ -33,6 +33,7 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
     ATLAS_ADMIN_EMAIL:"owner@example.invalid",
     ATLAS_MAIL_FROM:"sender@example.invalid",
     ATLAS_CLASS_EMAIL:"classes@example.invalid",
+    GITHUB_READ_TOKEN:"fixture-read-token",
     ...(telegram ? {TELEGRAM_BOT_TOKEN:"123:fixture-token",TELEGRAM_CHAT_ID:"-1001234567890"} : {})
   };
   const sent = [];
@@ -56,8 +57,11 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
       telegramPhotos.push(init.body);
       return Response.json({ok:true,result:{message_id:100}});
     }
-    if (url.startsWith("https://api.github.com/repos/xenuvu/webapp/commits?")) return Response.json(githubCommits);
-    if (url.startsWith("https://api.github.com/repos/xenuvu/webapp/issues/comments?")) return Response.json(githubComments);
+    if (url.startsWith("https://api.github.com/repos/xenuvu/webapp/")) {
+      expect(init.headers.Authorization).toBe("Bearer fixture-read-token");
+      expect(init.redirect).toBe("manual");
+      return Response.json(url.includes("/issues/comments?") ? githubComments : githubCommits);
+    }
     if (url !== "https://api.resend.com/emails") return originalFetch(url,init);
     sent.push(JSON.parse(init.body));
     return Response.json({id:"synthetic-email"});
