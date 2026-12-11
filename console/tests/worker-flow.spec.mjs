@@ -180,6 +180,13 @@ test("production Worker layout, admin email OTP and session invalidation", async
     await adminInput.pressSequentially(adminCode.slice(3));
     await page.getByRole("button",{name:"Anmelden",exact:true}).click();
     await expect(page.getByRole("heading",{name:"Willkommen, admin",exact:true})).toBeVisible();
+    const headers = {Origin:fixture.url};
+    expect((await page.request.post(fixture.url+"/admin/request",{headers})).ok()).toBe(true);
+    expect((await page.request.post(fixture.url+"/admin/send-class-telegram",{headers})).ok()).toBe(true);
+    expect(fixture.telegramMessages).toHaveLength(2);
+    expect(fixture.telegramMessages[1]).toEqual(fixture.telegramMessages[0]);
+    expect(fixture.sent).toHaveLength(2);
+
     await page.getByRole("button",{name:"Navigation öffnen"}).click();
     await page.getByRole("button",{name:"Admin-Konten",exact:true}).click();
     await page.getByRole("button",{name:"Konto hinzufügen"}).click();

@@ -255,10 +255,12 @@ async function admin(request,url,env,now) {
   }
   if(request.method!=='POST') return answer('Anfrage abgelehnt.',403);
   switch(url.pathname) {
-    case '/admin/reveal-code': {
+    case '/admin/reveal-code':
+    case '/admin/send-class-telegram': {
+      const resend = url.pathname.endsWith('/send-class-telegram');
       if(!user.owner) return answer('Nur der Hauptadmin kann den Klassencode anzeigen.',403);
       if((env.ATLAS_OTP_SECRET?.trim().length||0)<32) return answer('Sicherheitskonfiguration fehlt.',503);
-      if(!await rateLimit(env,request,'class-reveal',12,now))return answer('Zu viele Anzeigen. Bitte versuche es später erneut.',429);
+      if(!await rateLimit(env,request,resend?'class-telegram-resend':'class-reveal',resend?3:12,now))return answer('Zu viele Anzeigen. Bitte versuche es später erneut.',429);
       const row=await env.DB.prepare("SELECT sealed_code,session_token,expires,code_hash FROM class_access WHERE id=1 AND expires>? AND sent=1 AND attempts<100 AND code_hash LIKE 'v2:%'").bind(now).first();
       if(!row)return answer('Es ist kein gültiger Klassencode aktiv.',409);
       if(!row.sealed_code)return answer('Dieser ältere Code kann nicht angezeigt werden. Verwende die E-Mail oder fordere nach Ablauf einen neuen Code an.',409);
@@ -267,6 +269,10 @@ async function admin(request,url,env,now) {
         if(!/^\d{6}$/.test(code)||await classDigest(env,code)!==row.code_hash)return answer('Der Code konnte nicht sicher gelesen werden.',409);
         const stillCurrent=await env.DB.prepare('SELECT 1 FROM class_access WHERE id=1 AND session_token=? AND expires>? AND sent=1 AND attempts<100').bind(row.session_token,Math.floor(Date.now()/1000)).first();
         if(!stillCurrent)return answer('Der Klassencode ist nicht mehr gültig.',409);
+        if (resend) {
+          const error=await sendClassTelegram(env,code,row.expires);
+          return error ? answer(error,502) : answer('Der gültige Klassencode wurde an Telegram gesendet.');
+        }
         return Response.json({code,expires:row.expires},{headers});
       }catch{return answer('Der Code konnte nicht sicher gelesen werden.',409);}
     }
@@ -342,11 +348,9 @@ async function openClassCode(env,row){
 async function sendClassTelegram(env, code, expires) {
   const token = env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId = env.TELEGRAM_CHAT_ID?.trim();
-  if (!token || !chatId) return;
-  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token) || !/^-\d+$/.test(chatId)) {
-    console.warn('Telegram class code configuration is invalid.');
-    return;
-  }
+  if (!token || !chatId) return 'Telegram-Token oder Gruppen-ID fehlt.';
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) return 'Das Telegram-Bot-Token hat ein ungültiges Format.';
+  if (!/^-\d+$/.test(chatId)) return 'Die Telegram-Gruppen-ID muss eine negative Zahl sein.';
   const validUntil = new Intl.DateTimeFormat('de-DE', {
     timeZone:'Europe/Berlin', hour:'2-digit', minute:'2-digit'
   }).format(new Date(expires*1000));
@@ -356,13 +360,22 @@ async function sendClassTelegram(env, code, expires) {
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({chat_id:chatId, text:'Klangatlas-Klassencode: '+code+'\nGültig bis '+validUntil+' Uhr (deutsche Zeit).'}),
       redirect:'error',
-      signal:AbortSignal.timeout(3000)
+      signal:AbortSignal.timeout(6000)
     });
-    if (response.ok && (await response.json()).ok===true) return;
+    const result = await response.json().catch(()=>null);
+    if (response.ok && result?.ok===true) return '';
+    if (result?.parameters?.migrate_to_chat_id) return 'Die Gruppe wurde umgewandelt. Hinterlege ihre aktuelle Gruppen-ID.';
+    switch (result?.error_code || response.status) {
+      case 400: return 'Telegram lehnt die Gruppe ab. Prüfe die Gruppen-ID und ob der Bot Mitglied ist.';
+      case 401:
+      case 404: return 'Telegram akzeptiert das Bot-Token nicht. Prüfe es bei BotFather.';
+      case 403: return 'Der Bot darf in der Telegram-Gruppe keine Nachrichten senden.';
+      case 429: return 'Telegram hat den Versand begrenzt. Versuche es später erneut.';
+      default: return 'Telegram konnte den Versand gerade nicht bestätigen.';
+    }
   } catch {
-    // Telegram is optional. Its errors must not affect email or expose the bot token.
+    return 'Telegram ist vom Worker aus gerade nicht erreichbar.';
   }
-  console.warn('Telegram class code delivery could not be confirmed.');
 }
 async function requestCode(name, env, now) {
   if (!validName(name)) return answer('Bitte gib einen gültigen Namen ein.', 400);
@@ -396,7 +409,10 @@ async function requestCode(name, env, now) {
     return answer('Der Maildienst hat den Versand nicht bestätigt. Bitte versuche es erneut oder kontaktiere die Verwaltung.',503);
   }
   const sent = await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=? RETURNING id').bind(token).first();
-  if (sent) await sendClassTelegram(env,code,expires);
+  if (sent && (env.TELEGRAM_BOT_TOKEN || env.TELEGRAM_CHAT_ID)) {
+    const error = await sendClassTelegram(env,code,expires);
+    if (error) console.warn(error);
+  }
   return answer('Der Klassencode wurde an die Verwaltung gesendet.');
 }
 function normalizeAccessCode(value) {

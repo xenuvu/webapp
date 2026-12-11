@@ -271,7 +271,12 @@ export function AccessControls({data,ask,busy}: {data:Dashboard; ask:(action:Act
             <Button className="button danger" variant="destructive" isDisabled={busy || !data.code}
               onClick={()=>ask({title:"Klassencode deaktivieren?",description:"Die laufenden Klassenanmeldungen enden ebenfalls.",path:"revoke",danger:true})} label="Code deaktivieren"/>
           </div>
-          {data.me.owner && <CodeReveal code={data.code} busy={busy}/>}
+          {data.me.owner && <>
+            <CodeReveal code={data.code} busy={busy}/>
+            <Button className="button" variant="secondary" isDisabled={busy || !data.code?.revealable}
+              onClick={()=>ask({title:"Gültigen Code an Telegram senden?", description:"Der Bot sendet den bestehenden Klassencode und seine Ablaufzeit in die konfigurierte Gruppe.", path:"send-class-telegram"})}
+              label="Code an Telegram senden"/>
+          </>}
         </div>
       </div>
     </section>
