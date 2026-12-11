@@ -197,7 +197,9 @@ function Console() {
           <section className="work-hero" data-background={prefs.background} data-pattern={prefs.pattern}
             data-pointer={prefs.pointer && animate} onPointerMove={trackPointer} onPointerLeave={clearPointer}>
             <div>
-              <h1 ref={heading} tabIndex={-1}>{active.title}</h1>
+              <h1 ref={heading} tabIndex={-1} data-greeting={active.id === "home" && !!data?.me.alias || undefined}>
+                {active.id === "home" && data?.me.alias ? `Willkommen, ${data.me.alias}` : active.title}
+              </h1>
               {updated > 0 && <p className="last-synced">Aktualisiert um <time dateTime={new Date(updated).toISOString()}>{clock.format(updated)}</time></p>}
             </div>
             <div className="hero-controls">

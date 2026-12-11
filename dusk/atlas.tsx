@@ -282,7 +282,7 @@ function Atlas() {
           </div>
           <article className="map-selected">
             <MapPin aria-hidden="true" size={22}/>
-            <div aria-live="polite"><p>{place.area}</p><h3>{place.town}</h3><p>{place.short}</p></div>
+            <div aria-live="polite"><div key={active} className="map-place"><p>{place.area}</p><h3>{place.town}</h3><p>{place.short}</p></div></div>
             <a href="#reise" className="dusk-button" onClick={() => visit(active)}>Zur Station <ArrowRight aria-hidden="true" size={16}/></a>
           </article>
         </div>

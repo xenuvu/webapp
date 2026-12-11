@@ -1,12 +1,6 @@
-/* Hallmark: Dusk · Klangatlas entrance · real estuary and Hairline vault */
+/* Hallmark: Dusk · Klangatlas entrance · dark form, typography and progress */
 :root {
   --gate-edge: oklch(53% .025 269);
-  --gate-veil: oklch(13% .025 268 / .82);
-  --gate-focus-on-photo: oklch(88% .083 274);
-  --gate-vault-edge: oklch(71% .055 274);
-  --gate-figure-mid: oklch(62% .048 274);
-  --gate-figure-low: oklch(43% .035 274);
-  --gate-vault-lit: oklch(86% .09 67);
 }
 
 html { scrollbar-color: var(--dusk-color-edge) var(--dusk-color-paper); }
@@ -25,17 +19,22 @@ html { scrollbar-color: var(--dusk-color-edge) var(--dusk-color-paper); }
 .gate-brand img { border-radius: 12px; }
 .gate-return { color: var(--dusk-color-ink-2); text-underline-offset: .26em; }
 
-.gate-layout { display: grid; align-self: center; gap: clamp(24px, 5vw, 72px); min-width: 0; align-items: stretch; margin-block: 16px clamp(32px, 5vw, 64px); }
-.gate-layout--class { grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr); grid-template-areas: "scene entry"; }
-.gate-layout--admin { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "entry scene"; }
+.gate-layout {
+  width: min(100% - 32px, 480px);
+  display: grid;
+  align-self: center;
+  min-width: 0;
+  margin-block: clamp(24px, 7vh, 76px);
+}
 .gate-entry {
-  grid-area: entry;
   min-width: 0;
   align-self: center;
   padding: clamp(24px, 3.2vw, 48px);
   border-radius: var(--radius-card);
-  background: var(--glass);
-  box-shadow: var(--glass-hi);
+  border: 1px solid var(--dusk-color-rule);
+  background: var(--dusk-color-paper-2);
+  box-shadow: var(--glass-hi), var(--shadow-card);
+  animation: dusk-arrive .36s var(--ease-out) both;
 }
 
 .gate-entry h1 {
@@ -112,56 +111,6 @@ html { scrollbar-color: var(--dusk-color-edge) var(--dusk-color-paper); }
 .gate-form .gate-code[data-enhanced] > input::selection { color: transparent; background: transparent; }
 .gate-form .gate-code[data-enhanced] > input:focus-visible { outline: 2px solid var(--dusk-color-focus); outline-offset: 3px; }
 
-.gate-postcard, .gate-vault { grid-area: scene; margin: 0; min-width: 0; border-radius: max(var(--radius-card), 32px); position: relative; display: grid; }
-.gate-postcard {
-  isolation: isolate;
-  min-height: clamp(480px, 42vw, 680px);
-  overflow: clip;
-  grid-template-rows: auto 1fr auto;
-  color: var(--dusk-color-day-ink);
-  background: var(--dusk-color-fog);
-}
-.gate-postcard-photo { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 45% center; }
-.gate-postcard::after { position: absolute; z-index: -1; inset: 0; content: ""; pointer-events: none; background: linear-gradient(180deg, transparent 53%, var(--gate-veil)); }
-.gate-postcard-title { width: min(11ch, 100% - 48px); align-self: start; margin: clamp(24px, 4.2vw, 60px); font: 500 clamp(2.65rem, 5vw, 5.2rem)/1.01 var(--font-display); letter-spacing: -.04em; }
-.gate-receiver {
-  align-self: end;
-  justify-self: end;
-  display: grid;
-  place-items: center;
-  width: clamp(120px, 30%, 208px);
-  aspect-ratio: 1.35;
-  margin: 0 24px 16px 0;
-  border-radius: var(--radius-card);
-  color: var(--dusk-color-ink);
-  background: var(--glass);
-  box-shadow: var(--glass-hi);
-}
-.gate-attribution { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; max-width: 100%; padding: 0 24px 20px; color: var(--dusk-color-ink); font-size: .72rem; }
-.gate-attribution a { color: inherit; text-underline-offset: .22em; }
-.gate-attribution a:focus-visible { outline-color: var(--gate-focus-on-photo); }
-
-.gate-vault {
-  min-height: clamp(400px, 39vw, 580px);
-  align-content: center;
-  justify-items: center;
-  padding: 24px;
-  border: 1px solid var(--dusk-color-rule);
-  background: var(--dusk-color-paper-2);
-}
-.gate-figure { width: 100%; min-width: 0; }
-.gate-figure svg { display: block; max-width: 100%; }
-.gate-vault .gate-figure { width: min(80%, 420px); }
-.gate-vault figcaption { color: var(--dusk-color-muted); font-size: .88rem; text-align: center; }
-.gate-vault .gate-figure, .gate-receiver .gate-figure {
-  --hairline-hi: var(--gate-vault-lit);
-  --hairline-edge: var(--gate-vault-edge);
-  --hairline-mid: var(--gate-figure-mid);
-  --hairline-lo: var(--gate-figure-low);
-  --hairline-plate: var(--dusk-color-paper);
-  --hairline-stroke: 1.05;
-}
-
 .gate-footer { display: flex; min-height: 72px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 24px; padding-block: 12px; border-top: 1px solid var(--dusk-color-rule); color: var(--dusk-color-muted); font-size: .78rem; }
 .gate-footer nav { display: flex; gap: 8px 16px; flex-wrap: wrap; }
 .gate-footer a { color: inherit; text-decoration: none; }
@@ -170,13 +119,9 @@ html { scrollbar-color: var(--dusk-color-edge) var(--dusk-color-paper); }
 .gate-maker img { display: block; border-radius: 8px; }
 
 @media (max-width: 850px) {
-  .gate-width { width: min(100% - 40px, 640px); }
+  .gate-width:not(.gate-layout) { width: min(100% - 40px, 640px); }
   .gate-header { min-height: 64px; }
-  .gate-layout--class, .gate-layout--admin { grid-template-columns: minmax(0, 1fr); grid-template-areas: "entry" "scene"; }
   .gate-entry { padding: clamp(16px, 5vw, 40px); }
-  .gate-postcard { min-height: clamp(280px, 64vw, 440px); }
-  .gate-vault { min-height: 240px; padding: 12px; }
-  .gate-vault .gate-figure { width: min(68%, 280px); }
 }
 
 @media (max-width: 380px) {

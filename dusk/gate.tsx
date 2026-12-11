@@ -1,11 +1,3 @@
-import {dish, vault} from "@lucasmarkes/hairline";
-
-const illustrations = {dish, vault};
-for (const node of document.querySelectorAll<HTMLElement>(".gate-figure[data-hairline]")) {
-  const name = node.dataset.hairline as keyof typeof illustrations;
-  illustrations[name](node, {label: node.dataset.figureLabel, theme: "dark", intensity: .46});
-}
-
 const size = 6;
 const incomplete = "Bitte gib den sechsstelligen Code ein.";
 

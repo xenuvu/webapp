@@ -121,7 +121,7 @@
   font: 500 .81rem/1.2 var(--font-body);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color .18s, color .18s;
+  transition: var(--dusk-interaction);
 }
 .command-strip button:hover, .drawer-nav button:hover {
   background: var(--console-hover);
@@ -160,6 +160,7 @@
   font: 500 clamp(2.2rem,4vw,3.8rem)/1.08 var(--font-display);
   letter-spacing: -.035em;
 }
+.work-hero h1[data-greeting] { animation: dusk-arrive .32s var(--ease-out) both; }
 .work-hero h1:focus-visible { outline-offset: 6px; border-radius: 4px; }
 .last-synced {
   margin: 8px 0 0;
@@ -216,7 +217,7 @@
   font: 600 .84rem/1.25 var(--font-body);
   text-align: center;
   text-decoration: none;
-  transition: color .18s, background-color .18s, border-color .18s, transform .2s var(--ease-out);
+  transition: var(--dusk-interaction);
 }
 :is(.console-layout,.dialog-body) .button.primary {
   background: var(--console-signal);
@@ -238,7 +239,6 @@
 }
 :is(.console-layout,.dialog-body) .button:hover { background: color-mix(in oklch, var(--dusk-color-paper-3) 84%, var(--dusk-color-ink)); }
 :is(.console-layout,.dialog-body) .button.primary:hover { background: var(--dusk-color-accent-hi); }
-:is(.console-layout,.dialog-body) .button:active { transform: translateY(1px); }
 :is(.console-layout,.dialog-body) .button:is(:disabled,[aria-disabled=true]) {
   color: var(--dusk-color-muted);
   border-color: var(--dusk-color-rule);

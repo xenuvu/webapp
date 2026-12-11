@@ -111,7 +111,7 @@
   font-size: .9rem;
   line-height: 1.4;
   text-decoration: none;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition: var(--dusk-interaction);
 }
 
 .document-navigation a:hover,
@@ -139,7 +139,9 @@
   min-height: 32rem;
   padding: clamp(20px, 5.5vw, 80px);
   border-radius: clamp(24px, 4vw, 48px);
+  border: 1px solid var(--dusk-color-well-rule);
   background: var(--dusk-color-well);
+  animation: dusk-arrive .32s var(--ease-out) both;
   color: var(--dusk-color-well-ink);
   overflow-wrap: anywhere;
 }
@@ -182,15 +184,15 @@
 }
 
 .document-sheet p:last-child { margin-bottom: 0; }
-.document-sheet a { color: var(--dusk-color-accent-deep); text-decoration-thickness: .075em; text-underline-offset: .15em; }
-.document-sheet :focus-visible { outline-color: var(--dusk-color-accent-deep); }
+.document-sheet a { color: var(--dusk-color-accent-hi); text-decoration-thickness: .075em; text-underline-offset: .15em; }
+.document-sheet :focus-visible { outline-color: var(--dusk-color-focus); }
 .document-sheet .contact { white-space: pre-line; }
 .document-sheet .contact:empty { display: none; }
 
 .document-sheet .notice {
   padding: 12px 16px;
   border-radius: var(--radius-inner);
-  background: color-mix(in oklch, var(--dusk-color-accent-2) 28%, var(--dusk-color-well));
+  background: color-mix(in oklch, var(--dusk-color-accent-2) 12%, var(--dusk-color-well));
   color: var(--dusk-color-well-ink);
 }
 

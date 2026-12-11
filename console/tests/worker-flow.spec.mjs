@@ -70,9 +70,8 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
   try {
     await page.goto(fixture.url+"/");
     expect((await page.request.get(fixture.url+"/audio/jig.mp3")).status()).toBe(401);
-    const illustration = page.locator('.gate-figure[data-hairline="dish"]');
-    await expect(illustration.locator("svg")).toBeVisible();
-    await expect(illustration).toHaveAttribute("data-figure-label", "Interaktive Empfangsantenne");
+    await expect(page.getByRole("heading",{name:"Klassenzugang",exact:true})).toBeVisible();
+    await expect(page.locator("main :is(img, svg, figure)")).toHaveCount(0);
     await page.getByLabel("Dein Name").fill("Test Person");
     await page.getByRole("button",{name:"Code anfordern"}).click();
     await expect(page.getByLabel("Klassencode",{exact:true})).toBeVisible();
@@ -154,6 +153,7 @@ test("production Worker layout, admin email OTP and session invalidation", async
     await page.setViewportSize({width:320,height:750});
     await page.goto(fixture.url+"/admin");
     await expect(page.getByRole("heading",{name:"Admin-Anmeldung"})).toBeVisible();
+    await expect(page.locator("main :is(img, svg, figure)")).toHaveCount(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(321);
     await page.getByLabel("Admin-Kürzel").fill("admin");
     await page.getByRole("button",{name:"Weiter",exact:true}).click();
@@ -168,7 +168,7 @@ test("production Worker layout, admin email OTP and session invalidation", async
     await expect(page.locator('[data-slot="input-otp-slot"]').nth(3)).toHaveAttribute("data-active", "true");
     await adminInput.pressSequentially(adminCode.slice(3));
     await page.getByRole("button",{name:"Anmelden",exact:true}).click();
-    await expect(page.getByRole("heading",{name:"Dashboard",exact:true})).toBeVisible();
+    await expect(page.getByRole("heading",{name:"Willkommen, admin",exact:true})).toBeVisible();
     await page.getByRole("button",{name:"Navigation öffnen"}).click();
     await page.getByRole("button",{name:"Admin-Konten",exact:true}).click();
     await page.getByRole("button",{name:"Konto hinzufügen"}).click();

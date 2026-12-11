@@ -1,7 +1,7 @@
 /* Hallmark · Dusk (by request) · shore / periwinkle-apricot / glass · atlas */
 /* The short lead stays at 33ch (25). Smoked glass over the photograph is a Dusk treatment (29). */
 :root {
-  --shore-scrim: oklch(96% .014 73 / .97);
+  --shore-scrim: oklch(12% .02 268 / .92);
   --shore-nav: oklch(21% .018 268 / .91);
   --shore-bottom: oklch(15% .015 268 / .8);
   --photo-shade: oklch(12% .018 267 / .86);
@@ -23,7 +23,7 @@
   color-scheme: light;
 }
 [data-text-size=large] { font-size: 116%; }
-[data-motion=off] *, [data-motion=off] *::before, [data-motion=off] *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; transition-duration: .001ms !important; }
+[data-motion=off] *, [data-motion=off] *::before, [data-motion=off] *::after { scroll-behavior: auto !important; animation-delay: 0ms !important; animation-duration: .001ms !important; transition-duration: .001ms !important; }
 .atlas-bar { position: absolute; inset: 20px 0 auto; z-index: 4; }
 .atlas-bar-inner {
   min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -46,18 +46,19 @@
 }
 .shore-image {
   position: absolute; z-index: -3; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 42%;
-  transform: scale(var(--photo-zoom, 1)); transform-origin: 60% 48%;
+  transform: scale(var(--photo-zoom, 1)); transform-origin: 60% 48%; filter: brightness(.64) saturate(.88);
 }
 .shore::before {
   content: ""; z-index: -2; position: absolute; inset: 0;
-  background: radial-gradient(ellipse 60% 79% at 17% 39%, var(--shore-scrim), transparent 86%),
-    linear-gradient(to bottom, transparent 63%, var(--shore-bottom) 89%, var(--dusk-color-paper));
+  background: radial-gradient(ellipse 68% 96% at 13% 48%, var(--shore-scrim), transparent 86%),
+    linear-gradient(to bottom, var(--shore-bottom), transparent 49%, var(--shore-bottom) 86%, var(--dusk-color-paper));
 }
 .shore-inner { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: clamp(36px, 8vw, 112px); align-items: center; }
-.shore-copy { max-width: 660px; color: var(--dusk-color-day-ink); padding-block: 20px; --local-focus: var(--dusk-color-accent-deep); }
+.shore-copy { max-width: 660px; color: var(--dusk-color-light); padding-block: 20px; --local-focus: var(--dusk-color-focus);
+  animation: dusk-arrive .44s var(--ease-out) both; }
 .shore-copy h1 { font-size: clamp(3.35rem, 5.1vw, 5.75rem); line-height: .96; letter-spacing: -.062em; }
 .shore-copy h1 span { display: block; }
-.shore-copy p { margin-block: 24px; max-width: 33ch; color: var(--dusk-color-day-ink); font: 550 clamp(1.05rem, 1.8vw, 1.32rem)/1.45 var(--font-body); }
+.shore-copy p { margin-block: 24px; max-width: 33ch; color: var(--dusk-color-light); font: 550 clamp(1.05rem, 1.8vw, 1.32rem)/1.45 var(--font-body); }
 .shore-copy .dusk-button { min-height: 48px; }
 .shore-copy .dusk-button:focus-visible {
   outline: 2px solid var(--dusk-color-shade);
@@ -69,6 +70,7 @@
   background: var(--glass); color: var(--dusk-color-light); border: 1px solid var(--glass-rule); border-radius: var(--radius-card);
   backdrop-filter: blur(22px) saturate(1.15); box-shadow: var(--glass-hi);
   --local-focus: var(--dusk-color-accent);
+  animation: dusk-arrive .5s .08s var(--ease-out) both;
 }
 .preview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; }
 .preview-head h2 { font-size: 1.5rem; }
@@ -78,7 +80,7 @@
 .shore-preview li a {
   display: grid; grid-template-columns: 32px minmax(0, 1fr) max-content; gap: 12px; align-items: center;
   min-height: 56px; padding: 8px; text-decoration: none; border-radius: 12px;
-  transition: background-color .18s, transform .2s var(--ease-out);
+  transition: var(--dusk-interaction), transform .2s var(--ease-out);
 }
 .shore-preview li a:hover { background: color-mix(in srgb, var(--dusk-color-light) 9%, transparent); }
 .shore-preview li a:active { transform: translateX(2px); }
@@ -102,7 +104,7 @@
   position: relative; width: 100%; min-height: 68px; display: grid; grid-template-columns: 38px minmax(0, 1fr) max-content;
   align-items: center; gap: 8px; padding: 12px; text-align: left; border: 1px solid transparent;
   background: transparent; border-radius: var(--radius-inner); color: var(--dusk-color-ink);
-  transition: border-color .2s, background-color .2s, transform .2s var(--ease-out);
+  transition: var(--dusk-interaction);
 }
 .station-index button:hover, .station-index button[aria-current] { background: var(--dusk-color-paper-3); }
 .station-index button[aria-current] { border-color: color-mix(in srgb, var(--dusk-color-accent-deep) 46%, var(--dusk-color-rule)); }
@@ -118,7 +120,7 @@
   border-radius: var(--radius-card);
 }
 .station-photo { position: relative; min-height: 200px; aspect-ratio: 2.45; overflow: hidden; background: var(--dusk-color-paper-3); }
-.station-photo img { width: 100%; height: 100%; object-fit: cover; animation: sheet-picture .38s var(--ease-out) both; }
+.station-photo img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.84); animation: sheet-picture .38s var(--ease-out) both; }
 @keyframes sheet-picture { from { opacity: .66; transform: scale(1.02); } }
 .station-photo figcaption, .passage-credit {
   position: absolute; bottom: 12px; left: 16px; max-width: calc(100% - 32px); padding: 4px 8px;
@@ -140,6 +142,7 @@
 .listen-error { margin-top: 8px; color: var(--dusk-color-error); }
 .station-notes { border-top: 1px solid var(--dusk-color-rule); padding-top: 12px; }
 .station-notes summary { min-height: 44px; cursor: pointer; font-weight: 600; }
+.station-notes[open] > div { animation: dusk-arrive .22s var(--ease-out) both; }
 .station-notes p + p { margin-top: 12px; }
 .passage { position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(320px, 47vw, 568px); overflow: hidden; border-radius: var(--radius-card); color: var(--dusk-color-light); }
 .passage-stage, .passage-stage::after { position: absolute; inset: 0; z-index: -2; }
@@ -150,17 +153,17 @@
 .passage h2 { font-size: clamp(2.2rem, 5.2vw, 4.65rem); }
 .cartography-sheet {
   display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, .75fr); gap: 20px;
-  padding: clamp(12px, 2.6vw, 28px); border-radius: var(--radius-card); background: var(--dusk-color-well); color: var(--dusk-color-well-ink);
-  --local-focus: var(--dusk-color-accent-deep);
+  padding: clamp(12px, 2.6vw, 28px); border: 1px solid var(--dusk-color-well-rule); border-radius: var(--radius-card); background: var(--dusk-color-well); color: var(--dusk-color-well-ink);
+  --local-focus: var(--dusk-color-focus);
 }
 .map-main { min-width: 0; display: grid; gap: 12px; }
 .map-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 .map-tabs button {
   min-height: 44px; border: 1px solid var(--dusk-color-well-rule); padding: 8px 16px; border-radius: var(--radius-pill);
-  background: var(--dusk-color-well-2); color: var(--dusk-color-well-ink); font-size: .9rem; font-weight: 600; transition: background-color .2s, color .2s;
+  background: var(--dusk-color-well-2); color: var(--dusk-color-well-ink); font-size: .9rem; font-weight: 600; transition: var(--dusk-interaction);
 }
-.map-tabs button:hover { background: var(--dusk-color-paper-3); color: var(--dusk-color-ink); }
-.map-tabs button[aria-pressed=true] { border-color: var(--dusk-color-accent-deep); color: var(--dusk-color-accent-deep); }
+.map-tabs button:hover { background: var(--dusk-color-well); color: var(--dusk-color-well-ink); }
+.map-tabs button[aria-pressed=true] { border-color: var(--dusk-color-accent); color: var(--dusk-color-accent-hi); }
 .map-viewport { position: relative; aspect-ratio: 1000 / 510; border-radius: var(--radius-inner); }
 .map-viewport img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; }
 .map-point {
@@ -173,11 +176,12 @@
 .map-caption, .map-selected p { color: var(--dusk-color-well-muted); font-size: .85rem; }
 .map-selected {
   display: grid; align-content: center; justify-items: start; gap: 16px;
-  padding: clamp(16px, 3vw, 32px); border-radius: var(--radius-inner); background: var(--dusk-color-light);
+  padding: clamp(16px, 3vw, 32px); border: 1px solid var(--dusk-color-well-rule); border-radius: var(--radius-inner); background: var(--dusk-color-well-2);
 }
 .map-selected h3 { font-size: clamp(1.85rem, 3.8vw, 3.4rem); margin-block: 8px; }
 .map-selected .dusk-button { border-color: var(--dusk-color-edge); color: var(--dusk-color-well-ink); }
-.map-selected .dusk-button:hover { background: var(--dusk-color-well-2); }
+.map-selected .dusk-button:hover { background: var(--dusk-color-well); }
+.map-place { animation: dusk-arrive .24s var(--ease-out) both; }
 .lesson-dusk {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px;
   border: 1px solid var(--dusk-color-rule); border-radius: var(--radius-card); padding: clamp(20px, 4vw, 40px);
@@ -237,8 +241,8 @@
   .shore, .shore-inner, .journey-layout, .cartography-sheet { grid-template-columns: minmax(0, 1fr); }
   .shore { min-height: auto; padding: 92px 0 64px; }
   .shore::before {
-    background: radial-gradient(ellipse 102% 42% at 32% 21%, var(--shore-scrim), transparent 96%),
-      linear-gradient(to bottom, transparent 52%, var(--shore-bottom) 89%, var(--dusk-color-paper));
+    background: radial-gradient(ellipse 138% 58% at 28% 22%, var(--shore-scrim), transparent 96%),
+      linear-gradient(to bottom, var(--shore-bottom), transparent 53%, var(--shore-bottom) 85%, var(--dusk-color-paper));
   }
   .shore-inner { gap: 16px; }
   .shore-copy { padding: 12px 0; }

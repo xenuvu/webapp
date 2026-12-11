@@ -36,11 +36,11 @@
   --dusk-color-day-ink: oklch(22% .022 268);
   --dusk-color-day-muted: oklch(32% .03 266);
   --dusk-color-fog: oklch(94% .012 70);
-  --dusk-color-well: oklch(95.5% .008 75);
-  --dusk-color-well-2: oklch(92% .010 75);
-  --dusk-color-well-ink: oklch(21% .016 268);
-  --dusk-color-well-muted: oklch(44% .016 265);
-  --dusk-color-well-rule: oklch(84% .009 75);
+  --dusk-color-well: oklch(20% .018 268);
+  --dusk-color-well-2: oklch(25.5% .022 268);
+  --dusk-color-well-ink: oklch(95% .008 262);
+  --dusk-color-well-muted: oklch(76% .024 266);
+  --dusk-color-well-rule: oklch(36% .025 268);
   --glass: oklch(22% .018 268 / .76);
   --glass-rule: oklch(100% 0 0 / .15);
   --glass-hi: inset 0 1px 0 oklch(100% 0 0 / .13), inset 0 0 0 1px oklch(100% 0 0 / .04);
@@ -51,6 +51,7 @@
   --radius-inner: 16px;
   --radius-pill: 999px;
   --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --dusk-interaction: translate .18s var(--ease-out), scale .14s var(--ease-out), background-color .18s, border-color .18s, color .18s, text-decoration-color .18s;
   --content-width: 1280px;
 }
 *, *::before, *::after { box-sizing: border-box; }
@@ -70,7 +71,23 @@ h1, h2 { text-wrap: balance; }
 img, svg { display: block; max-width: 100%; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
-a { color: inherit; text-underline-offset: .22em; }
+:where(button, summary, select, nav a, [role=button], [cmdk-item]) {
+  transition: var(--dusk-interaction);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(button, summary, select, nav a, [role=button], [cmdk-item], a.dusk-button):not(:disabled, [aria-disabled=true]):hover {
+    translate: 0 -2px;
+  }
+}
+:where(button, summary, select, nav a, [role=button], [cmdk-item], a.dusk-button):not(:disabled, [aria-disabled=true]):active {
+  translate: 0 1px;
+  scale: .98;
+}
+@keyframes dusk-arrive {
+  from { opacity: 0; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+a { color: inherit; text-underline-offset: .22em; transition: var(--dusk-interaction); }
 a:hover { text-decoration-thickness: 2px; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--local-focus, var(--dusk-color-focus)); outline-offset: 4px; }
@@ -91,10 +108,9 @@ a:hover { text-decoration-thickness: 2px; }
   font: 600 .91rem/1.25 var(--font-body);
   text-align: center;
   text-decoration: none;
-  transition: background-color .18s, border-color .18s, color .18s, transform .2s var(--ease-out);
+  transition: var(--dusk-interaction);
 }
 .dusk-button:hover { background: var(--dusk-color-paper-3); border-color: var(--dusk-color-muted); }
-.dusk-button:active { transform: translateY(1px); }
 .dusk-button--primary {
   background: var(--dusk-color-accent);
   color: var(--dusk-color-accent-ink);
@@ -117,6 +133,7 @@ a:hover { text-decoration-thickness: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
+    animation-delay: 0ms !important;
     animation-duration: .001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: .001ms !important;
