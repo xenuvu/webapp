@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/brand/banner.svg" alt="Klangatlas — Irish folk music, history and migration" width="100%"></p>
+<p align="center"><img src="docs/brand/banner.svg" alt="Klangatlas — Irish folk music and migration" width="100%"></p>
 
 # Klangatlas
 
