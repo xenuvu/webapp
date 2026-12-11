@@ -5,7 +5,7 @@ import {readFile, readdir} from "node:fs/promises";
 import {DatabaseSync} from "node:sqlite";
 import worker from "../../dist/server/index.js";
 
-async function startFixture({telegram = true, telegramFails = false, githubTopic, telegramPhotoFails = false, statusTopic, statusEditResponse, updatesChannel, statusDeleteResponse, classChat} = {}) {
+async function startFixture({telegram = true, telegramFails = false, githubTopic, telegramPhotoFails = false, statusTopic, statusEditResponse, updatesChannel, statusDeleteResponse, classChat, classTopic, pinResponse} = {}) {
   const sqlite = new DatabaseSync(":memory:");
   const migrations = new URL("../../drizzle/", import.meta.url);
   for (const name of (await readdir(migrations)).filter(name=>name.endsWith(".sql")).sort()) {
@@ -39,6 +39,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     TELEGRAM_STATUS_CHAT_ID:updatesChannel,
     TELEGRAM_GITHUB_CHAT_ID:updatesChannel,
     TELEGRAM_CLASS_CHAT_ID:classChat,
+    TELEGRAM_CLASS_TOPIC_ID:classTopic,
     ...(telegram ? {TELEGRAM_BOT_TOKEN:"123:fixture-token",TELEGRAM_CHAT_ID:"-1001234567890"} : {})
   };
   const sent = [];
@@ -48,6 +49,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
   const telegramUpdates = [];
   const telegramPosts = [];
   const telegramDeletes = [];
+  const telegramPins = [];
   const githubCommits = [{sha:"a".repeat(40),commit:{message:"Previous commit"}}];
   const githubComments = [];
   const originalFetch = globalThis.fetch;
@@ -76,6 +78,12 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
       const body=JSON.parse(init.body);
       telegramDeletes.push(body);
       return statusDeleteResponse?.(body) || Response.json({ok:true,result:true});
+    }
+    if (/^https:\/\/api\.telegram\.org\/bot123:fixture-token\/(?:pin|unpin)ChatMessage$/.test(url)) {
+      const action=url.split("/").at(-1);
+      const body=JSON.parse(init.body);
+      telegramPins.push({action,...body});
+      return pinResponse?.(action,body) || Response.json({ok:true,result:true});
     }
     if (url === "https://api.telegram.org/bot123:fixture-token/sendPhoto") {
       telegramPhotos.push(init.body);
@@ -106,7 +114,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     }
   }).listen(0,"127.0.0.1");
   await once(server,"listening");
-  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, telegramPosts, telegramDeletes, githubCommits, githubComments, sqlite,
+  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, telegramPosts, telegramDeletes, telegramPins, githubCommits, githubComments, sqlite,
     telegramUpdate(text,{id=123456,username="example_admin",type="private"}={}) {
       telegramUpdates.push({update_id:telegramUpdates.length+1,message:{
         chat:{id,type},from:{id,username},text,date:Math.floor(Date.now()/1000)
@@ -219,7 +227,13 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
 });
 
 test("production Worker layout, admin email OTP and session invalidation", async ({page}) => {
-  const fixture = await startFixture();
+  let canPinNext=false;
+  const fixture = await startFixture({classTopic:"40",pinResponse:(action,message)=>{
+    if (action==="pinChatMessage" && message.message_id===3 && !canPinNext) {
+      return Response.json({ok:false,error_code:403},{status:403});
+    }
+    return null;
+  }});
   try {
     await page.setViewportSize({width:320,height:750});
     await page.goto(fixture.url+"/admin");
@@ -245,14 +259,28 @@ test("production Worker layout, admin email OTP and session invalidation", async
     expect((await page.request.post(fixture.url+"/admin/request",{headers})).ok()).toBe(true);
     expect((await page.request.post(fixture.url+"/admin/send-class-telegram",{headers})).ok()).toBe(true);
     expect(fixture.telegramMessages).toHaveLength(2);
+    expect(fixture.telegramMessages[0]).toMatchObject({chat_id:"-1001234567890",message_thread_id:40});
     expect(fixture.telegramMessages[1]).toEqual(fixture.telegramMessages[0]);
     expect(fixture.sent).toHaveLength(2);
+    const now=Math.floor(Date.now()/1000);
+    await fixture.scheduled(now);
+    expect(fixture.telegramPins).toEqual([{action:"pinChatMessage",chat_id:"-1001234567890",message_id:1,disable_notification:true}]);
     expect((await page.request.post(fixture.url+"/admin/revoke",{headers})).ok()).toBe(true);
-    await fixture.scheduled(Math.floor(Date.now()/1000));
+    await fixture.scheduled(now+60);
     expect(fixture.telegramEdits).toHaveLength(2);
     expect(fixture.telegramEdits[0].text).toContain("<b>Disabled by admin</b>");
     expect(fixture.telegramEdits[0].text).toMatch(/<s>\d{6}<\/s>/);
 
+    expect((await page.request.post(fixture.url+"/admin/request",{headers})).ok()).toBe(true);
+    await fixture.scheduled(now+120);
+    expect(fixture.telegramPins.map(({action,message_id})=>[action,message_id])).toEqual([
+      ["pinChatMessage",1],["pinChatMessage",3]
+    ]);
+    canPinNext=true;
+    await fixture.scheduled(now+180);
+    expect(fixture.telegramPins.map(({action,message_id})=>[action,message_id])).toEqual([
+      ["pinChatMessage",1],["pinChatMessage",3],["pinChatMessage",3],["unpinChatMessage",1]
+    ]);
 
     await page.getByRole("button",{name:"Navigation öffnen"}).click();
     await page.getByRole("button",{name:"Admin-Konten",exact:true}).click();

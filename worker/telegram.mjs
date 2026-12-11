@@ -41,17 +41,23 @@ function telegramClassText(code, expires, state = 'active', disabledBy = null) {
 async function sendClassTelegram(env, code, row) {
   const token = env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId = env.TELEGRAM_CLASS_CHAT_ID?.trim() || env.TELEGRAM_CHAT_ID?.trim();
+  const topic = env.TELEGRAM_CLASS_TOPIC_ID?.trim();
   if (!token || !chatId) return 'Telegram-Token oder Gruppen-ID fehlt.';
   if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) return 'Das Telegram-Bot-Token hat ein ungültiges Format.';
   if (!/^-\d+$/.test(chatId)) return 'Die Telegram-Gruppen-ID muss eine negative Zahl sein.';
+  const topicId = Number(topic);
+  if (topic && (!/^[1-9]\d*$/.test(topic) || !Number.isSafeInteger(topicId))) {
+    return 'Die Telegram-Themen-ID für Klassen-Codes ist ungültig.';
+  }
   const result = await telegramCall(token,'sendMessage',{
     chat_id:chatId, text:telegramClassText(code,row.expires), parse_mode:'HTML',
+    ...(topicId>1 ? {message_thread_id:topicId} : {}),
     reply_markup:telegramButton('Open Klangatlas',atlasLink)
   });
   if (result.ok && Number.isSafeInteger(result.value?.message_id)) {
     try {
-      await env.DB.prepare('INSERT OR IGNORE INTO class_telegram_messages (chat_id,message_id,session_token,sealed_code,expires) VALUES (?,?,?,?,?)')
-        .bind(chatId,result.value.message_id,row.session_token,row.sealed_code,row.expires).run();
+      await env.DB.prepare('INSERT OR IGNORE INTO class_telegram_messages (chat_id,message_id,session_token,sealed_code,expires,topic_id) VALUES (?,?,?,?,?,?)')
+        .bind(chatId,result.value.message_id,row.session_token,row.sealed_code,row.expires,topicId||0).run();
     } catch {
       console.warn('Telegram message expiry could not be recorded.');
     }
@@ -66,6 +72,52 @@ async function sendClassTelegram(env, code, row) {
     case 403: return 'Der Bot darf in der Telegram-Gruppe keine Nachrichten senden.';
     case 429: return 'Telegram hat den Versand begrenzt. Versuche es später erneut.';
     default: return 'Telegram konnte den Versand gerade nicht bestätigen.';
+  }
+}
+
+async function syncClassTelegramPin(env,now) {
+  const token=telegramAdminToken(env);
+  const chatId=env.TELEGRAM_CLASS_CHAT_ID?.trim() || env.TELEGRAM_CHAT_ID?.trim();
+  const topic=env.TELEGRAM_CLASS_TOPIC_ID?.trim();
+  const topicId=Number(topic);
+  if (!token || !/^-\d+$/.test(chatId||'') || !/^[1-9]\d*$/.test(topic||'') || !Number.isSafeInteger(topicId)) return;
+  const lease=now+120;
+  const state=await env.DB.prepare(
+    'INSERT INTO class_telegram_pins (chat_id,topic_id,lease_until) VALUES (?,?,?) ON CONFLICT(chat_id,topic_id) DO UPDATE SET lease_until=excluded.lease_until WHERE lease_until<=? RETURNING pinned_message_id,pending_unpin_id'
+  ).bind(chatId,topicId,lease,now).first();
+  if (!state) return;
+  try {
+    const saveError=(status)=>env.DB.prepare('UPDATE class_telegram_pins SET last_error=? WHERE chat_id=? AND topic_id=? AND lease_until=?')
+      .bind(status,chatId,topicId,lease).run();
+    const unpin=async (messageId)=>{
+      const removed=await telegramCall(token,'unpinChatMessage',{chat_id:chatId,message_id:messageId});
+      const description=(removed.description||'').toLowerCase();
+      if (!removed.ok && !(removed.status===400 && /message to unpin not found|message is not pinned/.test(description))) {
+        await saveError(removed.status);
+        return false;
+      }
+      await env.DB.prepare('UPDATE class_telegram_pins SET pending_unpin_id=NULL,last_error=NULL WHERE chat_id=? AND topic_id=? AND lease_until=?')
+        .bind(chatId,topicId,lease).run();
+      return true;
+    };
+    if (state.pending_unpin_id && !await unpin(state.pending_unpin_id)) return;
+    const desired=await env.DB.prepare(
+      'SELECT m.message_id FROM class_telegram_messages m JOIN class_access c ON c.id=1 AND c.session_token=m.session_token WHERE m.chat_id=? AND m.topic_id=? AND m.expires>? AND c.expires>? AND c.sent=1 AND c.attempts<100 ORDER BY m.message_id LIMIT 1'
+    ).bind(chatId,topicId,now,now).first();
+    if (!desired || desired.message_id===state.pinned_message_id) return;
+    const pinned=await telegramCall(token,'pinChatMessage',{
+      chat_id:chatId,message_id:desired.message_id,disable_notification:true
+    });
+    if (!pinned.ok) {
+      await saveError(pinned.status);
+      return;
+    }
+    await env.DB.prepare('UPDATE class_telegram_pins SET pending_unpin_id=pinned_message_id,pinned_message_id=?,last_error=NULL WHERE chat_id=? AND topic_id=? AND lease_until=?')
+      .bind(desired.message_id,chatId,topicId,lease).run();
+    if (state.pinned_message_id) await unpin(state.pinned_message_id);
+  } finally {
+    await env.DB.prepare('UPDATE class_telegram_pins SET lease_until=0 WHERE chat_id=? AND topic_id=? AND lease_until=?')
+      .bind(chatId,topicId,lease).run();
   }
 }
 
