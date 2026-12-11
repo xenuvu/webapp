@@ -267,7 +267,7 @@ export function AccessControls({data,ask,busy}: {data:Dashboard; ask:(action:Act
         <div className="access-actions">
           <div className="actions">
             <Button className="button primary" variant="primary" isDisabled={busy || !!data.code}
-              onClick={()=>ask({title:"Klassencode anfordern?",description:"Der Atlas sendet einen neuen Code an die konfigurierte Klassenadresse.",path:"request"})} label="Code per E-Mail anfordern"/>
+              onClick={()=>ask({title:"Klassencode anfordern?",description:"Der Atlas sendet einen neuen Code per E-Mail und bei eingerichteter Verbindung automatisch auch an Telegram.",path:"request"})} label="Klassencode anfordern"/>
             <Button className="button danger" variant="destructive" isDisabled={busy || !data.code}
               onClick={()=>ask({title:"Klassencode deaktivieren?",description:"Die laufenden Klassenanmeldungen enden ebenfalls.",path:"revoke",danger:true})} label="Code deaktivieren"/>
           </div>

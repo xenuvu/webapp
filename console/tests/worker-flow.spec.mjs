@@ -40,6 +40,7 @@ async function startFixture({telegram = true, telegramFails = false} = {}) {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     if (url === "https://api.telegram.org/bot123:fixture-token/sendMessage") {
+      expect(init.redirect).toBe("manual");
       telegramMessages.push(JSON.parse(init.body));
       return Response.json({ok:!telegramFails}, {status:telegramFails ? 503 : 200});
     }

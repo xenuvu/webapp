@@ -359,7 +359,7 @@ async function sendClassTelegram(env, code, expires) {
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({chat_id:chatId, text:'Klangatlas-Klassencode: '+code+'\nGültig bis '+validUntil+' Uhr (deutsche Zeit).'}),
-      redirect:'error',
+      redirect:'manual',
       signal:AbortSignal.timeout(6000)
     });
     const result = await response.json().catch(()=>null);
