@@ -109,7 +109,20 @@ async function syncClassTelegramPin(env,now) {
       chat_id:chatId,message_id:desired.message_id,disable_notification:true
     });
     if (!pinned.ok) {
-      await saveError(pinned.status);
+      let status=pinned.status;
+      if (status===400) {
+        const description=(pinned.description||'').toLowerCase();
+        if (/chat_admin_required|not enough rights|need administrator rights/.test(description)) {
+          status=403;
+        } else {
+          const bot=await telegramCall(token,'getMe',{});
+          if (bot.ok && Number.isSafeInteger(bot.value?.id)) {
+            const member=await telegramCall(token,'getChatMember',{chat_id:chatId,user_id:bot.value.id});
+            if (member.ok && member.value?.status!=='creator' && member.value?.can_pin_messages!==true) status=403;
+          }
+        }
+      }
+      await saveError(status);
       return;
     }
     await env.DB.prepare('UPDATE class_telegram_pins SET pending_unpin_id=pinned_message_id,pinned_message_id=?,last_error=NULL WHERE chat_id=? AND topic_id=? AND lease_until=?')

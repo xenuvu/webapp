@@ -230,7 +230,7 @@ test("production Worker layout, admin email OTP and session invalidation", async
   let canPinNext=false;
   const fixture = await startFixture({classTopic:"40",pinResponse:(action,message)=>{
     if (action==="pinChatMessage" && message.message_id===3 && !canPinNext) {
-      return Response.json({ok:false,error_code:403},{status:403});
+      return Response.json({ok:false,error_code:400,description:"Bad Request: not enough rights to pin a message"},{status:400});
     }
     return null;
   }});
@@ -273,6 +273,7 @@ test("production Worker layout, admin email OTP and session invalidation", async
 
     expect((await page.request.post(fixture.url+"/admin/request",{headers})).ok()).toBe(true);
     await fixture.scheduled(now+120);
+    expect(fixture.sqlite.prepare("SELECT last_error FROM class_telegram_pins WHERE topic_id=40").get().last_error).toBe(403);
     expect(fixture.telegramPins.map(({action,message_id})=>[action,message_id])).toEqual([
       ["pinChatMessage",1],["pinChatMessage",3]
     ]);
