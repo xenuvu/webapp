@@ -417,7 +417,7 @@ async function requestCode(name, env, now) {
     return answer('Der Maildienst hat den Versand nicht bestätigt. Bitte versuche es erneut oder kontaktiere die Verwaltung.',503);
   }
   const sent = await env.DB.prepare('UPDATE class_access SET sent=1 WHERE id=1 AND session_token=? RETURNING id').bind(token).first();
-  if (sent && (env.TELEGRAM_BOT_TOKEN || env.TELEGRAM_CHAT_ID)) {
+  if (sent && (env.TELEGRAM_BOT_TOKEN || env.TELEGRAM_CHAT_ID || env.TELEGRAM_CLASS_CHAT_ID)) {
     const error = await sendClassTelegram(env,code,{expires,session_token:token,sealed_code:sealed});
     if (error) console.warn(error);
   }

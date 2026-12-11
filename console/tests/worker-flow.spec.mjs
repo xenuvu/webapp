@@ -5,7 +5,7 @@ import {readFile, readdir} from "node:fs/promises";
 import {DatabaseSync} from "node:sqlite";
 import worker from "../../dist/server/index.js";
 
-async function startFixture({telegram = true, telegramFails = false, githubTopic, telegramPhotoFails = false, statusTopic, statusEditResponse, updatesChannel} = {}) {
+async function startFixture({telegram = true, telegramFails = false, githubTopic, telegramPhotoFails = false, statusTopic, statusEditResponse, updatesChannel, statusDeleteResponse, classChat} = {}) {
   const sqlite = new DatabaseSync(":memory:");
   const migrations = new URL("../../drizzle/", import.meta.url);
   for (const name of (await readdir(migrations)).filter(name=>name.endsWith(".sql")).sort()) {
@@ -38,6 +38,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     TELEGRAM_STATUS_TOPIC_ID:statusTopic,
     TELEGRAM_STATUS_CHAT_ID:updatesChannel,
     TELEGRAM_GITHUB_CHAT_ID:updatesChannel,
+    TELEGRAM_CLASS_CHAT_ID:classChat,
     ...(telegram ? {TELEGRAM_BOT_TOKEN:"123:fixture-token",TELEGRAM_CHAT_ID:"-1001234567890"} : {})
   };
   const sent = [];
@@ -46,6 +47,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
   const telegramPhotos = [];
   const telegramUpdates = [];
   const telegramPosts = [];
+  const telegramDeletes = [];
   const githubCommits = [{sha:"a".repeat(40),commit:{message:"Previous commit"}}];
   const githubComments = [];
   const originalFetch = globalThis.fetch;
@@ -69,6 +71,11 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
       telegramEdits.push(edit);
       if (edit.text.includes("Klangatlas · Status") && statusEditResponse) return statusEditResponse();
       return Response.json({ok:true});
+    }
+    if (url === "https://api.telegram.org/bot123:fixture-token/deleteMessage") {
+      const body=JSON.parse(init.body);
+      telegramDeletes.push(body);
+      return statusDeleteResponse?.(body) || Response.json({ok:true,result:true});
     }
     if (url === "https://api.telegram.org/bot123:fixture-token/sendPhoto") {
       telegramPhotos.push(init.body);
@@ -99,7 +106,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     }
   }).listen(0,"127.0.0.1");
   await once(server,"listening");
-  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, telegramPosts, githubCommits, githubComments, sqlite,
+  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, telegramPosts, telegramDeletes, githubCommits, githubComments, sqlite,
     telegramUpdate(text,{id=123456,username="example_admin",type="private"}={}) {
       telegramUpdates.push({update_id:telegramUpdates.length+1,message:{
         chat:{id,type},from:{id,username},text,date:Math.floor(Date.now()/1000)
@@ -268,7 +275,7 @@ test("production Worker layout, admin email OTP and session invalidation", async
 });
 
 test("Telegram failure preserves email and does not resend an active class code", async ({request}) => {
-  const fixture = await startFixture({telegramFails:true});
+  const fixture = await startFixture({telegramFails:true,classChat:"-1002223334445"});
   try {
     const send = () => request.post(fixture.url+"/access/request", {
       headers:{Origin:fixture.url},
@@ -278,6 +285,7 @@ test("Telegram failure preserves email and does not resend an active class code"
     expect((await send()).ok()).toBe(true);
     expect(fixture.sent).toHaveLength(1);
     expect(fixture.telegramMessages).toHaveLength(1);
+    expect(fixture.telegramMessages[0].chat_id).toBe("-1002223334445");
     const code = fixture.sent[0].text.match(/\b\d{6}\b/)[0];
     const verify = await request.post(fixture.url+"/access/verify", {
       headers:{Origin:fixture.url},
@@ -481,7 +489,12 @@ test("Telegram status uses one topic message, edits changes, and replaces a dele
 
 test("Telegram moves status to the shared channel and posts a new status after each commit only", async () => {
   const channel="-1009991234567";
-  const fixture=await startFixture({updatesChannel:channel,githubTopic:"42",statusTopic:"33"});
+  let firstDelete=true;
+  const fixture=await startFixture({updatesChannel:channel,githubTopic:"42",statusTopic:"33",statusDeleteResponse:()=>{
+    if (!firstDelete) return null;
+    firstDelete=false;
+    return Response.json({ok:false,error_code:503},{status:503});
+  }});
   const nextPoll=Math.ceil(Date.now()/300000)*300;
   try {
     fixture.sqlite.exec("INSERT INTO telegram_status_messages (chat_id,topic_id,message_id,digest) VALUES ('-1001234567890',33,99,'old')");
@@ -506,6 +519,8 @@ test("Telegram moves status to the shared channel and posts a new status after e
       expect.stringContaining("Issue comment")
     ]);
     expect(fixture.telegramPhotos.every(photo=>photo.get("chat_id")===channel && !photo.has("message_thread_id"))).toBe(true);
+    expect(fixture.telegramDeletes).toEqual([1,1,2].map(message_id=>({chat_id:channel,message_id})));
+    expect(fixture.sqlite.prepare("SELECT count(*) AS pending FROM telegram_status_deletions").get().pending).toBe(0);
 
     fixture.sqlite.exec("INSERT INTO atlas_settings (id,paused) VALUES (1,1)");
     await fixture.scheduled(nextPoll+360);

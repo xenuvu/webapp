@@ -40,7 +40,7 @@ function telegramClassText(code, expires, state = 'active', disabledBy = null) {
 
 async function sendClassTelegram(env, code, row) {
   const token = env.TELEGRAM_BOT_TOKEN?.trim();
-  const chatId = env.TELEGRAM_CHAT_ID?.trim();
+  const chatId = env.TELEGRAM_CLASS_CHAT_ID?.trim() || env.TELEGRAM_CHAT_ID?.trim();
   if (!token || !chatId) return 'Telegram-Token oder Gruppen-ID fehlt.';
   if (!/^\d+:[A-Za-z0-9_-]+$/.test(token)) return 'Das Telegram-Bot-Token hat ein ungültiges Format.';
   if (!/^-\d+$/.test(chatId)) return 'Die Telegram-Gruppen-ID muss eine negative Zahl sein.';

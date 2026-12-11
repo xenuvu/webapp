@@ -31,7 +31,7 @@ async function telegramStatusText(env,now) {
   ].join('\n');
 }
 
-function telegramStatusEditMatches(result,error) {
+function telegramStatusErrorMatches(result,error) {
   return result.status===400 && (result.description||'').toLowerCase().includes(error);
 }
 
@@ -45,12 +45,28 @@ async function retireTelegramStatus(db,token,chatId,topicId) {
     text:'Klangatlas · The status now appears in a separate Telegram channel.',
     reply_markup:{inline_keyboard:[]}
   });
-  if (edited.ok || telegramStatusEditMatches(edited,'message is not modified') || telegramStatusEditMatches(edited,'message to edit not found')) {
+  if (edited.ok || telegramStatusErrorMatches(edited,'message is not modified') || telegramStatusErrorMatches(edited,'message to edit not found')) {
     await db.prepare("UPDATE telegram_status_messages SET digest='retired',last_error=NULL WHERE chat_id=? AND topic_id=? AND message_id=?")
       .bind(previous.chat_id,previous.topic_id,previous.message_id).run();
   } else {
     await db.prepare('UPDATE telegram_status_messages SET last_error=? WHERE chat_id=? AND topic_id=? AND message_id=?')
       .bind(edited.status,previous.chat_id,previous.topic_id,previous.message_id).run();
+  }
+}
+
+async function deleteSupersededTelegramStatuses(db,token,chatId) {
+  const {results}=await db.prepare(
+    'SELECT d.message_id FROM telegram_status_deletions d WHERE d.chat_id=? AND NOT EXISTS (SELECT 1 FROM telegram_status_messages s WHERE s.chat_id=d.chat_id AND s.message_id=d.message_id) ORDER BY d.message_id LIMIT 5'
+  ).bind(chatId).all();
+  for (const {message_id:messageId} of results) {
+    const deleted=await telegramCall(token,'deleteMessage',{chat_id:chatId,message_id:messageId});
+    if (deleted.ok || telegramStatusErrorMatches(deleted,'message to delete not found')) {
+      await db.prepare('DELETE FROM telegram_status_deletions WHERE chat_id=? AND message_id=?').bind(chatId,messageId).run();
+    } else {
+      await db.prepare('UPDATE telegram_status_deletions SET last_error=? WHERE chat_id=? AND message_id=?')
+        .bind(deleted.status,chatId,messageId).run();
+      if (deleted.status===429 || deleted.status===0) break;
+    }
   }
 }
 
@@ -78,6 +94,7 @@ async function publishTelegramStatus(env,now) {
     const repost=Boolean(latestCommit && commitKey!==state.commit_key);
     if (!repost && state.message_id && state.digest===digest && state.checked_at>now-900) {
       await retireTelegramStatus(env.DB,token,chatId,topicId);
+      if (sharedChannel) await deleteSupersededTelegramStatuses(env.DB,token,chatId);
       return;
     }
 
@@ -87,8 +104,8 @@ async function publishTelegramStatus(env,now) {
     let messageId=repost?null:state.message_id;
     if (messageId) {
       const edited=await telegramCall(token,'editMessageText',{...payload,message_id:messageId});
-      if (!edited.ok && !telegramStatusEditMatches(edited,'message is not modified')) {
-        if (telegramStatusEditMatches(edited,'message to edit not found')) {
+      if (!edited.ok && !telegramStatusErrorMatches(edited,'message is not modified')) {
+        if (telegramStatusErrorMatches(edited,'message to edit not found')) {
           messageId=null;
         } else {
           await env.DB.prepare('UPDATE telegram_status_messages SET last_error=? WHERE chat_id=? AND topic_id=? AND lease_until=?')
@@ -108,9 +125,19 @@ async function publishTelegramStatus(env,now) {
       }
       messageId=sent.value.message_id;
     }
-    await env.DB.prepare('UPDATE telegram_status_messages SET message_id=?,digest=?,checked_at=?,commit_key=?,updated_at=?,last_error=NULL WHERE chat_id=? AND topic_id=? AND lease_until=?')
-      .bind(messageId,digest,now,commitKey,updatedAt,chatId,topicId,lease).run();
+    const update=env.DB.prepare('UPDATE telegram_status_messages SET message_id=?,digest=?,checked_at=?,commit_key=?,updated_at=?,last_error=NULL WHERE chat_id=? AND topic_id=? AND lease_until=?')
+      .bind(messageId,digest,now,commitKey,updatedAt,chatId,topicId,lease);
+    if (repost && state.message_id && state.message_id!==messageId) {
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR IGNORE INTO telegram_status_deletions (chat_id,message_id) SELECT chat_id,message_id FROM telegram_status_messages WHERE chat_id=? AND topic_id=? AND lease_until=?')
+          .bind(chatId,topicId,lease),
+        update
+      ]);
+    } else {
+      await update.run();
+    }
     await retireTelegramStatus(env.DB,token,chatId,topicId);
+    if (sharedChannel) await deleteSupersededTelegramStatuses(env.DB,token,chatId);
   } finally {
     await env.DB.prepare('UPDATE telegram_status_messages SET lease_until=0 WHERE chat_id=? AND topic_id=? AND lease_until=?').bind(chatId,topicId,lease).run();
   }
