@@ -1,0 +1,94 @@
+name: Sync project contribution log
+on:
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+permissions:
+  issues: write
+concurrency:
+  group: contribution-log-issue-6
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.number == 6 &&
+       !github.event.issue.pull_request &&
+       contains(fromJSON('["xenuvu","erin10671","fuzzy1911","Dani66595"]'), github.actor))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rebuild contribution table
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import html
+          import json
+          import os
+          import re
+          import urllib.request
+          from zoneinfo import ZoneInfo
+
+          root = os.environ["GITHUB_API_URL"] + "/repos/" + os.environ["GITHUB_REPOSITORY"]
+          allowed = {"xenuvu", "erin10671", "fuzzy1911", "dani66595"}
+          start = "<!-- contribution-log:start -->"
+          end = "<!-- contribution-log:end -->"
+
+          def api(path, payload=None):
+              req = urllib.request.Request(
+                  root + path,
+                  data=json.dumps(payload).encode() if payload is not None else None,
+                  method="PATCH" if payload is not None else "GET",
+                  headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                           "Accept": "application/vnd.github+json",
+                           "Content-Type": "application/json",
+                           "X-GitHub-Api-Version": "2022-11-28"},
+              )
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.load(resp)
+
+          def cell(value):
+              value = html.escape(value.strip(), quote=False)
+              for ch in "\\|`*_[]()!#~":
+                  value = value.replace(ch, "\\" + ch)
+              return value.replace("@", "&#64;")
+
+          rows = []
+          page = 1
+          while True:
+              comments = api(f"/issues/6/comments?per_page=100&page={page}")
+              for c in comments:
+                  login = c["user"]["login"]
+                  if login.lower() not in allowed:
+                      continue
+                  fields = {}
+                  for line in c["body"].splitlines():
+                      match = re.fullmatch(r"(Task|Status|With|Related):\s*(.+)", line.strip(), re.I)
+                      if match:
+                          fields[match[1].lower()] = match[2].strip()
+                  if not fields.get("task") or fields.get("status", "").lower() not in {"planned", "in progress", "completed"}:
+                      continue
+                  timestamp = dt.datetime.fromisoformat(c["created_at"].replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Berlin")).strftime("%d %b %Y %H:%M %Z")
+                  who = cell(login)
+                  if fields.get("with") and fields["with"] != "-":
+                      who += " + " + cell(fields["with"])
+                  related = cell(fields["related"]) if fields.get("related") and fields["related"] != "-" else "—"
+                  rows.append(f"| {timestamp} | {who} | {cell(fields['task'])} | {fields['status'].capitalize()} | {related} | [Comment](https://github.com/{os.environ['GITHUB_REPOSITORY']}/issues/6#issuecomment-{c['id']}) |")
+              if len(comments) < 100:
+                  break
+              page += 1
+
+          issue = api("/issues/6")
+          body = issue["body"] or ""
+          if body.count(start) != 1 or body.count(end) != 1 or body.index(start) >= body.index(end):
+              raise SystemExit("Contribution log markers missing or invalid; no changes made.")
+          table = "\n".join(["| Date & time | Contributor | Task | Status | Related | Source |",
+                            "| --- | --- | --- | --- | --- | --- |"] +
+                            (rows[::-1] if rows else ["| — | — | No formatted contributions yet | — | — | — |"]))
+          new_body = body.split(start,1)[0] + start + "\n" + table + "\n" + end + body.split(end,1)[1]
+          if len(new_body) > 65536:
+              raise SystemExit("Issue body limit reached; no changes made.")
+          if new_body != body:
+              api("/issues/6", {"body": new_body})
+          PY
