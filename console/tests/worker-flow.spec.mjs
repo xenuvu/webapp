@@ -52,6 +52,8 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
   const telegramPins = [];
   const githubCommits = [{sha:"a".repeat(40),commit:{message:"Previous commit"}}];
   const githubComments = [];
+  const githubIssues = [];
+  const telegramDocuments = [];
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     if (url === "https://api.telegram.org/bot123:fixture-token/getMe") {
@@ -91,10 +93,14 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
       if (telegramPhotoFails) return Response.json({ok:false,error_code:400}, {status:400});
       return Response.json({ok:true,result:{message_id:100}});
     }
+    if (url === "https://api.telegram.org/bot123:fixture-token/sendDocument") {
+      telegramDocuments.push(init.body);
+      return Response.json({ok:true,result:{message_id:101}});
+    }
     if (url.startsWith("https://api.github.com/repos/xenuvu/webapp/")) {
       expect(init.headers.Authorization).toBe("Bearer fixture-read-token");
       expect(init.redirect).toBe("manual");
-      return Response.json(url.includes("/issues/comments?") ? githubComments : githubCommits);
+      return Response.json(url.includes("/issues/comments?") ? githubComments : url.includes("/issues?") ? githubIssues : githubCommits);
     }
     if (url !== "https://api.resend.com/emails") return originalFetch(url,init);
     sent.push(JSON.parse(init.body));
@@ -114,7 +120,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     }
   }).listen(0,"127.0.0.1");
   await once(server,"listening");
-  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, telegramPosts, telegramDeletes, telegramPins, githubCommits, githubComments, sqlite,
+  return {url:`http://127.0.0.1:${server.address().port}`,sent, telegramMessages, telegramEdits, telegramPhotos, telegramPosts, telegramDeletes, telegramPins, githubCommits, githubComments, githubIssues, telegramDocuments, sqlite,
     telegramUpdate(text,{id=123456,username="example_admin",type="private"}={}) {
       telegramUpdates.push({update_id:telegramUpdates.length+1,message:{
         chat:{id,type},from:{id,username},text,date:Math.floor(Date.now()/1000)
@@ -556,4 +562,43 @@ test("Telegram moves status to the shared channel and posts a new status after e
     expect(fixture.telegramMessages).toHaveLength(3);
     expect(fixture.telegramEdits.at(-1)).toMatchObject({chat_id:channel,message_id:3,text:expect.stringContaining("Paused")});
   } finally { await fixture.stop(); }
+});
+
+test("Telegram publishes new issues and newly checked tasks once and delivers queued PDF", async () => {
+  const fixture=await startFixture({githubTopic:"42"});
+  const now=Math.floor(Date.now()/300000)*300;
+  try {
+    fixture.githubIssues.push({number:3,title:"Existing milestone",body:"- [ ] Review\n- [x] Already done",updated_at:"2026-12-17T00:00:00Z"},
+      {number:5,title:"New legal issue",body:"- [ ] Ask teacher",updated_at:"2026-12-18T00:00:00Z"},
+      {number:6,title:"Pull request",pull_request:{},body:"- [ ] Ignore"});
+    fixture.sqlite.prepare("INSERT INTO telegram_github_streams (stream,cursor) VALUES (?,?)").run("community-document:issue-5",Buffer.from("%PDF-1.4 fixture").toString("base64"));
+    await fixture.scheduled(now);
+    expect(fixture.telegramPhotos.map(photo=>photo.get("caption"))).toEqual([expect.stringContaining("New legal issue")]);
+    expect(fixture.telegramDocuments).toHaveLength(1);
+    expect(fixture.telegramDocuments[0].get("message_thread_id")).toBe("42");
+    expect(fixture.telegramDocuments[0].get("document").name).toBe("Klangatlas_Impressum_Datenschutz.pdf");
+    fixture.githubIssues[0].body="- [x] Review\n- [x] Already done";
+    fixture.githubIssues[0].updated_at="2026-12-18T00:05:00Z";
+    fixture.githubIssues.push({number:7,title:"Another issue",body:"- [ ] Begin",updated_at:"2026-12-18T00:05:00Z"});
+    await fixture.scheduled(now+300);
+    expect(fixture.telegramPhotos.map(photo=>photo.get("caption"))).toEqual([
+      expect.stringContaining("New legal issue"),expect.stringContaining("Checklist completed"),expect.stringContaining("Another issue")
+    ]);
+    await fixture.scheduled(now+600);
+    expect(fixture.telegramPhotos).toHaveLength(3);
+    expect(fixture.telegramDocuments).toHaveLength(1);
+  } finally {await fixture.stop();}
+});
+
+test("Telegram refreshes an unchanged status timestamp after ten minutes", async () => {
+  const fixture=await startFixture({statusTopic:"33"});
+  const now=Math.floor(Date.now()/300000)*300;
+  try {
+    await fixture.scheduled(now);
+    await fixture.scheduled(now+540);
+    expect(fixture.telegramEdits).toHaveLength(0);
+    await fixture.scheduled(now+600);
+    expect(fixture.telegramEdits).toHaveLength(1);
+    expect(fixture.telegramEdits[0].text).not.toBe(fixture.telegramMessages[0].text);
+  } finally {await fixture.stop();}
 });

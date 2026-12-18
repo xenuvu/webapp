@@ -88,18 +88,18 @@ async function publishTelegramStatus(env,now) {
     const digest=await hash(text);
     const sharedChannel=channel && channel===env.TELEGRAM_GITHUB_CHAT_ID?.trim();
     const latestCommit=sharedChannel ? await env.DB.prepare(
-      "SELECT event_key FROM telegram_github_sent WHERE event_key LIKE 'commit:%' ORDER BY rowid DESC LIMIT 1"
+      "SELECT event_key FROM telegram_github_sent WHERE event_key LIKE 'commit:%' OR event_key LIKE 'issue:%' OR event_key LIKE 'task:%' OR event_key LIKE 'document:%' ORDER BY rowid DESC LIMIT 1"
     ).first() : null;
     const commitKey=latestCommit?.event_key||state.commit_key;
     const repost=Boolean(latestCommit && commitKey!==state.commit_key);
-    if (!repost && state.message_id && state.digest===digest && state.checked_at>now-900) {
+    if (!repost && state.message_id && state.digest===digest && state.checked_at>now-600 && state.updated_at>now-600) {
       await retireTelegramStatus(env.DB,token,chatId,topicId);
       if (sharedChannel) await deleteSupersededTelegramStatuses(env.DB,token,chatId);
       return;
     }
 
-    // Keep the displayed timestamp stable during routine checks of unchanged messages.
-    const updatedAt=repost || state.digest!==digest ? now : (state.updated_at||now);
+    // Refresh the displayed timestamp at least every ten minutes; update changed figures immediately.
+    const updatedAt=repost || state.digest!==digest || !state.updated_at || state.updated_at<=now-600 ? now : state.updated_at;
     const payload={chat_id:chatId,text:text+'\n\n<i>As of '+telegramTime(updatedAt)+'</i>',parse_mode:'HTML',reply_markup:telegramButton('Open Klangatlas',atlasLink)};
     let messageId=repost?null:state.message_id;
     if (messageId) {

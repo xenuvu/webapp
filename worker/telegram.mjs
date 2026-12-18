@@ -258,6 +258,110 @@ async function publishGitHubStream(env,now,token,destination,branch) {
   }
 }
 
+
+function githubCheckedTasks(body) {
+  const checked=[], counts=new Map();
+  let fence=null;
+  for (const line of String(body||'').split(/\r?\n/)) {
+    const marker=/^\s*(\x60{3,}|~{3,})/.exec(line)?.[1];
+    if (marker) {
+      if (!fence) fence=marker;
+      else if (marker[0]===fence[0] && marker.length>=fence.length) fence=null;
+      continue;
+    }
+    if (fence) continue;
+    const task=/^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.+?)\s*$/.exec(line);
+    if (!task) continue;
+    const label=task[2].replace(/\s+/g,' ').slice(0,240);
+    const ordinal=(counts.get(label)||0)+1;
+    counts.set(label,ordinal);
+    if (task[1].toLowerCase()==='x') checked.push({key:JSON.stringify([label,ordinal]),label});
+  }
+  return checked;
+}
+
+async function githubIssueNotifications(env,now,token,destination) {
+  const stream='issues-list';
+  await env.DB.prepare("INSERT OR IGNORE INTO telegram_github_streams (stream,cursor) VALUES (?,'')").bind(stream).run();
+  const lease=now+240;
+  const state=await env.DB.prepare('UPDATE telegram_github_streams SET lease_until=? WHERE stream=? AND lease_until<=? RETURNING cursor').bind(lease,stream,now).first();
+  if (!state) return;
+  try {
+    const headers={Accept:'application/vnd.github+json','User-Agent':'Klangatlas-Worker','X-GitHub-Api-Version':'2022-11-28'};
+    if (env.GITHUB_READ_TOKEN?.trim()) headers.Authorization='Bearer '+env.GITHUB_READ_TOKEN.trim();
+    const root='https://github.com/'+githubRepository;
+    const issues=[];
+    for (let page=1;page<=10;page++) {
+      const response=await fetch('https://api.github.com/repos/'+githubRepository+'/issues?state=all&sort=updated&direction=desc&per_page=100&page='+page,{headers,redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(6000)});
+      if (!response.ok) throw new Error('GitHub HTTP '+response.status);
+      const data=await response.json();
+      if (!Array.isArray(data)) throw new Error('Unexpected GitHub response');
+      issues.push(...data.filter(issue=>!issue.pull_request && Number.isSafeInteger(issue.number) && issue.number>0));
+      if (data.length<100) break;
+    }
+    const deliver=async notification=>{
+      const seen=await env.DB.prepare('SELECT 1 FROM telegram_github_sent WHERE event_key=?').bind(notification.key).first();
+      if (!seen) {
+        await postGitHubActivity(token,destination,notification);
+        await env.DB.prepare('INSERT OR IGNORE INTO telegram_github_sent (event_key,sent_at) VALUES (?,?)').bind(notification.key,now).run();
+      }
+    };
+    issues.sort((a,b)=>a.number-b.number);
+    for (const issue of issues) {
+      const issueStream='issue-state:'+issue.number;
+      const previous=await env.DB.prepare('SELECT cursor FROM telegram_github_streams WHERE stream=?').bind(issueStream).first();
+      const checked=githubCheckedTasks(issue.body);
+      const keys=checked.map(task=>task.key);
+      const title=escapeLegal(String(issue.title||'Untitled issue').slice(0,180));
+      const url=root+'/issues/'+issue.number;
+      if (!previous) {
+        // Existing issues form the initial baseline; #5 is explicitly requested for delivery.
+        if (state.cursor || issue.number>=5) await deliver({
+          key:'issue:'+issue.number,caption:'<b>Klangatlas · New GitHub issue</b>\n\n<b>#'+issue.number+' · '+title+'</b>',label:'View issue on GitHub',url
+        });
+      } else {
+        const old=new Set(JSON.parse(previous.cursor));
+        for (const task of checked.filter(item=>!old.has(item.key))) {
+          await deliver({
+            key:'task:'+issue.number+':'+await hash(String(issue.updated_at||'')+':'+task.key),
+            caption:'<b>Klangatlas · Checklist completed</b>\n\n<b>#'+issue.number+' · '+title+'</b>\n\n'+escapeLegal(task.label),
+            label:'View issue on GitHub',url
+          });
+        }
+      }
+      await env.DB.prepare('INSERT INTO telegram_github_streams (stream,cursor) VALUES (?,?) ON CONFLICT(stream) DO UPDATE SET cursor=excluded.cursor').bind(issueStream,JSON.stringify(keys)).run();
+    }
+    await env.DB.prepare("UPDATE telegram_github_streams SET cursor='initialized',last_error=NULL WHERE stream=? AND lease_until=?").bind(stream,lease).run();
+  } finally {
+    await env.DB.prepare('UPDATE telegram_github_streams SET lease_until=0 WHERE stream=? AND lease_until=?').bind(stream,lease).run();
+  }
+}
+
+async function deliverQueuedCommunityDocument(env,now,token,destination) {
+  // The trusted operator queues an approved document in D1; no public upload endpoint.
+  const stream='community-document:issue-5';
+  const lease=now+240;
+  const queued=await env.DB.prepare("UPDATE telegram_github_streams SET lease_until=? WHERE stream=? AND cursor<>'' AND lease_until<=? RETURNING cursor")
+    .bind(lease,stream,now).first();
+  if (!queued) return;
+  try {
+    const pdf=Uint8Array.from(atob(queued.cursor),c=>c.charCodeAt(0));
+    if (pdf.length>250000 || new TextDecoder().decode(pdf.slice(0,5))!=='%PDF-') throw new Error('Invalid queued PDF');
+    const form=new FormData();
+    for (const [field,value] of Object.entries(destination)) form.set(field,String(value));
+    form.set('caption','Klangatlas · Impressum und Datenschutz (Issue #5)');
+    form.set('document',new Blob([pdf],{type:'application/pdf'}),'Klangatlas_Impressum_Datenschutz.pdf');
+    const result=await telegramCall(token,'sendDocument',form);
+    if (!result.ok) throw new Error('Telegram document HTTP '+result.status);
+    await env.DB.batch([
+      env.DB.prepare('INSERT OR IGNORE INTO telegram_github_sent (event_key,sent_at) VALUES (?,?)').bind('document:issue-5',now),
+      env.DB.prepare("UPDATE telegram_github_streams SET cursor='',last_error=NULL WHERE stream=? AND lease_until=?").bind(stream,lease)
+    ]);
+  } finally {
+    await env.DB.prepare('UPDATE telegram_github_streams SET lease_until=0 WHERE stream=? AND lease_until=?').bind(stream,lease).run();
+  }
+}
+
 async function publishGitHubActivity(env,now) {
   const token=env.TELEGRAM_BOT_TOKEN?.trim();
   const channel=env.TELEGRAM_GITHUB_CHAT_ID?.trim();
@@ -283,5 +387,9 @@ async function publishGitHubActivity(env,now) {
         .bind(message,branch || 'issue-comments').run();
     }
   }
+  try { await githubIssueNotifications(env,now,token,destination); }
+  catch { await env.DB.prepare("UPDATE telegram_github_streams SET last_error='Issue activity check failed' WHERE stream='issues-list'").run(); }
+  try { await deliverQueuedCommunityDocument(env,now,token,destination); }
+  catch { await env.DB.prepare("UPDATE telegram_github_streams SET last_error='Document delivery failed' WHERE stream='community-document:issue-5'").run(); }
   await env.DB.prepare('DELETE FROM telegram_github_sent WHERE sent_at<?').bind(now-30*86400).run();
 }
