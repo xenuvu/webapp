@@ -183,6 +183,7 @@ async function verifyAdminCode(request,env,now) {
 async function purgeSessions(db,now) {
   await db.batch([
     db.prepare('DELETE FROM atlas_logins WHERE expires<=? OR revoked=1').bind(now),
+    db.prepare('DELETE FROM atlas_assigned_access WHERE expires<=?').bind(now-7*86400),
     db.prepare('DELETE FROM atlas_admin_sessions_v2 WHERE signed_in<=?').bind(now-86400),
     db.prepare('UPDATE class_access SET sealed_code=NULL WHERE expires<=? AND sealed_code IS NOT NULL').bind(now),
     db.prepare('DELETE FROM atlas_admin_challenge_v2 WHERE expires<=?').bind(now),
@@ -228,7 +229,7 @@ async function admin(request,url,env,now) {
     const [views,code,logins,history]=await env.DB.batch([
       env.DB.prepare('SELECT page_views FROM atlas_visits WHERE day=?').bind(day),
       env.DB.prepare("SELECT expires,sent,CASE WHEN sealed_code IS NOT NULL AND sent=1 AND attempts<100 THEN 1 ELSE 0 END AS revealable FROM class_access WHERE id=1 AND expires>? AND code_hash LIKE 'v2:%'").bind(now),
-      env.DB.prepare('SELECT l.session_id,l.signed_in,l.expires,l.revoked,CASE WHEN l.revoked=0 AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\') THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now),
+      env.DB.prepare('SELECT l.session_id,l.signed_in,l.expires,l.revoked,CASE WHEN l.revoked=0 AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\' OR EXISTS(SELECT 1 FROM atlas_assigned_access a WHERE a.id=l.code_generation AND a.expires>?)) THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now,now),
       env.DB.prepare('SELECT day,page_views FROM atlas_visits WHERE day>=? AND day<=? ORDER BY day').bind(new Date((now-29*86400)*1000).toISOString().slice(0,10),day)
     ]);
     const admins=user.owner?(await env.DB.prepare(
@@ -236,8 +237,9 @@ async function admin(request,url,env,now) {
     ).all()).results:[];
     const telegram=await env.DB.prepare('SELECT telegram_id IS NOT NULL AS linked,username FROM atlas_admin_telegram WHERE alias=?').bind(user.alias).first();
     const adminSessions=(await env.DB.prepare('SELECT session_id,alias,signed_in,expires,revoked,CASE WHEN expires>? AND revoked=0 THEN 1 ELSE 0 END AS active FROM atlas_admin_sessions_v2 WHERE (?=1 OR alias=?) ORDER BY signed_in DESC LIMIT 200').bind(now,user.owner?1:0,user.alias).all()).results;
+    const assigned=user.owner?(await env.DB.prepare('SELECT id,label,expires FROM atlas_assigned_access ORDER BY label').all()).results:[];
     const pause=await atlasPause(env.DB,now);
-    return Response.json({paused:pause.manual||Boolean(pause.until),views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id,telegram},admins,adminSessions},{headers});
+    return Response.json({paused:pause.manual||Boolean(pause.until),views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id,telegram},admins,adminSessions,assigned},{headers});
   }
   if(request.method!=='POST') return answer('Anfrage abgelehnt.',403);
   switch(url.pathname) {
@@ -293,18 +295,44 @@ async function admin(request,url,env,now) {
       ).bind(Number(enabled),alias).run();
       return result.meta.changes ? answer('Telegram-Recht gespeichert.') : answer('Admin-Konto nicht gefunden.',404);
     }
+    case '/admin/assigned-save': {
+      if(!user.owner) return answer('Nur der Hauptadmin verwaltet zugeteilte Zugänge.',403);
+      if(!assignedConfigured(env)) return answer('Zugewiesene Zugänge sind nicht konfiguriert.',503);
+      const form=await adminForm(request),label=(form?.get('label')||'').trim(),code=normalizeAccessCode(form?.get('code')||'');
+      if(!label||label.length>60||/[\u0000-\u001f]/.test(label)||!/^\d{6}$/.test(code))return answer('Bitte eine Bezeichnung und sechs Ziffern eingeben.',400);
+      const id='assigned:'+crypto.randomUUID(),digest=await assignedDigest(env,code);
+      const duplicate=await env.DB.prepare('SELECT label FROM atlas_assigned_access WHERE digest=? AND label<>? COLLATE NOCASE').bind(digest,label).first();
+      if(duplicate)return answer('Dieser Code ist bereits vergeben.',409);
+      const previous=await env.DB.prepare('SELECT id FROM atlas_assigned_access WHERE label=? COLLATE NOCASE').bind(label).first();
+      const statements=[env.DB.prepare('INSERT INTO atlas_assigned_access(id,label,digest,expires) VALUES (?,?,?,?) ON CONFLICT(label) DO UPDATE SET id=excluded.id,digest=excluded.digest,expires=excluded.expires').bind(id,label,digest,now+7*86400)];
+      if(previous)statements.push(env.DB.prepare('DELETE FROM atlas_logins WHERE code_generation=?').bind(previous.id));
+      await env.DB.batch(statements);
+      return answer('Zugang für sieben Tage gespeichert.');
+    }
+    case '/admin/assigned-extend':
+    case '/admin/assigned-remove': {
+      if(!user.owner)return answer('Nur der Hauptadmin verwaltet zugeteilte Zugänge.',403);
+      const id=(await adminForm(request))?.get('id')||'';
+      if(!/^assigned:[a-f0-9-]{36}$/.test(id))return answer('Ungültiger Zugang.',400);
+      if(url.pathname.endsWith('/extend')){
+        const r=await env.DB.prepare('UPDATE atlas_assigned_access SET expires=? WHERE id=?').bind(now+7*86400,id).run();
+        return r.meta.changes?answer('Gültigkeit auf sieben Tage ab jetzt verlängert.'):answer('Zugang nicht gefunden.',404);
+      }
+      const [r]=await env.DB.batch([env.DB.prepare('DELETE FROM atlas_assigned_access WHERE id=?').bind(id),env.DB.prepare('DELETE FROM atlas_logins WHERE code_generation=?').bind(id)]);
+      return r.meta.changes?answer('Zugang entzogen.'):answer('Zugang nicht gefunden.',404);
+    }
     case '/admin/revoke':
       await env.DB.batch([
         env.DB.prepare('UPDATE class_telegram_messages SET disabled_by=? WHERE session_token=(SELECT session_token FROM class_access WHERE id=1) AND expires>?').bind(user.alias,now),
         env.DB.prepare('DELETE FROM class_access WHERE id=1'),
-        env.DB.prepare("UPDATE atlas_logins SET revoked=1 WHERE code_generation<>'owner-atlas' AND expires>?").bind(now)
+        env.DB.prepare("UPDATE atlas_logins SET revoked=1 WHERE code_generation<>'owner-atlas' AND code_generation NOT LIKE 'assigned:%' AND expires>?").bind(now)
       ]);
       return answer('Klassencode und laufende Klassenanmeldungen wurden deaktiviert.');
     case '/admin/request':
       return requestCode(env,now);
     case '/admin/revoke-all-visitors': {
       if(!user.owner) return answer('Nur der Hauptadmin kann alle Besucher abmelden.',403);
-      const r=await env.DB.prepare("UPDATE atlas_logins SET revoked=1 WHERE revoked=0 AND expires>? AND (code_generation='owner-atlas' OR code_generation=(SELECT session_token FROM class_access WHERE id=1))").bind(now).run();
+      const r=await env.DB.prepare("UPDATE atlas_logins SET revoked=1 WHERE revoked=0 AND expires>?").bind(now).run();
       return answer(String(r.meta.changes||0)+' Besucher-Sitzungen beendet. Der Klassencode bleibt unverändert.');
     }
     case '/admin/revoke-session': {
@@ -342,6 +370,21 @@ async function admin(request,url,env,now) {
     }
     default:return answer('Nicht gefunden.',404);
   }
+}
+function assignedConfigured(env){return (env.ATLAS_ASSIGNED_SECRET?.length||0)>=32;}
+async function assignedDigest(env,code){
+  const enc=new TextEncoder(),key=await crypto.subtle.importKey('raw',enc.encode(env.ATLAS_ASSIGNED_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  return Array.from(new Uint8Array(await crypto.subtle.sign('HMAC',key,enc.encode('assigned:v1:'+code))),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function verifyAssigned(request,env,now){
+  if(request.headers.get('Origin')!==new URL(request.url).origin)return answer('Anfrage abgelehnt.',403);
+  if(!assignedConfigured(env)||(env.ATLAS_OTP_SECRET?.length||0)<32)return answer('Zugang nicht verfügbar.',503);
+  const form=await boundedForm(request,256),code=normalizeAccessCode(form?.get('code')||'');
+  if(!/^\d{6}$/.test(code))return answer('Bitte den sechsstelligen zugeteilten Code eingeben.',400);
+  if(!await rateLimit(env,null,'assigned-verify',5,now,true))return answer('Zu viele Versuche. Bitte warte zehn Minuten.',429);
+  const row=await env.DB.prepare('SELECT id,expires FROM atlas_assigned_access WHERE digest=? AND expires>?').bind(await assignedDigest(env,code),now).first();
+  if(!row)return answer('Code falsch oder abgelaufen.',403);
+  return createSession({session_token:row.id,expires:Math.min(row.expires,now+lifetime)},env,now);
 }
 async function classDigest(env,code) {
   return 'v2:'+await adminDigest(env,'class-access-v2',code);
@@ -461,6 +504,8 @@ export default {
       if (pause.manual || pause.until) {
         return request.method==='GET' && url.pathname==='/' ? html(maintenancePage,request,503) : answer('The atlas is temporarily paused.',503);
       }
+      if (['GET','HEAD'].includes(request.method)&&url.pathname==='/teacher')return html(ASSIGNED_PAGE,request);
+      if (request.method==='POST'&&url.pathname==='/access/assigned')return await verifyAssigned(request,env,now);
       if (request.method==='GET' && url.pathname==='/') {
         const day = new Date(now*1000).toISOString().slice(0,10);
         await env.DB.prepare('INSERT INTO atlas_visits VALUES (?,1) ON CONFLICT(day) DO UPDATE SET page_views=page_views+1').bind(day).run();
@@ -480,7 +525,7 @@ export default {
       if (!['GET','HEAD'].includes(request.method)) return answer('Anfrage abgelehnt.',405);
       const token = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-atlas=([0-9a-f-]{36})(?:;|$)/)?.[1];
       if (token) {
-        const access = await env.DB.prepare('SELECT l.token FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 WHERE l.token=? AND l.expires>? AND l.revoked=0 AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\')').bind(await hash(token),now).first();
+        const access = await env.DB.prepare('SELECT l.token FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 WHERE l.token=? AND l.expires>? AND l.revoked=0 AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\' OR EXISTS(SELECT 1 FROM atlas_assigned_access a WHERE a.id=l.code_generation AND a.expires>?))').bind(await hash(token),now,now).first();
         if (access) return await file(request,assets[url.pathname==='/'?'/index.html':url.pathname]);
       }
       if (url.pathname!=='/' && url.pathname!=='/index.html') return answer('Klassencode erforderlich.',401);

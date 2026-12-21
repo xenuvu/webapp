@@ -221,7 +221,7 @@ function Console() {
                 {active.id==="visitors" && <Sessions data={data} admin={false} ask={ask} busy={busy}/>}
                 {active.id==="admins" && <Sessions data={data} admin ask={ask} busy={busy}/>}
                 {active.id==="accounts" && data.me.owner && <Accounts data={data} start={()=>setOverlay("invite")} ask={ask} act={act} busy={busy}/>}
-                {active.id==="settings" && <AccessControls data={data} ask={ask} refresh={refresh} busy={busy}/>}
+                {active.id==="settings" && <AccessControls data={data} act={act} ask={ask} refresh={refresh} busy={busy}/>}
                 {active.id==="appearance" && <Preferences value={prefs} set={setPrefs}/>}
               </motion.div>
             </AnimatePresence>

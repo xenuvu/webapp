@@ -192,6 +192,29 @@ function initClass(code: ReturnType<typeof enhanceCode>) {
   });
 }
 
+function initAssigned(code: ReturnType<typeof enhanceCode>) {
+  const form = document.querySelector<HTMLFormElement>("#assigned-form")!;
+  const status = document.querySelector<HTMLElement>("#access-status")!;
+  const button = form.querySelector<HTMLButtonElement>("button")!;
+  code.input.addEventListener("input",()=>statusLine(status,""));
+  code.input.addEventListener("invalid",()=>statusLine(status,incomplete,true));
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(button.disabled)return;
+    button.disabled=true;
+    statusLine(status,"Code wird geprüft …");
+    try {
+      const res=await fetch(form.action,{method:"POST",body:new URLSearchParams({code:code.input.value}),credentials:"same-origin",cache:"no-store"});
+      const result=await res.json();
+      if(res.ok&&result.open){location.replace("/");return;}
+      statusLine(status,result.message||"Anmeldung fehlgeschlagen.",true);
+      code.markInvalid(true);
+    } catch {statusLine(status,"Verbindung fehlgeschlagen.",true);}
+    button.disabled=false;
+  });
+  addEventListener("pageshow",()=>{button.disabled=false;});
+}
+
 function initAdmin(code: ReturnType<typeof enhanceCode>) {
   const open = document.querySelector<HTMLElement>("[data-admin-panel]:not([hidden])");
   const steps = document.querySelectorAll<HTMLElement>("[data-admin-step]");
@@ -223,5 +246,6 @@ const field = document.querySelector<HTMLElement>("[data-code-entry]");
 if (field) {
   const code = enhanceCode(field);
   if (document.documentElement.dataset.auth === "class") initClass(code);
+  else if (document.documentElement.dataset.auth === "assigned") initAssigned(code);
   else initAdmin(code);
 }

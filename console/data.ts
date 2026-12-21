@@ -11,6 +11,7 @@ export type Dashboard = {
   me: {alias: string; owner: boolean; session_id: string; telegram?: {linked: number; username: string | null} | null};
   admins: {alias: string; email: string; created?: number; telegram_linked?: number; telegram_username?: string | null; telegram_maintain?: number; telegram_message?: number}[];
   logins: Session[]; adminSessions: Session[];
+  assigned?: {id:string;label:string;expires:number}[];
 };
 
 export type Action = {

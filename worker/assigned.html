@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de" data-auth="assigned">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111116">
+  <meta name="description" content="Mit einem zugeteilten Zugangscode zum Klangatlas.">
+  <title>Lehrkraft-Zugang · Klangatlas</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/dusk-system.css">
+  <link rel="stylesheet" href="/dusk-gate.css">
+  <script type="module" src="/dusk-gate.js"></script>
+</head>
+<body class="gate-page">
+  <header class="gate-header gate-width">
+    <a class="gate-brand" href="/" aria-label="Klangatlas"><img src="/favicon.svg" alt="" width="34" height="34"><span>Klangatlas</span></a>
+  </header>
+
+  <main class="gate-width gate-layout">
+    <section class="gate-entry" aria-labelledby="gate-title">
+      <h1 id="gate-title">Lehrkraft-Zugang</h1>
+      <div class="gate-step">
+        <p id="class-help">Du hast einen zugeteilten Code erhalten. Eine Codeanforderung ist nicht erforderlich.</p>
+        <form class="gate-form" id="assigned-form" action="/access/assigned" method="post">
+          <label for="class-code">Zugeteilter Code</label>
+          <div class="gate-code" data-code-entry>
+            <input id="class-code" name="code" aria-describedby="class-help" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="6" pattern="[0-9]{6}" required>
+          </div>
+          <button type="submit" class="gate-action dusk-button dusk-button--primary">Atlas öffnen</button>
+        </form>
+        <a class="gate-link" href="/">Zum Klassenzugang</a>
+      </div>
+      <p class="gate-status" role="status" id="access-status"></p>
+      <noscript><p class="gate-status">Für die Anmeldung wird JavaScript benötigt.</p></noscript>
+    </section>
+  </main>
+
+  <footer class="gate-footer gate-width">
+    <nav aria-label="Weitere Informationen"><a href="/datenschutz">Datenschutz</a><a href="/impressum">Impressum &amp; Kontakt</a><a href="/hinweise">Nutzungshinweise</a></nav>
+    <a class="gate-maker" href="https://github.com/xenuvu" aria-label="Xenuvu auf GitHub"><img src="/developer-mark.svg" width="24" height="24" alt=""><span>xenuvu</span></a>
+  </footer>
+</body>
+</html>

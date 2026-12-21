@@ -304,7 +304,32 @@ function TelegramConnection({telegram,ask,refresh,busy}: {
   </div>;
 }
 
-export function AccessControls({data,ask,refresh,busy}: {data:Dashboard; ask:(action:Action)=>void; refresh:()=>Promise<void>; busy:boolean}) {
+function AssignedAccess({data,act,ask,busy}: {data:Dashboard; act:(action:Action)=>Promise<boolean>; ask:(action:Action)=>void; busy:boolean}) {
+  const [label,setLabel]=useState("");
+  const [code,setCode]=useState("");
+  return <div className="access-row">
+    <div><h2>Zugeteilte Zugänge</h2><p>Lehrkräfte melden sich ohne Codeanforderung an. Gültigkeit: jeweils sieben Tage.</p><a href="/teacher" target="_blank" rel="noopener noreferrer">Lehrkraft-Zugang öffnen</a></div>
+    <div className="access-actions">
+      {(data.assigned??[]).map(row=><div key={row.id} className="record-copy">
+        <strong>{row.label}</strong><small>Gültig bis {timestamp(row.expires)}</small>
+        <div className="actions">
+          <Button className="button" variant="secondary" label="7 Tage verlängern" isDisabled={busy} onClick={()=>ask({title:"Zugang verlängern?",description:row.label,path:"assigned-extend",fields:{id:row.id}})}/>
+          <Button className="button" variant="secondary" label="Code ändern" isDisabled={busy} onClick={()=>{setLabel(row.label);setCode("");}}/>
+          <Button className="button danger" variant="destructive" label="Entziehen" isDisabled={busy} onClick={()=>ask({title:"Zugang entziehen?",description:row.label,path:"assigned-remove",fields:{id:row.id},danger:true})}/>
+        </div>
+      </div>)}
+      <form className="gate-form" onSubmit={async event=>{event.preventDefault();if(busy)return;const ok=await act({title:"Zugang speichern",description:"",path:"assigned-save",fields:{label,code}});if(ok){setLabel("");setCode("");}}}>
+        <label htmlFor="assigned-label">Bezeichnung</label>
+        <input id="assigned-label" value={label} onChange={event=>setLabel(event.target.value)} maxLength={60} required/>
+        <label htmlFor="assigned-code">Neuer sechsstelliger Code</label>
+        <input id="assigned-code" type="password" inputMode="numeric" autoComplete="new-password" value={code} onChange={event=>setCode(event.target.value.replace(/[^0-9]/g,"").slice(0,6))} pattern="[0-9]{6}" required/>
+        <button type="submit" className="button primary" disabled={busy||!label.trim()||code.length!==6}>Zugang speichern</button>
+      </form>
+    </div>
+  </div>;
+}
+
+export function AccessControls({data,act,ask,refresh,busy}: {data:Dashboard; act:(action:Action)=>Promise<boolean>; ask:(action:Action)=>void; refresh:()=>Promise<void>; busy:boolean}) {
   return (
     <section className="panel control-ledger" aria-label="Zugang verwalten">
       <div className="access-row">
@@ -333,6 +358,7 @@ export function AccessControls({data,ask,refresh,busy}: {data:Dashboard; ask:(ac
           </>}
         </div>
       </div>
+      {data.me.owner && <AssignedAccess data={data} act={act} ask={ask} busy={busy}/>}
       <TelegramConnection telegram={data.me.telegram} ask={ask} refresh={refresh} busy={busy}/>
     </section>
   );

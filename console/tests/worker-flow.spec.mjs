@@ -30,6 +30,7 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     }},
     RESEND_API_KEY:"fixture",
     ATLAS_OTP_SECRET:"local-fixture-key-never-used-outside-tests",
+    ATLAS_ASSIGNED_SECRET:"local-assigned-fixture-key-never-used-outside-tests",
     ATLAS_ADMIN_EMAIL:"owner@example.invalid",
     ATLAS_MAIL_FROM:"sender@example.invalid",
     ATLAS_CLASS_EMAIL:"classes@example.invalid",
@@ -604,4 +605,29 @@ test("Telegram refreshes an unchanged status timestamp after ten minutes", async
     expect(fixture.telegramEdits).toHaveLength(1);
     expect(fixture.telegramEdits[0].text).not.toBe(fixture.telegramMessages[0].text);
   } finally {await fixture.stop();}
+});
+
+test("assigned teacher access works independently from class codes and is revocable", async ({request})=>{
+  const fixture=await startFixture({telegram:false});
+  try {
+    const enc=new TextEncoder(),key=await crypto.subtle.importKey("raw",enc.encode("local-assigned-fixture-key-never-used-outside-tests"),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+    const code="135790", digest=Buffer.from(await crypto.subtle.sign("HMAC",key,enc.encode("assigned:v1:"+code))).toString("hex");
+    const id="assigned:"+crypto.randomUUID();
+    fixture.sqlite.prepare("INSERT INTO atlas_assigned_access(id,label,digest,expires) VALUES (?,?,?,?)").run(id,"Synthetic reviewer",digest,Math.floor(Date.now()/1000)+604800);
+    const gate=await request.get(fixture.url+"/teacher");
+    expect(await gate.text()).toContain("zugeteilten Code");
+    expect(await gate.text()).not.toContain("Code anfordern");
+    const wrong=await request.post(fixture.url+"/access/assigned",{headers:{Origin:fixture.url},form:{code:"000000"}});
+    expect(wrong.status()).toBe(403);
+    const res=await request.post(fixture.url+"/access/assigned",{headers:{Origin:fixture.url},form:{code}});
+    expect(res.ok()).toBe(true);
+    expect(fixture.sent).toHaveLength(0);
+    const cookie=res.headers()["set-cookie"].split(";")[0];
+    const headers={Cookie:cookie};
+    expect((await request.get(fixture.url+"/audio/jig.mp3",{headers})).status()).toBe(200);
+    expect(fixture.sqlite.prepare("SELECT name,ip_address,device,location FROM atlas_logins").get()).toEqual({name:"",ip_address:null,device:null,location:null});
+    expect((await request.post(fixture.url+"/admin/assigned-remove",{headers:{Origin:fixture.url,...headers},form:{id}})).status()).toBe(403);
+    fixture.sqlite.prepare("DELETE FROM atlas_assigned_access WHERE id=?").run(id);
+    expect((await request.get(fixture.url+"/audio/jig.mp3",{headers})).status()).toBe(401);
+  }finally{await fixture.stop();}
 });

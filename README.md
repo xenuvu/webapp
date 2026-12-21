@@ -146,3 +146,7 @@ Set `TELEGRAM_STATUS_TOPIC_ID` for a status message in the group or `TELEGRAM_ST
 Set `TELEGRAM_CLASS_TOPIC_ID` to deliver classroom codes to a specific Telegram group topic. Set `TELEGRAM_CLASS_CHAT_ID` as well if that topic is in a different group, or use it by itself for a separate private channel. A group uses its General chat without a topic ID or with topic ID `1`. With a topic ID configured and permission to pin messages in the group, the bot pins the newest code on its next minute check and unpins the previous code.
 
 The operator can queue the approved Issue #5 PDF privately in the D1 activity stream `community-document:issue-5`. The Worker sends it to the existing GitHub notification destination, records successful delivery and clears the encoded document from the queue. Do not commit the PDF or any secret values.
+
+### Assigned teacher access
+
+The owner can create, rotate, extend or revoke assigned six-digit codes under Website & Zugang. The separate `/teacher` entry never requests a classroom code. The verifier uses the dedicated `ATLAS_ASSIGNED_SECRET` Worker secret (at least 32 characters). Apply `drizzle/0099_assigned_access.sql` before deploying. Codes and secrets must never be committed. Assigned codes expire in seven days; sessions last at most 30 minutes and are invalidated immediately when the assignment is removed or rotated.
