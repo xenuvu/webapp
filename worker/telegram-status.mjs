@@ -1,12 +1,9 @@
 async function telegramStatusText(env,now) {
-  const [code,admins,visitors]=await env.DB.batch([
+  const [code,admins]=await env.DB.batch([
     env.DB.prepare("SELECT expires,sent,attempts FROM class_access WHERE id=1 AND code_hash LIKE 'v2:%'"),
     env.DB.prepare(
       'SELECT DISTINCT a.alias FROM atlas_admin_sessions_v2 a WHERE a.revoked=0 AND a.expires>? AND ((a.alias=\'admin\' AND ?=1) OR EXISTS (SELECT 1 FROM atlas_admin_users u WHERE u.alias=a.alias)) ORDER BY a.alias'
     ).bind(now,env.ATLAS_ADMIN_EMAIL?.trim()?1:0),
-    env.DB.prepare(
-      "SELECT count(*) AS total FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 WHERE l.revoked=0 AND l.expires>? AND (l.code_generation='owner-atlas' OR l.code_generation=c.session_token)"
-    ).bind(now)
   ]);
   const pause=await atlasPause(env.DB,now);
   const row=code.results[0];
@@ -26,7 +23,6 @@ async function telegramStatusText(env,now) {
     '',
     '<b>Website</b> · '+siteStatus,
     '<b>Class code</b> · '+codeStatus,
-    '<b>Valid visitor logins</b> · '+visitors.results[0].total,
     '<b>Admins with active sessions</b> · '+(adminStatus||'None')
   ].join('\n');
 }
