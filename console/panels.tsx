@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis} from "recharts";
-import {ArrowUpRight, ChartNoAxesColumn, KeyRound, MapPinned} from "lucide-react";
+import {ArrowUpRight, ChartNoAxesColumn, KeyRound} from "lucide-react";
 import {Button} from "@astryxdesign/core/Button";
 import {TextInput} from "@astryxdesign/core/TextInput";
 import {Switch} from "@astryxdesign/core/Switch";
@@ -10,7 +10,7 @@ import {defaults, intervals, type Material, type Prefs} from "./preferences";
 const numbers = new Intl.NumberFormat("de-DE");
 const date = new Intl.DateTimeFormat("de-DE", {dateStyle:"short", timeStyle:"short", timeZone:"Europe/Berlin"});
 const timestamp = (seconds:number) => seconds ? date.format(seconds * 1000) : "–";
-const sessionName = (row:Session) => row.alias || row.name || "Unbekannt";
+const sessionName = (row:Session) => row.alias || "Anonymer Besuch";
 const status = (row:Session) => row.active ? "Gültig" : row.revoked ? "Gesperrt" : "Beendet";
 const initials = (value:string) => value.trim().slice(0,2).toLocaleUpperCase("de");
 
@@ -89,7 +89,6 @@ export function Traffic({data, detailed = false, animate, initialDays = 7, initi
 
 const shortcuts = [
   {page:"settings",title:"Website & Zugang",icon:KeyRound},
-  {page:"map",title:"Login-Karte",icon:MapPinned},
   {page:"analytics",title:"Analytics",icon:ChartNoAxesColumn}
 ];
 
@@ -100,7 +99,7 @@ export function Overview({data,go,animate,prefs}: {data:Dashboard; go:(page:stri
     {label:"Aktive Admins", value:numbers.format(data.adminSessions.filter(row=>row.active).length)},
     {label:"Klassencode", value:data.code?.sent ? "Aktiv" : data.code ? "Versand offen" : "Inaktiv", code:true}
   ];
-  const recent = [...data.logins,...data.adminSessions].sort((a,b)=>b.signed_in-a.signed_in).slice(0,5);
+  const recent = [...data.adminSessions].sort((a,b)=>b.signed_in-a.signed_in).slice(0,5);
   return (
     <>
       {prefs.metrics && <dl className="console-tally" aria-label="Kennzahlen">
@@ -113,12 +112,12 @@ export function Overview({data,go,animate,prefs}: {data:Dashboard; go:(page:stri
       <div className="overview-deck" data-recent={prefs.recent}>
         <Traffic data={data} animate={animate} initialDays={prefs.chartDays} initialStyle={prefs.chartStyle}/>
         {prefs.recent && <section className="panel activity">
-          <div className="panel-head"><div><h2>Letzte Anmeldungen</h2><p>Nach Anmeldezeit sortiert.</p></div></div>
+          <div className="panel-head"><div><h2>Letzte Admin-Anmeldungen</h2><p>Nach Anmeldezeit sortiert.</p></div></div>
           {recent.length
             ? <ul className="record-list">{recent.map(row=>(
                 <li key={row.session_id}>
                   <span className="record-avatar" aria-hidden="true">{initials(sessionName(row))}</span>
-                  <span className="record-copy"><strong>{sessionName(row)}</strong><small>{row.device || "Unbekanntes Gerät"}</small></span>
+                  <span className="record-copy"><strong>{sessionName(row)}</strong><small>{"Admin-Sitzung"}</small></span>
                   <Pill active={!!row.active}>{status(row)}</Pill>
                 </li>
               ))}</ul>
@@ -142,7 +141,7 @@ export function Sessions({data,admin,ask,busy}: {data:Dashboard; admin:boolean; 
   const rows = admin ? data.adminSessions : data.logins;
   const needle = query.trim().toLocaleLowerCase("de");
   const results = rows.filter(row => (filter === "all" || filter === status(row)) &&
-    [sessionName(row),row.device,row.location,row.ip_address,row.network,status(row)].join(" ").toLocaleLowerCase("de").includes(needle));
+    [sessionName(row),status(row)].join(" ").toLocaleLowerCase("de").includes(needle));
   function revoke(row:Session) {
     ask({title:"Sitzung beenden?",description:"Die betroffene Sitzung wird abgemeldet.",path:admin ? "revoke-admin-session" : "revoke-session",
       fields:{id:row.session_id},danger:true,leave:row.session_id===data.me.session_id});
@@ -160,7 +159,7 @@ export function Sessions({data,admin,ask,busy}: {data:Dashboard; admin:boolean; 
           })}/>}
       </div>
       <div className="table-actions">
-        <TextInput placeholder="Name, Gerät oder IP" value={query} onChange={setQuery} label="Sitzungen suchen" isLabelHidden/>
+        <TextInput placeholder="Kürzel oder Status" value={query} onChange={setQuery} label="Sitzungen suchen" isLabelHidden/>
         <select aria-label="Sitzungsstatus" value={filter} onChange={event=>setFilter(event.target.value)}>
           <option value="all">Alle Status</option>{["Gültig","Gesperrt","Beendet"].map(value=><option key={value}>{value}</option>)}
         </select>
@@ -168,12 +167,11 @@ export function Sessions({data,admin,ask,busy}: {data:Dashboard; admin:boolean; 
       {results.length ? (
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Sitzungstabelle">
           <table>
-            <thead><tr><th>Person</th><th>Status</th><th>Gerät &amp; Netz</th><th>Anmeldung</th><th>Ablauf</th><th>Aktion</th></tr></thead>
+            <thead><tr><th>Sitzung</th><th>Status</th><th>Anmeldung</th><th>Ablauf</th><th>Aktion</th></tr></thead>
             <tbody>{results.map(row=>(
               <tr key={row.session_id}>
                 <th scope="row"><strong>{sessionName(row)}</strong>{row.session_id===data.me.session_id && <small>Eigene Sitzung</small>}</th>
                 <td><Pill active={!!row.active}>{status(row)}</Pill></td>
-                <td>{row.device || "–"}<small>{[row.location,row.network,row.ip_address].filter(Boolean).join(" / ")}</small></td>
                 <td><time>{timestamp(row.signed_in)}</time></td><td><time>{timestamp(row.expires)}</time></td>
                 <td><Button className="button" variant="secondary" label="Beenden" isDisabled={!row.active || busy} onClick={()=>revoke(row)}/></td>
               </tr>
@@ -357,7 +355,7 @@ const finishes:Array<{id:Material; title:string; description:string}> = [
   {id:"aurora",title:"Aurora",description:"Sanft wanderndes Licht"}
 ];
 const startOptions = [
-  ["home","Dashboard"],["analytics","Analytics"],["map","Login-Karte"],["settings","Website & Zugang"],["visitors","Besucher"],["admins","Admin-Sitzungen"],["appearance","Darstellung"]
+  ["home","Dashboard"],["analytics","Analytics"],["settings","Website & Zugang"],["visitors","Besucher"],["admins","Admin-Sitzungen"],["appearance","Darstellung"]
 ];
 
 export function Preferences({value,set}: {value:Prefs; set:(value:Prefs)=>void}) {

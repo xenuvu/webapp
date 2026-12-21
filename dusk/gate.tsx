@@ -112,13 +112,11 @@ function initClass(code: ReturnType<typeof enhanceCode>) {
   const verify = document.querySelector<HTMLElement>("#class-verify")!;
   const requestForm = start.querySelector<HTMLFormElement>("form")!;
   const verifyForm = verify.querySelector<HTMLFormElement>("form")!;
-  const visitorName = requestForm.querySelector<HTMLInputElement>("[name=name]")!;
-  const confirmedName = verifyForm.querySelector<HTMLInputElement>("[name=name]")!;
   const status = document.querySelector<HTMLElement>("#access-status")!;
   const steps = document.querySelectorAll<HTMLElement>("[data-gate-step]");
   const haveCode = document.querySelector<HTMLButtonElement>("#already-code")!;
-  const editName = document.querySelector<HTMLButtonElement>("#change-name")!;
-  const actions = [haveCode, editName, ...document.querySelectorAll<HTMLButtonElement>(".gate-action")];
+  const backButton = document.querySelector<HTMLButtonElement>("#back-to-request")!;
+  const actions = [haveCode, backButton, ...document.querySelectorAll<HTMLButtonElement>(".gate-action")];
   let pending = false;
 
   function switchStage(step: number, message = "") {
@@ -126,11 +124,10 @@ function initClass(code: ReturnType<typeof enhanceCode>) {
     verify.hidden = step !== 1;
     highlight(steps, step);
     if (step === 1) {
-      confirmedName.value = visitorName.value.trim();
       code.reset();
       code.input.focus();
     } else {
-      visitorName.focus();
+      haveCode.focus();
     }
     statusLine(status, message);
   }
@@ -142,24 +139,15 @@ function initClass(code: ReturnType<typeof enhanceCode>) {
     for (const button of actions) button.disabled = busy;
   }
 
-  visitorName.addEventListener("input", () => {
-    visitorName.setCustomValidity("");
-    if (status.hasAttribute("data-error")) statusLine(status, "");
-  });
   code.input.addEventListener("input", () => {
     if (status.hasAttribute("data-error")) statusLine(status, "");
   });
   code.input.addEventListener("invalid", () => statusLine(status, incomplete, true));
 
-  function validName() {
-    if (!visitorName.value.trim()) visitorName.setCustomValidity("Bitte gib deinen Namen ein.");
-    return visitorName.reportValidity();
-  }
-
   haveCode.addEventListener("click", () => {
-    if (!pending && validName()) switchStage(1);
+    if (!pending) switchStage(1);
   });
-  editName.addEventListener("click", () => {
+  backButton.addEventListener("click", () => {
     if (!pending) switchStage(0);
   });
 
@@ -168,9 +156,7 @@ function initClass(code: ReturnType<typeof enhanceCode>) {
     if (pending) return;
     const form = event.currentTarget as HTMLFormElement;
     const verifying = form === verifyForm;
-    const name = verifying ? confirmedName.value : visitorName.value.trim();
-    if (!verifying && !validName()) return;
-    const body = new URLSearchParams({name});
+    const body = new URLSearchParams();
     if (verifying) body.set("code", code.input.value);
     showPending(form, true);
     statusLine(status, verifying ? "Code wird geprüft …" : "Anfrage wird gesendet …");

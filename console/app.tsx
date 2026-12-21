@@ -3,7 +3,7 @@ import {createRoot} from "react-dom/client";
 import * as Dialog from "@radix-ui/react-dialog";
 import {Command as CommandMenu} from "cmdk";
 import {AnimatePresence, MotionConfig, motion, useReducedMotion} from "motion/react";
-import {ArrowUpRight, BarChart3, ChevronRight, Command, Globe2, LayoutGrid, LogOut, MapPinned, Menu, PanelTop, QrCode, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, UserRoundCog, Users, X} from "lucide-react";
+import {ArrowUpRight, BarChart3, ChevronRight, Command, Globe2, LayoutGrid, LogOut, Menu, PanelTop, QrCode, RefreshCw, Search, Settings2, ShieldCheck, SlidersHorizontal, UserRoundCog, Users, X} from "lucide-react";
 import {QRCodeSVG} from "qrcode.react";
 import {Avatar} from "@astryxdesign/core/Avatar";
 import {Button} from "@astryxdesign/core/Button";
@@ -13,14 +13,12 @@ import deDE from "@astryxdesign/core/locales/de-DE.generated.js";
 import {Theme} from "@astryxdesign/core/theme";
 import {neutralTheme} from "@astryxdesign/theme-neutral/built";
 import {type Action, useConsole} from "./data";
-import {RegionMap} from "./region-map";
 import {AccessControls, Accounts, Overview, Pill, Preferences, Sessions, SettingSwitch, Traffic} from "./panels";
 import {readPreferences, storePreferences} from "./preferences";
 
 const catalog = [
   {id:"home", title:"Dashboard", icon:LayoutGrid, group:"Nutzung"},
   {id:"analytics", title:"Analytics", icon:BarChart3, group:"Nutzung"},
-  {id:"map", title:"Login-Karte", icon:MapPinned, group:"Nutzung"},
   {id:"visitors", title:"Besucher", icon:Users, group:"Zugriff"},
   {id:"admins", title:"Admin-Sitzungen", icon:ShieldCheck, group:"Zugriff"},
   {id:"accounts", title:"Admin-Konten", icon:UserRoundCog, group:"Zugriff", owner:true},
@@ -220,7 +218,6 @@ function Console() {
                 initial={animate ? {opacity:0,y:8}:false} animate={{opacity:1,y:0}} exit={{opacity:0,y:animate ? -4 : 0}} transition={{duration:animate ? .18:0}}>
                 {active.id==="home" && <Overview data={data} go={pick} animate={animate} prefs={prefs}/>}
                 {active.id==="analytics" && <Traffic data={data} detailed animate={animate} initialDays={prefs.chartDays} initialStyle={prefs.chartStyle}/>}
-                {active.id==="map" && <RegionMap visitors={data.logins} admins={data.adminSessions}/>}
                 {active.id==="visitors" && <Sessions data={data} admin={false} ask={ask} busy={busy}/>}
                 {active.id==="admins" && <Sessions data={data} admin ask={ask} busy={busy}/>}
                 {active.id==="accounts" && data.me.owner && <Accounts data={data} start={()=>setOverlay("invite")} ask={ask} act={act} busy={busy}/>}

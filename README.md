@@ -18,7 +18,6 @@ Klangatlas has its own visual identity: an Irish harp symbol, forest-green and w
 - Email-based administrator sign-in and delegated administrator accounts
 - Session management, access revocation and maintenance mode
 - Daily page-view analytics with a CSV export of aggregate totals
-- Interactive pixel map of approximate login regions, with role-coloured markers and local city labels
 - Optional automatic dashboard refresh and session-status filters
 - Responsive layouts, light and dark themes, and reduced-motion support
 
@@ -97,7 +96,7 @@ Administrators sign in using a personal alias and a separate six-digit email cod
 
 Codes are stored as keyed digests, session tokens as hashes, and session cookies are marked Secure and HttpOnly. Authentication and authorisation are enforced by the Worker, not by the frontend.
 
-Session records are retained for approximately 24 hours and cleaned up on a 15-minute schedule. Device and network-location information is approximate and should not be treated as precise location data. Login-map coordinates are rounded to a 0.5-degree grid before storage, share the session retention period, and are rendered locally without external map requests. The page-view chart uses aggregate UTC-day totals, not individual tracking.
+Class access does not require names or personal accounts. Visitor sessions contain only access-control metadata and are removed after expiry or revocation on the scheduled cleanup. Admin sessions retain their alias for up to 24 hours. Neither session type stores IP addresses, device data or location information. Admin-only security limits use keyed IP-derived identifiers; class access uses shared limits. The page-view chart uses aggregate UTC-day totals, not individual tracking.
 
 ## Public information and sources
 

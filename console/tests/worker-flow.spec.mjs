@@ -151,7 +151,7 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     expect((await page.request.get(fixture.url+"/audio/jig.mp3")).status()).toBe(401);
     await expect(page.getByRole("heading",{name:"Klassenzugang",exact:true})).toBeVisible();
     await expect(page.locator("main :is(img, svg, figure)")).toHaveCount(0);
-    await page.getByLabel("Dein Name").fill("Test Person");
+    await expect(page.getByLabel("Dein Name")).toHaveCount(0);
     await page.getByRole("button",{name:"Code anfordern"}).click();
     await expect(page.getByLabel("Klassencode",{exact:true})).toBeVisible();
     expect(fixture.sent[0].to).toEqual(["classes@example.invalid"]);
@@ -172,6 +172,7 @@ test("class email, browser access, maps, audio, quiz and preferences", async ({p
     await expect(page.locator('[data-slot="input-otp-slot"]')).toHaveText([...classCode]);
     await page.getByRole("button",{name:"Atlas öffnen"}).click();
     await expect(page.getByRole("heading",{name:"Von Irland über den Atlantik"})).toBeVisible();
+    expect(fixture.sqlite.prepare("SELECT name,ip_address,device,location,network,geo_lat,geo_lon FROM atlas_logins").get()).toEqual({name:"",ip_address:null,device:null,location:null,network:null,geo_lat:null,geo_lon:null});
     const atlasNav = page.getByRole("navigation",{name:"Atlas",exact:true});
     await atlasNav.getByRole("button",{name:"Atlas teilen",exact:true}).click();
     await expect(page.getByRole("dialog").getByRole("img",{name:"QR-Code für atlas.srjakob.com"})).toBeVisible();
@@ -327,6 +328,8 @@ test("Telegram failure preserves email and does not resend an active class code"
       form:{name:"Test Person", code}
     });
     expect(verify.ok()).toBe(true);
+    expect(fixture.sent[0].text).not.toContain("Test Person");
+    expect(fixture.sqlite.prepare("SELECT name,ip_address,device,location,network,geo_lat,geo_lon FROM atlas_logins").get()).toEqual({name:"",ip_address:null,device:null,location:null,network:null,geo_lat:null,geo_lon:null});
   } finally { await fixture.stop(); }
 });
 

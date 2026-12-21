@@ -19,15 +19,13 @@
   <main class="gate-width gate-layout">
     <section class="gate-entry" aria-labelledby="gate-title">
       <ol class="gate-steps" aria-label="Schritte der Anmeldung">
-        <li aria-current="step" data-gate-step="name">Name</li>
+        <li aria-current="step" data-gate-step="request">Zugang</li>
         <li data-gate-step="code">Klassencode</li>
       </ol>
       <h1 id="gate-title">Klassenzugang</h1>
       <div id="class-start" class="gate-step">
-        <p>Gib deinen Namen ein, um den Code bei der Verwaltung anzufordern.</p>
+        <p>Fordere den gemeinsamen Klassencode an oder gib einen vorhandenen Code ein.</p>
         <form class="gate-form" action="/access/request" method="post">
-          <label for="visitor-name">Dein Name</label>
-          <input id="visitor-name" name="name" maxlength="80" autocomplete="name" required>
           <button type="submit" class="gate-action dusk-button dusk-button--primary">Code anfordern</button>
         </form>
         <button type="button" class="gate-link" id="already-code">Ich habe schon einen Code</button>
@@ -35,14 +33,13 @@
       <div id="class-verify" class="gate-step" hidden>
         <p id="class-help">Gib den sechsstelligen Code von der Verwaltung ein. Er gilt ab Anforderung 30 Minuten.</p>
         <form class="gate-form" action="/access/verify" method="post">
-          <input type="hidden" name="name">
           <label for="class-code">Klassencode</label>
           <div class="gate-code" data-code-entry>
             <input id="class-code" name="code" aria-describedby="class-help" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" maxlength="6" pattern="[0-9]{6}" required>
           </div>
           <button type="submit" class="gate-action dusk-button dusk-button--primary">Atlas öffnen</button>
         </form>
-        <button type="button" class="gate-link" id="change-name">Namen ändern</button>
+        <button type="button" class="gate-link" id="back-to-request">Zurück</button>
       </div>
       <p class="gate-status" role="status" id="access-status"></p>
       <noscript><p class="gate-status">Für die Klassenanmeldung wird JavaScript benötigt.</p></noscript>

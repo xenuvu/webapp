@@ -19,7 +19,7 @@ export function readPreferences(): Prefs {
     if (["blue","teal","violet","gold"].includes(saved.accent)) value.accent = saved.accent;
     if (materials.includes(saved.material)) value.material = saved.material;
     if (saved.pattern === "grid") value.pattern = "grid";
-    if (["home","analytics","map","settings","visitors","admins","appearance"].includes(saved.startPage)) value.startPage = saved.startPage;
+    if (["home","analytics","settings","visitors","admins","appearance"].includes(saved.startPage)) value.startPage = saved.startPage;
     if (intervals.includes(saved.refreshSeconds)) value.refreshSeconds = saved.refreshSeconds;
     if ([7,30].includes(saved.chartDays)) value.chartDays = saved.chartDays;
     if (saved.chartStyle === "bars") value.chartStyle = "bars";

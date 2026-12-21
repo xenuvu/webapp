@@ -47,27 +47,6 @@ function clientIp(request) {
   const value = request.headers.get('CF-Connecting-IP');
   return value && /^[a-f0-9:.]{1,45}$/i.test(value) ? value : null;
 }
-function coarseRegion(cf) {
-  function coordinate(value, limit) {
-    if ((typeof value!=='string'&&typeof value!=='number') || String(value).trim()==='') return null;
-    const number=Number(value);
-    return Number.isFinite(number)&&Math.abs(number)<=limit?Math.round(number*2)/2:null;
-  }
-  const geoLat=coordinate(cf.latitude,90),geoLon=coordinate(cf.longitude,180);
-  return cf.city && geoLat!==null && geoLon!==null ? {geoLat,geoLon} : {geoLat:null,geoLon:null};
-}
-function connectionInfo(request) {
-  const ua = (request.headers.get('User-Agent') || '').slice(0,500);
-  const os = /iPad|iPhone|iPod/.test(ua) ? 'iOS/iPadOS' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Macintosh|Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'Unbekannt';
-  const browser = /Edg(?:A|iOS)?\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /Chrome|CriOS/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Unbekannt';
-  const type = /iPad|Tablet/.test(ua) || (/Android/.test(ua) && !/Mobile/.test(ua)) ? 'Tablet' : /Mobile|iPhone|iPod/.test(ua) ? 'Mobilgerät' : ua ? 'Computer / anderes Gerät' : 'Unbekannt';
-  const cf = request.cf || {};
-  const clean = v => typeof v === 'string' ? v.slice(0,100) : '';
-  return {...coarseRegion(cf),ip:clientIp(request),device:[type,os,browser].join(' · '),location:[cf.city,cf.region,cf.country].map(clean).filter(Boolean).join(', ') || null,network:[Number.isInteger(cf.asn) ? 'AS'+cf.asn : '',clean(cf.asOrganization)].filter(Boolean).join(' · ') || null};
-}
-function validName(name) {
-  return name && name.length <= 80 && !/[\u0000-\u001f]/.test(name);
-}
 async function html(page, request, status = 200, extraHeaders = {}) {
   return new Response(request.method === 'HEAD' ? null : page, {
     status, headers:{...await authenticationHeaders(),'Content-Type':'text/html; charset=utf-8',...extraHeaders}
@@ -190,10 +169,10 @@ async function verifyAdminCode(request,env,now) {
     const row=await env.DB.prepare('UPDATE atlas_admin_challenge_v2 SET attempts=attempts+1 WHERE nonce=? AND expires>? AND attempts<5 RETURNING alias').bind(nonce,now).first();
     if(row && await getAdminUser(env,row.alias)) {
       const digest=await adminDigest(env,nonce,code);
-      const token=crypto.randomUUID(), info=connectionInfo(request);
+      const token=crypto.randomUUID();
       const [inserted]=await env.DB.batch([
-        env.DB.prepare('INSERT INTO atlas_admin_sessions_v2(digest,session_id,alias,signed_in,expires,ip_address,device,location,network,geo_lat,geo_lon) SELECT ?,?,alias,?,?,?,?,?,?,?,? FROM atlas_admin_challenge_v2 WHERE nonce=? AND digest=? AND expires>? AND (alias=\'admin\' OR EXISTS(SELECT 1 FROM atlas_admin_users WHERE atlas_admin_users.alias=atlas_admin_challenge_v2.alias))')
-          .bind(await hash(token),crypto.randomUUID(),now,now+lifetime,info.ip,info.device,info.location,info.network,info.geoLat,info.geoLon,nonce,digest,now),
+        env.DB.prepare('INSERT INTO atlas_admin_sessions_v2(digest,session_id,alias,signed_in,expires) SELECT ?,?,alias,?,? FROM atlas_admin_challenge_v2 WHERE nonce=? AND digest=? AND expires>? AND (alias=\'admin\' OR EXISTS(SELECT 1 FROM atlas_admin_users WHERE atlas_admin_users.alias=atlas_admin_challenge_v2.alias))')
+          .bind(await hash(token),crypto.randomUUID(),now,now+lifetime,nonce,digest,now),
         env.DB.prepare('DELETE FROM atlas_admin_challenge_v2 WHERE nonce=? AND digest=?').bind(nonce,digest)
       ]);
       if(inserted.meta.changes===1) return adminRedirect(token,lifetime);
@@ -203,7 +182,7 @@ async function verifyAdminCode(request,env,now) {
 }
 async function purgeSessions(db,now) {
   await db.batch([
-    db.prepare('DELETE FROM atlas_logins WHERE signed_in<=?').bind(now-86400),
+    db.prepare('DELETE FROM atlas_logins WHERE expires<=? OR revoked=1').bind(now),
     db.prepare('DELETE FROM atlas_admin_sessions_v2 WHERE signed_in<=?').bind(now-86400),
     db.prepare('UPDATE class_access SET sealed_code=NULL WHERE expires<=? AND sealed_code IS NOT NULL').bind(now),
     db.prepare('DELETE FROM atlas_admin_challenge_v2 WHERE expires<=?').bind(now),
@@ -249,14 +228,14 @@ async function admin(request,url,env,now) {
     const [views,code,logins,history]=await env.DB.batch([
       env.DB.prepare('SELECT page_views FROM atlas_visits WHERE day=?').bind(day),
       env.DB.prepare("SELECT expires,sent,CASE WHEN sealed_code IS NOT NULL AND sent=1 AND attempts<100 THEN 1 ELSE 0 END AS revealable FROM class_access WHERE id=1 AND expires>? AND code_hash LIKE 'v2:%'").bind(now),
-      env.DB.prepare('SELECT l.session_id,l.name,l.ip_address,l.device,l.location,l.network,l.geo_lat,l.geo_lon,l.signed_in,l.expires,l.revoked,CASE WHEN l.revoked=0 AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\') THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now),
+      env.DB.prepare('SELECT l.session_id,l.signed_in,l.expires,l.revoked,CASE WHEN l.revoked=0 AND l.expires>? AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\') THEN 1 ELSE 0 END AS active FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 ORDER BY l.signed_in DESC LIMIT 200').bind(now),
       env.DB.prepare('SELECT day,page_views FROM atlas_visits WHERE day>=? AND day<=? ORDER BY day').bind(new Date((now-29*86400)*1000).toISOString().slice(0,10),day)
     ]);
     const admins=user.owner?(await env.DB.prepare(
       'SELECT u.alias,u.email,u.created,t.telegram_id IS NOT NULL AS telegram_linked,t.username AS telegram_username,COALESCE(t.can_maintain,0) AS telegram_maintain,COALESCE(t.can_message,0) AS telegram_message FROM atlas_admin_users u LEFT JOIN atlas_admin_telegram t ON t.alias=u.alias ORDER BY u.alias'
     ).all()).results:[];
     const telegram=await env.DB.prepare('SELECT telegram_id IS NOT NULL AS linked,username FROM atlas_admin_telegram WHERE alias=?').bind(user.alias).first();
-    const adminSessions=(await env.DB.prepare('SELECT session_id,alias,ip_address,device,location,network,geo_lat,geo_lon,signed_in,expires,revoked,CASE WHEN expires>? AND revoked=0 THEN 1 ELSE 0 END AS active FROM atlas_admin_sessions_v2 WHERE (?=1 OR alias=?) ORDER BY signed_in DESC LIMIT 200').bind(now,user.owner?1:0,user.alias).all()).results;
+    const adminSessions=(await env.DB.prepare('SELECT session_id,alias,signed_in,expires,revoked,CASE WHEN expires>? AND revoked=0 THEN 1 ELSE 0 END AS active FROM atlas_admin_sessions_v2 WHERE (?=1 OR alias=?) ORDER BY signed_in DESC LIMIT 200').bind(now,user.owner?1:0,user.alias).all()).results;
     const pause=await atlasPause(env.DB,now);
     return Response.json({paused:pause.manual||Boolean(pause.until),views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id,telegram},admins,adminSessions},{headers});
   }
@@ -322,7 +301,7 @@ async function admin(request,url,env,now) {
       ]);
       return answer('Klassencode und laufende Klassenanmeldungen wurden deaktiviert.');
     case '/admin/request':
-      return requestCode('Verwaltung',env,now);
+      return requestCode(env,now);
     case '/admin/revoke-all-visitors': {
       if(!user.owner) return answer('Nur der Hauptadmin kann alle Besucher abmelden.',403);
       const r=await env.DB.prepare("UPDATE atlas_logins SET revoked=1 WHERE revoked=0 AND expires>? AND (code_generation='owner-atlas' OR code_generation=(SELECT session_token FROM class_access WHERE id=1))").bind(now).run();
@@ -384,8 +363,7 @@ async function openClassCode(env,row){
   if(bytes.length!==34)throw Error('Invalid encrypted code');
   return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:classCodeAad(row.session_token,row.expires)},await classEncryptionKey(env),bytes.slice(12)));
 }
-async function requestCode(name, env, now) {
-  if (!validName(name)) return answer('Bitte gib einen gültigen Namen ein.', 400);
+async function requestCode(env, now) {
   if (!env.RESEND_API_KEY || !env.ATLAS_CLASS_EMAIL || !env.ATLAS_MAIL_FROM) return answer('Der Mailversand ist gerade nicht verfügbar.', 503);
   if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
   const code = sixDigitCode();
@@ -405,7 +383,7 @@ async function requestCode(name, env, now) {
     response = await fetch('https://api.resend.com/emails', {
       method:'POST',
       headers:{Authorization:'Bearer '+env.RESEND_API_KEY, 'Content-Type':'application/json', 'Idempotency-Key':'klangatlas-'+token},
-      body:JSON.stringify({from:env.ATLAS_MAIL_FROM, to:[env.ATLAS_CLASS_EMAIL],subject:'Klassencode für den Klangatlas',text:name+' hat einen sechsstelligen Klassencode angefordert.\n\nCode: '+code+'\n\nEr gilt 30 Minuten ab Anforderung für die ganze Klasse.'}),
+      body:JSON.stringify({from:env.ATLAS_MAIL_FROM, to:[env.ATLAS_CLASS_EMAIL],subject:'Klassencode für den Klangatlas',text:'Ein sechsstelliger Klassencode wurde angefordert.\n\nCode: '+code+'\n\nEr gilt 30 Minuten ab Anforderung für die ganze Klasse.'}),
       signal:AbortSignal.timeout(10000)
     });
   } catch {
@@ -426,9 +404,8 @@ async function requestCode(name, env, now) {
 function normalizeAccessCode(value) {
   return String(value??'').normalize('NFKC').replace(/[\s\u200B-\u200D\uFEFF-]/g,'');
 }
-async function verify(code, name, request, env, now) {
+async function verify(code, env, now) {
   code=normalizeAccessCode(code);
-  if (!validName(name)) return answer('Bitte gib zuerst deinen Namen ein.',400);
   if (!/^\d{6}$/.test(code)) return answer('Bitte gib den sechsstelligen Klassencode ein.',400);
   if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
   const digest=await classDigest(env,code);
@@ -436,14 +413,14 @@ async function verify(code, name, request, env, now) {
     'UPDATE class_access SET attempts=attempts+CASE WHEN code_hash=? THEN 0 ELSE 1 END WHERE id=1 AND expires>? AND sent=1 AND attempts<100 AND code_hash LIKE \'v2:%\' RETURNING code_hash,session_token,expires'
   ).bind(digest, now).first();
   if (!row || row.code_hash !== digest) return answer('Der Code ist falsch, abgelaufen oder vorübergehend gesperrt.',403);
-  return createSession(row,name,request,env,now);
+  return createSession(row,env,now);
 }
-async function createSession(row, name, request, env, now) {
-  const session = crypto.randomUUID(), info=connectionInfo(request);
+async function createSession(row, env, now) {
+  const session = crypto.randomUUID();
   await env.DB.batch([
-    env.DB.prepare('DELETE FROM atlas_logins WHERE signed_in <= ?').bind(now-86400),
-    env.DB.prepare('INSERT INTO atlas_logins (token, code_generation, name, signed_in, expires, ip_address, session_id, device, location, network, geo_lat, geo_lon) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(await hash(session),row.session_token,name,now,row.expires,info.ip,crypto.randomUUID(),info.device,info.location,info.network,info.geoLat,info.geoLon)
+    env.DB.prepare('DELETE FROM atlas_logins WHERE expires<=? OR revoked=1').bind(now),
+    env.DB.prepare('INSERT INTO atlas_logins (token, code_generation, name, signed_in, expires, session_id) VALUES (?,?,?,?,?,?)')
+      .bind(await hash(session),row.session_token,'',now,row.expires,crypto.randomUUID())
   ]);
   const cookie = cookieName+'='+session+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+(row.expires-now);
   return Response.json({open:true},{headers:{...headers,'Set-Cookie':cookie}});
@@ -492,13 +469,13 @@ export default {
         if (request.headers.get('Origin')!==url.origin) return answer('Anfrage abgelehnt.',403);
         if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase()!=='application/x-www-form-urlencoded') return answer('Ungültiges Formular.',415);
         const input=await boundedForm(request,2048);
-        if(!input||!input.has('name'))return answer('Ungültiges Formular.',400);
+        if(!input)return answer('Ungültiges Formular.',400);
         if ((env.ATLAS_OTP_SECRET?.trim().length || 0)<32) return answer('Der Zugang ist noch nicht vollständig konfiguriert.',503);
         const requesting=url.pathname==='/access/request';
-        if (!await rateLimit(env,request,requesting?'class-request':'class-verify',requesting?40:100,now)) return answer('Zu viele Anfragen. Bitte versuche es in zehn Minuten erneut.',429);
+        if (!await rateLimit(env,null,requesting?'class-request':'class-verify',requesting?40:100,now,true)) return answer('Zu viele Anfragen. Bitte versuche es in zehn Minuten erneut.',429);
         return await (url.pathname==='/access/request'
-          ? requestCode(input.get('name')?.trim(),env,now)
-          : verify(input.get('code')?.trim()||'',input.get('name')?.trim(),request,env,now));
+          ? requestCode(env,now)
+          : verify(input.get('code')?.trim()||'',env,now));
       }
       if (!['GET','HEAD'].includes(request.method)) return answer('Anfrage abgelehnt.',405);
       const token = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-atlas=([0-9a-f-]{36})(?:;|$)/)?.[1];
