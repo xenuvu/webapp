@@ -58,35 +58,22 @@ async function handleTelegramAdmin(env,token,update,now) {
       return reply([
         '/status — check whether Klangatlas is online',
         '/whoami — show your linked account and permissions',
-        ...(canMaintain?['/offline [minutes] — pause for 30 minutes by default','/online — bring Klangatlas back online']:[]),
+        ...(canMaintain?['/offline — stop classroom access']:[]),
         ...(canMessage?['/msg <text> — post a message in General']:[])
       ].join('\n'));
     case 'whoami':
       return reply('Linked as '+actor.alias+(from.username?' (@'+from.username+')':'')+'.\nMaintenance: '+(canMaintain?'allowed':'denied')+'\nGroup messages: '+(canMessage?'allowed':'denied'));
     case 'status': {
       const state=await atlasPause(env.DB,now);
-      if (state.manual) return reply('Klangatlas is paused manually.');
-      if (state.until) return reply('Klangatlas is paused until '+telegramTime(state.until)+'.');
+      if (state.manual) return reply('Klangatlas is offline.');
       return reply('Klangatlas is online.');
     }
     case 'offline': {
       if (!canMaintain) return reply('You do not have permission to change maintenance mode.');
-      const minutes=input ? Number(input) : 30;
-      if (input && (!/^\d{1,4}$/.test(input) || minutes<1 || minutes>1440)) return reply('Usage: /offline [minutes]. Choose 1 to 1440 minutes.');
-      const until=now+minutes*60;
-      const result=await env.DB.prepare(
-        'UPDATE atlas_telegram_maintenance SET pause_until=? WHERE id=1 AND NOT EXISTS (SELECT 1 FROM atlas_settings WHERE id=1 AND paused=1) AND '+maintenancePermission
-      ).bind(until,actor.alias,from.id).run();
-      return reply(result.meta.changes ? 'Klangatlas is paused until '+telegramTime(until)+'.' : 'The site is already paused manually, or your permission changed. Use /status to check.');
+      const result=await env.DB.prepare('DELETE FROM atlas_availability WHERE id=1 AND '+maintenancePermission).bind(actor.alias,from.id).run();
+      return reply(result.meta.changes ? 'Klangatlas is offline.' : 'Already offline or permission changed.');
     }
-    case 'online': {
-      if (!canMaintain) return reply('You do not have permission to change maintenance mode.');
-      const [,result]=await env.DB.batch([
-        env.DB.prepare('UPDATE atlas_settings SET paused=0 WHERE id=1 AND '+maintenancePermission).bind(actor.alias,from.id),
-        env.DB.prepare('UPDATE atlas_telegram_maintenance SET pause_until=0 WHERE id=1 AND '+maintenancePermission).bind(actor.alias,from.id)
-      ]);
-      return reply(result.meta.changes ? 'Klangatlas is online.' : 'Your maintenance permission changed.');
-    }
+    case 'online': return reply('Start a timed session in the dashboard.');
     case 'msg': {
       if (!canMessage) return reply('You do not have permission to send group messages.');
       if (!input || input.length>3500) return reply('Usage: /msg <text> (up to 3500 characters).');

@@ -203,7 +203,7 @@ export function Accounts({data,start,ask,act,busy}: {data:Dashboard; start:()=>v
             <details className="telegram-permissions">
               <summary>Telegram-Rechte für {account.alias}</summary>
               <p>{account.telegram_linked ? (account.telegram_username ? "@"+account.telegram_username : "Verbunden") : "Noch nicht verbunden"}</p>
-              <SettingSwitch label="Website pausieren und starten" checked={!!account.telegram_maintain} disabled={busy}
+              <SettingSwitch label="Jetzt offline stellen und starten" checked={!!account.telegram_maintain} disabled={busy}
                 onChange={()=>setTelegramPermission(account.alias,"maintenance",!account.telegram_maintain)}/>
               <SettingSwitch label="In Allgemein schreiben" checked={!!account.telegram_message} disabled={busy}
                 onChange={()=>setTelegramPermission(account.alias,"messages",!account.telegram_message)}/>
@@ -330,13 +330,14 @@ function AssignedAccess({data,act,ask,busy}: {data:Dashboard; act:(action:Action
 }
 
 export function AccessControls({data,act,ask,refresh,busy}: {data:Dashboard; act:(action:Action)=>Promise<boolean>; ask:(action:Action)=>void; refresh:()=>Promise<void>; busy:boolean}) {
+  const [minutes,setMinutes]=useState("60");
   return (
     <section className="panel control-ledger" aria-label="Zugang verwalten">
       <div className="access-row">
-        <div><h2>Website-Verfügbarkeit</h2><p>Die Verwaltung bleibt bei einer Pause erreichbar.</p></div>
+        <div><h2>Website-Verfügbarkeit</h2>{data.paused ? <label>Online für <input type="number" min="1" max="60" step="1" style={{width:"5em",color:"inherit",background:"transparent",border:"1px solid currentColor",borderRadius:8,padding:6}} value={minutes} onChange={e=>setMinutes(e.target.value)}/> Minuten (1–60)</label> : <p>Automatisch offline um {new Date(data.onlineUntil*1000).toLocaleTimeString("de-DE")} Uhr</p>}</div>
         <button type="button" className={`button ${data.paused ? "primary" : "danger"}`} role="switch" aria-label="Website online"
-          aria-checked={!data.paused} disabled={busy} onClick={()=>ask(data.paused
-            ? {title:"Atlas online stellen?",description:"Berechtigte Besucher können sich wieder anmelden.",path:"resume"}
+          aria-checked={!data.paused} disabled={busy||(data.paused&&!/^(?:[1-9]|[1-5][0-9]|60)$/.test(minutes))} onClick={()=>ask(data.paused
+            ? {title:"Atlas online stellen?",description:`Nach ${minutes} Minuten geht der Atlas automatisch offline.`,path:"resume",fields:{minutes}}
             : {title:"Atlas pausieren?",description:"Besucher sehen die Pausenseite.",path:"pause",danger:true})}>
           {data.paused ? "Website online stellen" : "Website pausieren"}
         </button>

@@ -17,7 +17,7 @@ async function telegramStatusText(env,now) {
   const aliases=admins.results.map(admin=>escapeLegal(admin.alias));
   const shown=aliases.slice(0,20).join(', ');
   const adminStatus=shown+(aliases.length>20?' and '+(aliases.length-20)+' more':'');
-  const siteStatus=pause.manual ? 'Paused' : pause.until ? 'Paused until '+telegramTime(pause.until) : 'Online';
+  const siteStatus=pause.manual ? 'Offline' : 'Online until '+telegramTime(pause.onlineUntil);
   return [
     '<b>Klangatlas · Status</b>',
     '',

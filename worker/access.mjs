@@ -194,10 +194,8 @@ async function purgeSessions(db,now) {
   ]);
 }
 async function atlasPause(db,now) {
-  const settings=await db.prepare(
-    'SELECT s.paused,t.pause_until FROM atlas_telegram_maintenance t LEFT JOIN atlas_settings s ON s.id=t.id WHERE t.id=1'
-  ).first();
-  return {manual:settings?.paused===1,until:settings?.pause_until>now ? settings.pause_until : 0};
+  const row=await db.prepare('SELECT started,deadline FROM atlas_availability WHERE id=1 AND started<=? AND deadline>? AND deadline<=started+3600').bind(now,now).first();
+  return {manual:!row,onlineUntil:row?.deadline||0,started:row?.started||0};
 }
 const maintenancePage = MAINTENANCE_PAGE;
 async function admin(request,url,env,now) {
@@ -239,7 +237,7 @@ async function admin(request,url,env,now) {
     const adminSessions=(await env.DB.prepare('SELECT session_id,alias,signed_in,expires,revoked,CASE WHEN expires>? AND revoked=0 THEN 1 ELSE 0 END AS active FROM atlas_admin_sessions_v2 WHERE (?=1 OR alias=?) ORDER BY signed_in DESC LIMIT 200').bind(now,user.owner?1:0,user.alias).all()).results;
     const assigned=user.owner?(await env.DB.prepare('SELECT id,label,expires FROM atlas_assigned_access ORDER BY label').all()).results:[];
     const pause=await atlasPause(env.DB,now);
-    return Response.json({paused:pause.manual||Boolean(pause.until),views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id,telegram},admins,adminSessions,assigned},{headers});
+    return Response.json({paused:pause.manual,onlineUntil:pause.onlineUntil,views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id,telegram},admins,adminSessions,assigned},{headers});
   }
   if(request.method!=='POST') return answer('Anfrage abgelehnt.',403);
   switch(url.pathname) {
@@ -265,12 +263,14 @@ async function admin(request,url,env,now) {
       }catch{return answer('Der Code konnte nicht sicher gelesen werden.',409);}
     }
     case '/admin/pause':
-    case '/admin/resume':
-      await env.DB.batch([
-        env.DB.prepare('INSERT INTO atlas_settings (id,paused) VALUES (1,?) ON CONFLICT(id) DO UPDATE SET paused=excluded.paused').bind(url.pathname.endsWith('/pause')?1:0),
-        env.DB.prepare('UPDATE atlas_telegram_maintenance SET pause_until=0 WHERE id=1')
-      ]);
-      return answer(url.pathname.endsWith('/pause')?'Atlas pausiert.':'Atlas wieder online.');
+      await env.DB.prepare('DELETE FROM atlas_availability WHERE id=1').run();
+      return answer('Atlas offline.');
+    case '/admin/resume': {
+      const value=(await adminForm(request))?.get('minutes')??'60';
+      if(!/^(?:[1-9]|[1-5][0-9]|60)$/.test(value)) return answer('Bitte 1 bis 60 Minuten wählen.',400);
+      const result=await env.DB.prepare('INSERT INTO atlas_availability(id,started,deadline) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET started=excluded.started,deadline=excluded.deadline WHERE deadline<=excluded.started').bind(now,now+Number(value)*60).run();
+      return result.meta.changes ? answer('Atlas für '+value+' Minuten online.') : answer('Der Atlas ist bereits online.',409);
+    }
     case '/admin/telegram-link':
       if (!await rateLimit(env,request,'telegram-link',12,now)) return answer('Zu viele Anfragen. Bitte versuche es später erneut.',429);
       return startTelegramLink(env,user,now);
@@ -501,7 +501,7 @@ export default {
       if (url.pathname==='/admin' || url.pathname.startsWith('/admin/')) return await admin(request,url,env,now);
       if (url.pathname==='/admin-ui'||url.pathname.startsWith('/admin-ui/')) return answer('Nicht gefunden.',404);
       const pause=await atlasPause(env.DB,now);
-      if (pause.manual || pause.until) {
+      if (pause.manual) {
         return request.method==='GET' && url.pathname==='/' ? html(maintenancePage,request,503) : answer('The atlas is temporarily paused.',503);
       }
       if (['GET','HEAD'].includes(request.method)&&url.pathname==='/teacher')return html(ASSIGNED_PAGE,request);
@@ -525,7 +525,7 @@ export default {
       if (!['GET','HEAD'].includes(request.method)) return answer('Anfrage abgelehnt.',405);
       const token = request.headers.get('Cookie')?.match(/(?:^|;\s*)__Host-atlas=([0-9a-f-]{36})(?:;|$)/)?.[1];
       if (token) {
-        const access = await env.DB.prepare('SELECT l.token FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 WHERE l.token=? AND l.expires>? AND l.revoked=0 AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\' OR EXISTS(SELECT 1 FROM atlas_assigned_access a WHERE a.id=l.code_generation AND a.expires>?))').bind(await hash(token),now,now).first();
+        const access = await env.DB.prepare('SELECT l.token FROM atlas_logins l LEFT JOIN class_access c ON c.id=1 WHERE l.token=? AND l.signed_in>=? AND l.expires>? AND l.revoked=0 AND (c.session_token=l.code_generation OR l.code_generation=\'owner-atlas\' OR EXISTS(SELECT 1 FROM atlas_assigned_access a WHERE a.id=l.code_generation AND a.expires>?))').bind(await hash(token),pause.started,now,now).first();
         if (access) return await file(request,assets[url.pathname==='/'?'/index.html':url.pathname]);
       }
       if (url.pathname!=='/' && url.pathname!=='/index.html') return answer('Klassencode erforderlich.',401);
