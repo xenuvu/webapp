@@ -336,12 +336,13 @@ export function AccessControls({data,act,ask,refresh,busy}: {data:Dashboard; act
       <div className="access-row">
         <div><h2>Website-Verfügbarkeit</h2>{data.paused ? <label>Online für <input type="number" min="1" max="60" step="1" style={{width:"5em",color:"inherit",background:"transparent",border:"1px solid currentColor",borderRadius:8,padding:6}} value={minutes} onChange={e=>setMinutes(e.target.value)}/> Minuten (1–60)</label> : <p>Automatisch offline um {new Date(data.onlineUntil*1000).toLocaleTimeString("de-DE")} Uhr</p>}</div>
         <button type="button" className={`button ${data.paused ? "primary" : "danger"}`} role="switch" aria-label="Website online"
-          aria-checked={!data.paused} disabled={busy||(data.paused&&!/^(?:[1-9]|[1-5][0-9]|60)$/.test(minutes))} onClick={()=>ask(data.paused
+          aria-checked={!data.paused} disabled={busy||(data.paused&&data.publicDnsState==="unconfigured")||(data.paused&&!/^(?:[1-9]|[1-5][0-9]|60)$/.test(minutes))} onClick={()=>ask(data.paused
             ? {title:"Atlas online stellen?",description:`Nach ${minutes} Minuten geht der Atlas automatisch offline.`,path:"resume",fields:{minutes}}
-            : {title:"Atlas pausieren?",description:"Besucher sehen die Pausenseite.",path:"pause",danger:true})}>
-          {data.paused ? "Website online stellen" : "Website pausieren"}
+            : {title:data.publicDnsState === "legacy" ? "Atlas pausieren?" : "Atlas vollständig offline stellen?",description:data.publicDnsState === "legacy" ? "Besucher sehen die Pausenseite." : "Der öffentliche Zugriff endet sofort; der DNS-Eintrag wird entfernt. DNS-Caches können kurz nachwirken.",path:"pause",danger:true})}>
+          {data.paused ? "Website online stellen" : data.publicDnsState === "legacy" ? "Website pausieren" : "Website offline stellen"}
         </button>
       </div>
+      {data.publicDnsState && data.publicDnsState!=="legacy" && <p role="status">{data.publicDnsState==="unconfigured" ? "DNS-Steuerung noch nicht eingerichtet. Aktivierung gesperrt." : data.publicDnsState==="unknown" ? "DNS-Status noch nicht bestätigt. Automatische Prüfung läuft." : data.publicDnsState==="present" ? (data.paused ? "Zugriff gesperrt; DNS-Eintrag wird entfernt." : "Öffentlicher DNS-Eintrag aktiv.") : "Öffentlicher DNS-Eintrag entfernt. DNS-Caches können kurz nachwirken."}</p>}
       <div className="access-row">
         <div><h2>Klassencode</h2><p>{data.code ? "Gültig bzw. reserviert bis " + timestamp(data.code.expires) : "Aktuell ist kein Klassencode aktiv."}</p></div>
         <div className="access-actions">

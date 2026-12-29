@@ -25,6 +25,7 @@ const telegram = await readFile('worker/telegram.mjs', 'utf8');
 const telegramAdmin = await readFile('worker/telegram-admin.mjs', 'utf8');
 const telegramStatus = await readFile('worker/telegram-status.mjs', 'utf8');
 const githubMark = (await readFile('worker/assets/github-mark.png')).toString('base64');
+const publicDns = await readFile('worker/public-dns.mjs', 'utf8');
 const worker = await readFile('worker/access.mjs', 'utf8');
 await mkdir('dist/server', {recursive:true});
-await writeFile('dist/server/index.js', 'const assets = '+JSON.stringify(assets)+';\nconst LOCKED_PAGE = '+JSON.stringify(page)+';\nconst ASSIGNED_PAGE = '+JSON.stringify(assigned)+';\nconst ADMIN_PAGE = '+JSON.stringify(admin)+';\n'+'const ADMIN_LOGIN = '+JSON.stringify(login)+';\n'+'const MAINTENANCE_PAGE = '+JSON.stringify(maintenance)+';\n'+'const LEGAL_PAGE = '+JSON.stringify(legal)+';\n'+legalContent+'\nconst githubMark = '+JSON.stringify(githubMark)+';\n'+telegram+'\n'+telegramAdmin+'\n'+telegramStatus+'\n'+worker);
+await writeFile('dist/server/index.js', 'const assets = '+JSON.stringify(assets)+';\nconst LOCKED_PAGE = '+JSON.stringify(page)+';\nconst ASSIGNED_PAGE = '+JSON.stringify(assigned)+';\nconst ADMIN_PAGE = '+JSON.stringify(admin)+';\n'+'const ADMIN_LOGIN = '+JSON.stringify(login)+';\n'+'const MAINTENANCE_PAGE = '+JSON.stringify(maintenance)+';\n'+'const LEGAL_PAGE = '+JSON.stringify(legal)+';\n'+legalContent+'\nconst githubMark = '+JSON.stringify(githubMark)+';\n'+telegram+'\n'+telegramAdmin+'\n'+telegramStatus+'\n'+publicDns+'\n'+worker);

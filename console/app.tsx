@@ -186,7 +186,7 @@ function Console() {
                 onClick={()=>setPrefs({...prefs,rail:!prefs.rail})}/>
               <button type="button" className="button mobile-nav" aria-label="Navigation öffnen" aria-haspopup="dialog"
                 aria-expanded={overlay==="navigation"} onClick={()=>setOverlay("navigation")}><Menu/> <span>{active.title}</span></button>
-              {data && <Pill active={!data.paused}>{data.paused ? "Pausiert" : "Online"}</Pill>}
+              {data && <Pill active={!data.paused}>{data.paused ? (data.publicDnsState === "legacy" ? "Pausiert" : "Offline") : "Online"}</Pill>}
             </div>
           </div>
         </header>

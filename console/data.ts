@@ -6,7 +6,7 @@ export type Session = {
   network?: string; geo_lat?: number | null; geo_lon?: number | null;
 };
 export type Dashboard = {
-  paused: boolean; onlineUntil: number; views: number; analytics: {today: string; days: {day: string; page_views: number}[]};
+  paused: boolean; onlineUntil: number; publicDnsState?: "legacy"|"unconfigured"|"present"|"absent"|"unknown"; views: number; analytics: {today: string; days: {day: string; page_views: number}[]};
   code: {expires: number; sent: number; revealable: number} | null;
   me: {alias: string; owner: boolean; session_id: string; telegram?: {linked: number; username: string | null} | null};
   admins: {alias: string; email: string; created?: number; telegram_linked?: number; telegram_username?: string | null; telegram_maintain?: number; telegram_message?: number}[];
@@ -38,7 +38,7 @@ export function useConsole(interval: number) {
   const [data, setData] = useState<Dashboard | null>(null);
   useEffect(()=>{
     if(!data?.onlineUntil || data.paused) return;
-    const timer=setTimeout(()=>setData(previous=>previous?.onlineUntil===data.onlineUntil ? {...previous,paused:true,onlineUntil:0} : previous),Math.max(0,data.onlineUntil*1000-Date.now()));
+    const timer=setTimeout(()=>setData(previous=>previous?.onlineUntil===data.onlineUntil ? {...previous,paused:true,onlineUntil:0,publicDnsState: previous.publicDnsState === "present" ? "unknown" : previous.publicDnsState} : previous),Math.max(0,data.onlineUntil*1000-Date.now()));
     return ()=>clearTimeout(timer);
   },[data?.onlineUntil,data?.paused]);
   const [loading, setLoading] = useState(true);

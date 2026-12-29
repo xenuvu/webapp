@@ -71,6 +71,7 @@ async function handleTelegramAdmin(env,token,update,now) {
     case 'offline': {
       if (!canMaintain) return reply('You do not have permission to change maintenance mode.');
       const result=await env.DB.prepare('DELETE FROM atlas_availability WHERE id=1 AND '+maintenancePermission).bind(actor.alias,from.id).run();
+      if(result.meta.changes && !await syncAtlasPublicDns(env,false)) return reply('Classroom access stopped. DNS removal is pending.');
       return reply(result.meta.changes ? 'Klangatlas is offline.' : 'Already offline or permission changed.');
     }
     case 'online': return reply('Start a timed session in the dashboard.');
