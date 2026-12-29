@@ -237,7 +237,13 @@ async function admin(request,url,env,now) {
     const adminSessions=(await env.DB.prepare('SELECT session_id,alias,signed_in,expires,revoked,CASE WHEN expires>? AND revoked=0 THEN 1 ELSE 0 END AS active FROM atlas_admin_sessions_v2 WHERE (?=1 OR alias=?) ORDER BY signed_in DESC LIMIT 200').bind(now,user.owner?1:0,user.alias).all()).results;
     const assigned=user.owner?(await env.DB.prepare('SELECT id,label,expires FROM atlas_assigned_access ORDER BY label').all()).results:[];
     const pause=await atlasPause(env.DB,now);
-    return Response.json({paused:pause.manual,onlineUntil:pause.onlineUntil,views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id,telegram},admins,adminSessions,assigned},{headers});
+    let publicDnsState='legacy';
+    if(splitAtlas(env)) {
+      if(!atlasDnsConfigured(env)) publicDnsState='unconfigured';
+      else try { publicDnsState=(await atlasPublicRecords(env)).length ? 'present' : 'absent'; }
+      catch { publicDnsState='unknown'; }
+    }
+    return Response.json({paused:pause.manual,onlineUntil:pause.onlineUntil,publicDnsState,views:views.results[0]?.page_views??0,analytics:{today:day,days:history.results},code:code.results[0]??null,logins:logins.results,me:{alias:user.alias,owner:user.owner,session_id:session.session_id,telegram},admins,adminSessions,assigned},{headers});
   }
   if(request.method!=='POST') return answer('Anfrage abgelehnt.',403);
   switch(url.pathname) {
@@ -264,12 +270,19 @@ async function admin(request,url,env,now) {
     }
     case '/admin/pause':
       await env.DB.prepare('DELETE FROM atlas_availability WHERE id=1').run();
-      return answer('Atlas offline.');
+      return await syncAtlasPublicDns(env,false) ? answer('Atlas offline.') : answer('Zugriff gesperrt. DNS-Abschaltung noch nicht bestätigt; wird erneut geprüft.',502);
     case '/admin/resume': {
+      if(splitAtlas(env) && !atlasDnsConfigured(env)) return answer('DNS-Steuerung fehlt. Der Atlas bleibt offline.',503);
       const value=(await adminForm(request))?.get('minutes')??'60';
       if(!/^(?:[1-9]|[1-5][0-9]|60)$/.test(value)) return answer('Bitte 1 bis 60 Minuten wählen.',400);
       const result=await env.DB.prepare('INSERT INTO atlas_availability(id,started,deadline) VALUES(1,?,?) ON CONFLICT(id) DO UPDATE SET started=excluded.started,deadline=excluded.deadline WHERE deadline<=excluded.started').bind(now,now+Number(value)*60).run();
-      return result.meta.changes ? answer('Atlas für '+value+' Minuten online.') : answer('Der Atlas ist bereits online.',409);
+      if(!result.meta.changes) return answer('Der Atlas ist bereits online.',409);
+      if(!await syncAtlasPublicDns(env,true)) {
+        await env.DB.prepare('DELETE FROM atlas_availability WHERE id=1 AND started=? AND deadline=?').bind(now,now+Number(value)*60).run();
+        await syncAtlasPublicDns(env);
+        return answer('DNS-Aktivierung nicht bestätigt. Der Atlas wurde wieder gesperrt.',502);
+      }
+      return answer('Atlas für '+value+' Minuten online. DNS-Änderungen können verzögert sichtbar werden.');
     }
     case '/admin/telegram-link':
       if (!await rateLimit(env,request,'telegram-link',12,now)) return answer('Zu viele Anfragen. Bitte versuche es später erneut.',429);
@@ -483,6 +496,7 @@ export default {
   async scheduled(event,env,ctx) {
     const now = Math.floor(event.scheduledTime/1000);
     if (event.cron === '* * * * *') {
+      if(splitAtlas(env)) ctx.waitUntil(syncAtlasPublicDns(env));
       ctx.waitUntil(markInactiveTelegramCodes(env,now));
       ctx.waitUntil(syncClassTelegramPin(env,now));
       ctx.waitUntil(pollTelegramCommands(env));
@@ -496,12 +510,23 @@ export default {
     try {
       const url = new URL(request.url);
       const now = Math.floor(Date.now()/1000);
+      if(splitAtlas(env)) {
+        const isAdminPath=url.pathname==='/admin'||url.pathname.startsWith('/admin/');
+        const legalPath=['/datenschutz','/impressum','/hinweise'].includes(url.pathname);
+        if(url.hostname===env.ATLAS_ADMIN_HOST && env.ATLAS_ADMIN_HOST!==env.ATLAS_PUBLIC_HOST) {
+          if(url.pathname==='/' && ['GET','HEAD'].includes(request.method)) return new Response(null,{status:302,headers:{...headers,Location:'/admin'}});
+          if(!isAdminPath && !publicArtwork.has(url.pathname) && !legalPath) return atlasUnavailable();
+        } else if(url.hostname===env.ATLAS_PUBLIC_HOST && env.ATLAS_PUBLIC_HOST!==env.ATLAS_ADMIN_HOST) {
+          if(isAdminPath || url.pathname.startsWith('/admin-ui') || !atlasDnsConfigured(env) || (await atlasPause(env.DB,now)).manual) return atlasUnavailable();
+        } else return atlasUnavailable();
+      }
       if (['GET','HEAD'].includes(request.method) && publicArtwork.has(url.pathname)) return file(request,assets[url.pathname]);
       if (['GET','HEAD'].includes(request.method) && ['/datenschutz','/impressum','/hinweise'].includes(url.pathname)) return serveLegal(url.pathname,request,env);
       if (url.pathname==='/admin' || url.pathname.startsWith('/admin/')) return await admin(request,url,env,now);
       if (url.pathname==='/admin-ui'||url.pathname.startsWith('/admin-ui/')) return answer('Nicht gefunden.',404);
       const pause=await atlasPause(env.DB,now);
       if (pause.manual) {
+        if(splitAtlas(env)) return atlasUnavailable();
         return request.method==='GET' && url.pathname==='/' ? html(maintenancePage,request,503) : answer('The atlas is temporarily paused.',503);
       }
       if (['GET','HEAD'].includes(request.method)&&url.pathname==='/teacher')return html(ASSIGNED_PAGE,request);

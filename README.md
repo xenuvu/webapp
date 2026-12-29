@@ -150,3 +150,53 @@ The operator can queue the approved Issue #5 PDF privately in the D1 activity st
 ### Assigned teacher access
 
 The owner can create, rotate, extend or revoke assigned six-digit codes under Website & Zugang. The separate `/teacher` entry never requests a classroom code. The verifier uses the dedicated `ATLAS_ASSIGNED_SECRET` Worker secret (at least 32 characters). Apply `drizzle/0099_assigned_access.sql` before deploying. Codes and secrets must never be committed. Assigned codes expire in seven days; sessions last at most 30 minutes and are invalidated immediately when the assignment is removed or rotated.
+
+### Hard public shutdown (staged cutover)
+
+The timed public availability switch can remove the public DNS record rather than
+serve a branded pause screen. The project keeps the existing D1 database and
+existing administrator OTP authentication. The following deployment changes must
+be completed together, only after validating the current production build:
+
+- Administrative origin: `https://admin.srjakob.com/admin` (new custom domain on the
+  existing Worker). The login and its legal notices stay available on this origin.
+  The public origin cannot access administrative routes, and the admin origin
+  cannot serve classroom content.
+- Public origin: `https://atlas.srjakob.com/` (ordinary Workers route
+  `atlas.srjakob.com/*`, not a Worker custom domain). Do not use any wildcard DNS
+  record that causes this hostname to keep resolving while the managed record
+  is absent.
+- Worker variables: `ATLAS_ADMIN_HOST=admin.srjakob.com`,
+  `ATLAS_PUBLIC_HOST=atlas.srjakob.com`, `ATLAS_PUBLIC_ZONE_ID` (the Cloudflare
+  zone ID for srjakob.com). Set the Worker secret `ATLAS_PUBLIC_DNS_TOKEN` to a
+  dedicated API token limited to DNS Edit for **only srjakob.com**. Do not use
+  a Global API Key, an account-wide Workers token, or any secret committed to Git.
+- Keep workers.dev and preview URLs disabled. Inspect all other project
+  deployments/aliases for public copies before considering the cutover complete.
+
+**Cutover order:** Stage and build the exact committed source, confirm the
+production bindings and current availability are correct, add the new admin
+custom domain without redirecting the existing domain, test the protected
+admin login and real mail delivery, then enable the split-host variables.
+Remove the old public custom-domain attachment only after the new admin login
+has been verified. Configure the ordinary public route, remove any old managed
+public DNS record, and verify that the public name has no remaining DNS record
+or wildcard. Configure the restricted secret and verify an authorised, timed
+activation and subsequent automatic shutdown. Do not open the website for
+classroom use until operator details, privacy and school approval are resolved.
+Preserve the previous version and domain mapping for rollback, and verify the
+protected admin remains reachable before any traffic cutover.
+
+The dashboard activates a maximum of 60 minutes and blocks publication if the DNS
+API cannot confirm activation. A scheduled check every minute retries DNS removal;
+the Worker independently refuses all public paths with an empty, uncacheable 404
+at the exact stored deadline (including legal pages, artwork and direct assets).
+Cached DNS responses and network/control-plane propagation may outlast the
+deadline. The dashboard distinguishes confirmed record removal from DNS errors.
+Only its tagged proxied AAAA record at the exact public hostname is managed; it
+refuses to modify unexpected A/AAAA/CNAME records. The legacy configuration
+continues to serve the pause screen until the split-host deployment is enabled.
+
+Verification: `npm run build && node --test worker/public-dns.test.mjs` uses an
+in-memory database, simulated email and a fake Cloudflare API. It does not send
+a real email or modify real DNS.

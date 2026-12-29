@@ -3,6 +3,8 @@
   "main": "dist/server/index.js",
   "compatibility_date": "2026-01-01",
   "keep_vars": true,
+  "workers_dev": false,
+  "preview_urls": false,
   "d1_databases": [
     {
       "binding": "DB",
