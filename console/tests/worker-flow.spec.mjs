@@ -12,6 +12,10 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
     sqlite.exec(await readFile(new URL(name,migrations),"utf8"));
   }
 
+  // Classroom flows require an explicit bounded availability window.
+  const opened = Math.floor(Date.now()/300000)*300;
+  sqlite.prepare("INSERT INTO atlas_availability(id,started,deadline) VALUES(1,?,?)").run(opened-1,opened+3599);
+
   function statement(sql, values = []) {
     const prepared = sqlite.prepare(sql);
     return {
@@ -126,9 +130,6 @@ async function startFixture({telegram = true, telegramFails = false, githubTopic
       telegramUpdates.push({update_id:telegramUpdates.length+1,message:{
         chat:{id,type},from:{id,username},text,date:Math.floor(Date.now()/1000)
       }});
-    },
-    expireTelegramPause() {
-      sqlite.prepare("UPDATE atlas_telegram_maintenance SET pause_until=? WHERE id=1").run(Math.floor(Date.now()/1000)-1);
     },
     scheduled: async seconds => {
       const tasks=[];
@@ -445,12 +446,14 @@ test("Telegram admin commands require private pairing and independent per-user p
     expect((await owner.get(fixture.url+"/")).status()).toBe(503);
     expect((await owner.get(fixture.url+"/admin/data")).ok()).toBe(true);
     expect(fixture.telegramMessages.at(-1).text).toContain("do not have permission");
-    fixture.expireTelegramPause();
+    expect(await post(owner,"resume",{minutes:"60"})).toBeOK();
     expect((await owner.get(fixture.url+"/")).status()).toBe(200);
     fixture.telegramUpdate("/offline");
     fixture.telegramUpdate("/online");
     await poll();
-    expect((await owner.get(fixture.url+"/")).status()).toBe(200);
+    expect((await owner.get(fixture.url+"/")).status()).toBe(503);
+    expect(fixture.telegramMessages.at(-1).text).toContain("dashboard");
+    expect(await post(owner,"resume",{minutes:"60"})).toBeOK();
 
     expect(await post(owner,"telegram-permission",{alias:"helper",permission:"messages",enabled:"1"})).toBeOK();
     fixture.telegramUpdate("/msg <Hello> everyone");
@@ -492,7 +495,7 @@ test("Telegram status uses one topic message, edits changes, and replaces a dele
     fixture.sqlite.prepare("INSERT INTO class_access (id,code_hash,session_token,expires) VALUES (1,'v2:fixture','current',?)").run(now+1700);
     await fixture.scheduled(now+120);
     expect(fixture.telegramEdits[0].text).toContain("Requested · sending");
-    fixture.sqlite.exec("UPDATE class_access SET sent=1 WHERE id=1; INSERT INTO atlas_settings (id,paused) VALUES (1,1)");
+    fixture.sqlite.exec("UPDATE class_access SET sent=1 WHERE id=1; DELETE FROM atlas_availability WHERE id=1");
     const visitor=fixture.sqlite.prepare("INSERT INTO atlas_logins (token,code_generation,name,signed_in,expires,revoked) VALUES (?,?,'Private name',?,?,?)");
     visitor.run("valid","current",now,now+1500,0);
     visitor.run("wrong-generation","old",now,now+600,0);
@@ -507,9 +510,9 @@ test("Telegram status uses one topic message, edits changes, and replaces a dele
     await fixture.scheduled(now+180);
     const latest=fixture.telegramEdits.at(-1);
     expect(latest.message_id).toBe(1);
-    expect(latest.text).toContain("<b>Website</b> · Paused");
+    expect(latest.text).toContain("<b>Website</b> · Offline");
     expect(latest.text).toContain("<b>Class code</b> · Active until ");
-    expect(latest.text).toContain("<b>Valid visitor logins</b> · 1");
+    expect(latest.text).not.toContain("Valid visitor logins");
     expect(latest.text).toContain("<b>Admins with active sessions</b> · admin");
     expect(latest.text).not.toMatch(/admin,|Private name|removed/);
     expect(telegramStatus()).toHaveLength(1);
@@ -561,10 +564,10 @@ test("Telegram moves status to the shared channel and posts a new status after e
     expect(fixture.telegramDeletes).toEqual([1,1,2].map(message_id=>({chat_id:channel,message_id})));
     expect(fixture.sqlite.prepare("SELECT count(*) AS pending FROM telegram_status_deletions").get().pending).toBe(0);
 
-    fixture.sqlite.exec("INSERT INTO atlas_settings (id,paused) VALUES (1,1)");
+    fixture.sqlite.exec("DELETE FROM atlas_availability WHERE id=1");
     await fixture.scheduled(nextPoll+360);
     expect(fixture.telegramMessages).toHaveLength(3);
-    expect(fixture.telegramEdits.at(-1)).toMatchObject({chat_id:channel,message_id:3,text:expect.stringContaining("Paused")});
+    expect(fixture.telegramEdits.at(-1)).toMatchObject({chat_id:channel,message_id:3,text:expect.stringContaining("Offline")});
   } finally { await fixture.stop(); }
 });
 
